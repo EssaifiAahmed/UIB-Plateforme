@@ -1,0 +1,35 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--background);
+}
+
+.contentArea {
+  flex: 1;
+  min-width: 0;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  padding-top: 64px; /* Height of Topbar */
+  padding-bottom: var(--margin-desktop);
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--stack-lg) var(--margin-desktop);
+}
+
+.financeContainer {
+  max-width: 1600px;
+}
+
+@media (max-width: 768px) {
+  .contentArea {
+    margin-left: 0;
+  }
+}

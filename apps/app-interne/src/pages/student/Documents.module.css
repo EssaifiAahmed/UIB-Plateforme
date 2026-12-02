@@ -1,0 +1,344 @@
+.documentsPage {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  margin-bottom: var(--stack-lg);
+}
+
+.pageTitle {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin-bottom: 8px;
+}
+
+.pageSubtitle {
+  font-size: 18px;
+  color: var(--on-surface-variant);
+}
+
+.gridContainer {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gutter);
+}
+
+@media (min-width: 1024px) {
+  .gridContainer {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+/* Left Column - Form */
+.formCol {
+  position: relative;
+}
+
+.formCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 24px;
+  position: sticky;
+  top: 88px; /* space for topbar */
+}
+
+.cardTitle {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--on-surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.primaryIcon {
+  color: var(--primary);
+}
+
+.requestForm {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formGroup label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+.selectWrapper {
+  position: relative;
+}
+
+.formSelect {
+  width: 100%;
+  appearance: none;
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 16px;
+  color: var(--on-surface);
+  outline: none;
+  transition: all 0.2s;
+}
+
+.formSelect:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(79, 93, 111, 0.2);
+}
+
+.selectIcon {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--on-surface-variant);
+  pointer-events: none;
+}
+
+.formTextarea {
+  width: 100%;
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 16px;
+  color: var(--on-surface);
+  outline: none;
+  resize: vertical;
+  min-height: 100px;
+  transition: all 0.2s;
+}
+
+.formTextarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(79, 93, 111, 0.2);
+}
+
+.submitBtn {
+  width: 100%;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 8px;
+}
+
+.submitBtn:hover {
+  background-color: rgba(79, 93, 111, 0.9);
+}
+
+.infoBox {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: var(--surface-container-low);
+  border: 1px solid rgba(196, 198, 205, 0.3);
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.infoIcon {
+  color: var(--secondary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.infoBox p {
+  font-size: 14px;
+  color: var(--secondary);
+  line-height: 1.5;
+}
+
+/* Right Column - Table */
+.historyCol {
+  display: flex;
+  flex-direction: column;
+}
+
+.historyCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.historyHeader {
+  padding: 24px;
+  border-bottom: 1px solid var(--outline-variant);
+  background-color: rgba(248, 249, 255, 0.5);
+}
+
+.historyHeader .cardTitle {
+  margin-bottom: 0;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+  flex: 1;
+}
+
+.historyTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.historyTable th {
+  padding: 16px 24px;
+  background-color: rgba(239, 244, 255, 0.5); /* surface-container-low */
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  border-bottom: 1px solid rgba(196, 198, 205, 0.5);
+}
+
+.tableRow {
+  border-bottom: 1px solid rgba(196, 198, 205, 0.3);
+  transition: background-color 0.2s;
+}
+
+.tableRow:hover {
+  background-color: rgba(239, 244, 255, 0.3);
+}
+
+.historyTable td {
+  padding: 16px 24px;
+}
+
+.emptyTable {
+  text-align: center;
+  color: var(--on-surface-variant);
+  padding: 28px 24px !important;
+}
+
+.docType {
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+.docDetails {
+  font-size: 14px;
+  color: var(--on-surface-variant);
+  margin-top: 4px;
+}
+
+.dateCol {
+  color: var(--on-surface-variant);
+}
+
+.textRight {
+  text-align: right;
+}
+
+.actionCol {
+  text-align: right;
+}
+
+.actionBtn {
+  background: none;
+  border: none;
+  padding: 8px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.actionBtnActive {
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.actionBtnActive:hover {
+  background-color: var(--surface-container-low);
+  color: var(--on-background);
+}
+
+.actionBtnDisabled {
+  color: var(--outline-variant);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.statusProcessing {
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: rgba(78, 96, 115, 0.2);
+}
+
+.statusCompleted {
+  background-color: var(--surface-container-high);
+  color: var(--primary);
+  border-color: rgba(79, 93, 111, 0.2);
+}
+
+.statusPending {
+  background-color: var(--surface-variant);
+  color: var(--on-surface-variant);
+  border-color: rgba(196, 198, 205, 0.5);
+}
+
+.statusRejected {
+  background-color: #ffdad6; /* error-container */
+  color: #93000a; /* on-error-container */
+  border-color: rgba(186, 26, 26, 0.2);
+}
+
+.historyFooter {
+  padding: 16px;
+  border-top: 1px solid rgba(196, 198, 205, 0.5);
+  background-color: rgba(248, 249, 255, 0.3);
+  text-align: center;
+}
+
+.loadMoreBtn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.loadMoreBtn:hover {
+  color: var(--on-background);
+}

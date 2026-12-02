@@ -1,0 +1,132 @@
+.topbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 260px;
+  height: 64px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--margin-desktop);
+  background-color: rgba(248, 249, 255, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--outline-variant);
+  z-index: 30;
+}
+
+.contextBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contextLabel {
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.contextTitle {
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.actionBtn {
+  background: none;
+  border: none;
+  color: var(--on-surface-variant);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.actionBtn:hover {
+  background-color: var(--surface-container-high);
+  color: var(--primary);
+}
+
+.helpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.helpBtn:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--surface-container-low);
+}
+
+.userProfile {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.avatar,
+.avatarImage {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--outline-variant);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0C447C, #378ADD);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 16px rgba(12, 68, 124, 0.18);
+}
+
+.avatarImage {
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(12, 68, 124, 0.14);
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    left: 0;
+    padding: 0 16px;
+  }
+
+  .contextBlock {
+    display: none;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .helpBtn span {
+    display: none;
+  }
+}

@@ -1,0 +1,582 @@
+.gradesPage {
+  display: flex;
+  flex-direction: column;
+}
+
+.loadingContainer {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--on-surface-variant);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+  color: var(--primary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.header {
+  margin-bottom: var(--stack-lg);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin-bottom: 4px;
+}
+
+.pageSubtitle {
+  font-size: 16px;
+  color: var(--on-surface-variant);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.yearSelect {
+  min-width: 180px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.yearSelect:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 95, 153, 0.12);
+}
+
+.historyBadge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.filtersCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: var(--stack-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.filtersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filtersHeader h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.filtersHeader span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  background: rgba(239, 244, 255, 0.9);
+  border-radius: 999px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.filtersGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.filterSelect {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.filterSelect:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 95, 153, 0.12);
+}
+
+@media (max-width: 980px) {
+  .filtersGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .filtersGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gutter);
+  margin-bottom: var(--stack-lg);
+}
+
+@media (min-width: 1024px) {
+  .summaryGrid {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+/* Main GPA Card */
+.mainGpaCard {
+  background: linear-gradient(135deg, var(--surface-container-lowest) 0%, var(--surface-container-low) 100%);
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.glassEffect {
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(239, 244, 255, 0.8) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.gpaInfo {
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.cardLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.gpaValue {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.primaryGpa {
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1;
+}
+
+.gpaScale {
+  font-size: 18px;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+
+.statsRow {
+  display: flex;
+  gap: 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.statValue {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+/* Term Stats Card */
+.termStatsCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.05);
+}
+
+.termHeader {
+  margin-bottom: 24px;
+}
+
+.termGpaRow, .termCreditsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 12px;
+}
+
+.termGpaRow {
+  border-bottom: 1px solid var(--outline-variant);
+  margin-top: 8px;
+}
+
+.termLabel {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+.termValue {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.termSubLabel {
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.termSubValue {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.downloadBtn {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  width: 100%;
+}
+
+.downloadBtn:hover {
+  background-color: rgba(79, 93, 111, 0.9);
+}
+
+/* Table Card */
+.tableCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.tableHeader {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--outline-variant);
+  background-color: rgba(248, 249, 255, 0.5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tableTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.semesterSelect {
+  padding: 8px 16px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  background-color: var(--surface-container-lowest);
+  font-size: 14px;
+  color: var(--on-surface);
+  outline: none;
+  cursor: pointer;
+}
+
+.semesterSelect:focus {
+  border-color: var(--primary);
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.gradesTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.gradesTable th {
+  padding: 16px 24px;
+  background-color: var(--surface-container-low);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.tableRow {
+  border-bottom: 1px solid rgba(196, 198, 205, 0.5);
+  transition: background-color 0.2s;
+  cursor: pointer;
+}
+
+.tableRow:hover {
+  background-color: rgba(239, 244, 255, 0.5);
+}
+
+.tableRowExpanded {
+  background-color: rgba(248, 249, 255, 0.8);
+  border-bottom: none;
+}
+
+.gradesTable td {
+  padding: 16px 24px;
+  font-size: 14px;
+  color: var(--on-surface);
+}
+
+.expandCol {
+  width: 40px;
+  padding-right: 0 !important;
+}
+
+.expandBtn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.expandBtn:hover {
+  background-color: var(--surface-container);
+}
+
+.moduleName {
+  font-weight: 600;
+  color: var(--on-background);
+}
+
+.elementName {
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.moduleId {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+  margin-top: 4px;
+}
+
+.textRight {
+  text-align: right;
+}
+
+.gradeBadge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Elements Sub-table */
+.elementsRow {
+  border-bottom: 1px solid rgba(196, 198, 205, 0.5);
+  background-color: rgba(248, 249, 255, 0.8);
+}
+
+.elementsContainer {
+  padding: 0 24px 24px 0;
+}
+
+.elementsTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.elementsTable {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.elementsTable th {
+  padding: 10px 16px;
+  background-color: rgba(239, 244, 255, 0.3);
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--outline-variant);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.elementsTable td {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(196, 198, 205, 0.3);
+}
+
+.elementsTable tr:last-child td {
+  border-bottom: none;
+}
+
+.profName {
+  color: var(--secondary);
+  font-style: italic;
+}
+
+.elementGrade {
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+.controlsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.controlPill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  background-color: rgba(239, 244, 255, 0.85);
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+
+.emptyTable {
+  text-align: center;
+  color: var(--on-surface-variant);
+  padding: 24px !important;
+}
+
+.tableFooter {
+  padding: 16px 24px;
+  background-color: var(--surface-container-lowest);
+  border-top: 1px solid var(--outline-variant);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.pagination select {
+  padding: 4px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 4px;
+  background-color: transparent;
+  outline: none;
+}
+
+.navBtn {
+  background: none;
+  border: none;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+
+.navBtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}

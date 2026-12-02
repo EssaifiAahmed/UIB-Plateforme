@@ -1,0 +1,3 @@
+ALTER TABLE "Paiement"
+  ADD COLUMN IF NOT EXISTS statut_validation TEXT NOT NULL DEFAULT 'VALIDE',
+  ADD COLUMN IF NOT EXISTS motif_validation TEXT;

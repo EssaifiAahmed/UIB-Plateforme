@@ -1,0 +1,74 @@
+.topbar {
+  height: 64px;
+  background-color: var(--surface-bright);
+  border-bottom: 1px solid var(--outline-variant);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--margin-desktop);
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 280px; /* Sidebar width */
+  z-index: 30;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    left: 0;
+    padding: 0 var(--margin-mobile);
+  }
+}
+
+.brandContainer {
+  display: flex;
+  align-items: center;
+}
+
+.brandText {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--on-surface);
+  font-family: serif; /* Design shows a serif-like or distinct font for Academic Nexus */
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.actionBtn {
+  background: none;
+  border: none;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.actionBtn:hover {
+  background-color: var(--surface-container-high);
+  color: var(--primary);
+}
+
+.userProfile {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  margin-left: 8px;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

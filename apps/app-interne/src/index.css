@@ -1,0 +1,90 @@
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+
+
+:root {
+  /* Academic Nexus Design System Colors */
+  --surface: #f8f9ff;
+  --surface-dim: #cbdbf5;
+  --surface-bright: #f8f9ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #eff4ff;
+  --surface-container: #e5eeff;
+  --surface-container-high: #dce9ff;
+  --surface-container-highest: #d3e4fe;
+  
+  --on-surface: #0b1c30;
+  --on-surface-variant: #44474c;
+  
+  --primary: #4f5d6f;
+  --on-primary: #ffffff;
+  --primary-container: #687689;
+  
+  --secondary: #4e6073;
+  --secondary-container: #cfe2f9;
+  --on-secondary-container: #526478;
+  
+  --outline: #74777d;
+  --outline-variant: #c4c6cd;
+  
+  --background: #f8f9ff;
+  --on-background: #0b1c30;
+  
+  --error: #ba1a1a;
+  
+  /* Spacing */
+  --stack-sm: 8px;
+  --stack-md: 16px;
+  --stack-lg: 32px;
+  --margin-desktop: 40px;
+  --gutter: 24px;
+  
+  /* Font Families */
+  --font-main: 'Hanken Grotesk', 'Inter', system-ui, sans-serif;
+  --font-alt: 'Inter', system-ui, sans-serif;
+}
+
+/* * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+} */
+
+@layer base {
+  body {
+    font-family: var(--font-main);
+    background-color: var(--background);
+    color: var(--on-background);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    font-family: inherit;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface-container-low);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--outline-variant);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--outline);
+}

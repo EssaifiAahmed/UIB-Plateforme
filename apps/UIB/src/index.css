@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --font-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+:root,
+.light {
+    --background: hsl(0 0% 98%);
+    --foreground: hsl(0 0% 8%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: hsl(0 0% 8%);
+    --popover: hsl(0 0% 100%);
+    --popover-foreground: hsl(0 0% 8%);
+    --primary: hsl(210 100% 50%);
+    --primary-foreground: hsl(0 0% 100%);
+    --secondary: hsl(120 100% 25%);
+    --secondary-foreground: hsl(0 0% 100%);
+    --muted: hsl(0 0% 88%);
+    --muted-foreground: hsl(0 0% 45%);
+    --accent: hsl(48 100% 50%);
+    --accent-foreground: hsl(0 0% 8%);
+    --destructive: hsl(6 78% 57%);
+    --destructive-foreground: hsl(0 0% 100%);
+    --border: hsl(0 0% 92%);
+    --input: hsl(0 0% 100%);
+    --ring: hsl(210 100% 50%);
+    --chart-1: hsl(210 100% 50%);
+    --chart-2: hsl(120 100% 25%);
+    --chart-3: hsl(48 100% 50%);
+    --chart-4: hsl(6 78% 57%);
+    --chart-5: hsl(280 80% 50%);
+    --sidebar: hsl(0 0% 96%);
+    --sidebar-foreground: hsl(0 0% 8%);
+    --sidebar-primary: hsl(210 100% 50%);
+    --sidebar-primary-foreground: hsl(0 0% 100%);
+    --sidebar-accent: hsl(120 100% 25%);
+    --sidebar-accent-foreground: hsl(0 0% 100%);
+    --sidebar-border: hsl(0 0% 88%);
+    --sidebar-ring: hsl(210 100% 50%);
+    --radius: 0.5rem;
+    --shadow-color: hsl(0 0% 0%);
+    --shadow-opacity: 0.1;
+    --shadow-blur: 3px;
+    --shadow-spread: 0px;
+    --shadow-offset-x: 0px;
+    --shadow-offset-y: 1px;
+    --letter-spacing: 0em;
+    --font-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --font-serif: Georgia, serif;
+    --font-mono: ui-monospace, monospace;
+}
+
+.dark {
+    --background: hsl(0 0% 9%);
+    --foreground: hsl(0 0% 92%);
+    --card: hsl(0 0% 14%);
+    --card-foreground: hsl(0 0% 92%);
+    --popover: hsl(0 0% 18%);
+    --popover-foreground: hsl(0 0% 92%);
+    --primary: hsl(210 90% 58%);
+    --primary-foreground: hsl(0 0% 9%);
+    --secondary: hsl(120 85% 35%);
+    --secondary-foreground: hsl(0 0% 98%);
+    --muted: hsl(0 0% 32%);
+    --muted-foreground: hsl(0 0% 70%);
+    --accent: hsl(48 90% 48%);
+    --accent-foreground: hsl(0 0% 9%);
+    --destructive: hsl(6 75% 62%);
+    --destructive-foreground: hsl(0 0% 9%);
+    --border: hsl(0 0% 25%);
+    --input: hsl(0 0% 16%);
+    --ring: hsl(210 90% 58%);
+    --chart-1: hsl(210 90% 58%);
+    --chart-2: hsl(120 85% 35%);
+    --chart-3: hsl(48 90% 48%);
+    --chart-4: hsl(6 75% 62%);
+    --chart-5: hsl(280 75% 55%);
+    --sidebar: hsl(0 0% 12%);
+    --sidebar-foreground: hsl(0 0% 92%);
+    --sidebar-primary: hsl(210 90% 58%);
+    --sidebar-primary-foreground: hsl(0 0% 9%);
+    --sidebar-accent: hsl(120 85% 35%);
+    --sidebar-accent-foreground: hsl(0 0% 98%);
+    --sidebar-border: hsl(0 0% 28%);
+    --sidebar-ring: hsl(210 90% 58%);
+    --radius: 0.5rem;
+    --shadow-color: hsl(0 0% 0%);
+    --shadow-opacity: 0.3;
+    --shadow-blur: 4px;
+    --shadow-spread: 0px;
+    --shadow-offset-x: 0px;
+    --shadow-offset-y: 2px;
+    --letter-spacing: 0em;
+    --font-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --font-serif: Georgia, serif;
+    --font-mono: ui-monospace, monospace;
+}
+
+
+:root,
+.light {
+    --page-max-width: 1280px;
+    --page-gutter-x: 320px;
+}
+
+.page-container {
+    width: 100%;
+    max-width: var(--page-max-width);
+    margin-inline: auto;
+    padding-inline: clamp(16px, 2vw, 24px);
+    box-sizing: border-box;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-weight: 400; /* Normal */
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-weight: 500; /* Medium */
+    }
+}
+
+/* Marquee animation for moving announcement bar */
+@keyframes marquee {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+@layer utilities {
+  .animate-marquee { animation: marquee 20s linear infinite; }
+}

@@ -1,0 +1,391 @@
+import React, { useEffect, useState } from "react";
+import { useAdmissionStore } from "../store/useAdmissionStore";
+import { ArrowLeft, ArrowRight, CheckCircle2, Printer, Loader2, AlertCircle } from "lucide-react";
+import { erpApi } from "../../../lib/erpApi";
+import { toast } from "sonner";
+import uibLogo from "@/assets/uib-logo.png";
+import { useNavigate } from "react-router-dom";
+import { deleteAdmissionDraft } from "../utils/admissionDraftApi";
+
+const parseChoiceId = (...values: any[]) => {
+  for (const value of values) {
+    const parsed = Number.parseInt(String(value ?? ""), 10);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+};
+
+const normalizeProgramChoices = (choices: any[] = []) =>
+  choices.map((choice) => ({
+    programType: choice.programType || choice.program_type || "",
+    campusId: parseChoiceId(choice.campusId, choice.campus_id, choice.campus?.id_campus, choice.campus?.id),
+    schoolId: parseChoiceId(choice.schoolId, choice.school_id, choice.ecoleId, choice.ecole_id, choice.school?.id_ecole, choice.ecole?.id_ecole),
+    formationId: parseChoiceId(choice.formationId, choice.filiereId, choice.filiere_id, choice.id_filiere, choice.formation?.id_filiere, choice.filiere?.id_filiere),
+  }));
+
+export const Step7SummaryReceipt: React.FC = () => {
+  const { formData, pendingSubmission, clearPendingSubmission, setStep } = useAdmissionStore();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedDossier, setSubmittedDossier] = useState<any>(null);
+
+  useEffect(() => {
+    const loadOrSubmitDossier = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        if (!pendingSubmission) {
+          const existingDossier = await erpApi.get("/admissions/my-dossier");
+          if (existingDossier.data) {
+            setSubmittedDossier(existingDossier.data);
+            return;
+          }
+        }
+
+        const programChoices = normalizeProgramChoices(formData.programChoices || []);
+        const hasInvalidChoice = programChoices.some(
+          (choice) => !choice.programType || !choice.campusId || !choice.schoolId || !choice.formationId,
+        );
+
+        if (programChoices.length === 0 || hasInvalidChoice) {
+          throw new Error("Veuillez retourner à l'étape des vœux et sélectionner un type, un campus, une école et une formation pour chaque choix.");
+        }
+
+        // Préparation du payload conforme au SubmitDossierDto du backend NestJS
+        const postBacReleveUrl =
+          formData.diplomaType === "bac+2"
+            ? formData.releveNotesBac2Url
+            : formData.diplomaType === "bac+3"
+              ? formData.releveNotesBac3Url
+              : undefined;
+
+        const payload = {
+          documentType: formData.documentType || "CNI",
+          cin: formData.documentType === "PASSPORT" ? undefined : formData.identityDocumentNumber || "",
+          passeport: formData.documentType === "PASSPORT" ? formData.identityDocumentNumber || "" : undefined,
+          cne: formData.cne || undefined,
+          telephone: formData.phone || "",
+          date_naissance: formData.birthDate || "",
+          lieu_naissance: formData.nationality || "",
+          adresse: formData.address || "",
+          sexe: formData.gender || "M",
+          nationalite: formData.nationality || "",
+          photo_url: formData.profilePhotoUrl || undefined,
+          diplomaType: formData.diplomaType || "bac",
+          bacType: formData.bacType || undefined,
+          bacTypeOther: formData.bacTypeOther || undefined,
+          bac2DiplomaType: formData.bac2DiplomaType || undefined,
+          bac2Field: formData.bac2Field || undefined,
+          bac3DiplomaType: formData.bac3DiplomaType || undefined,
+          bac3Field: formData.bac3Field || undefined,
+          noteRegionale: formData.noteRegionale ? parseFloat(formData.noteRegionale) : undefined,
+          noteNationale: formData.noteNationale ? parseFloat(formData.noteNationale) : undefined,
+          noteBacTotal: formData.noteBacTotal ? parseFloat(formData.noteBacTotal) : undefined,
+          notesS1: formData.notesS1 ? parseFloat(formData.notesS1) : undefined,
+          notesS2: formData.notesS2 ? parseFloat(formData.notesS2) : undefined,
+          notesS3: formData.notesS3 ? parseFloat(formData.notesS3) : undefined,
+          notesS4: formData.notesS4 ? parseFloat(formData.notesS4) : undefined,
+          notesS5: formData.notesS5 ? parseFloat(formData.notesS5) : undefined,
+          notesS6: formData.notesS6 ? parseFloat(formData.notesS6) : undefined,
+          demande_bourse: !!formData.scholarshipRequested,
+          fich_rsu: formData.scholarshipRequested ? formData.rsuDocumentUrl || undefined : undefined,
+          cin_url: formData.cniDocumentUrl || undefined,
+          bac_url: formData.diplomeBacUrl || formData.diplomeBac2Url || formData.diplomeBac3Url || undefined,
+          releve_notes_url: postBacReleveUrl || formData.releveNotesBacUrl || undefined,
+          diplome_bac_url: formData.diplomeBacUrl || undefined,
+          releve_notes_bac_url: formData.releveNotesBacUrl || undefined,
+          diplome_bac2_url: formData.diplomeBac2Url || undefined,
+          releve_notes_bac2_url: formData.releveNotesBac2Url || undefined,
+          diplome_bac3_url: formData.diplomeBac3Url || undefined,
+          releve_notes_bac3_url: formData.releveNotesBac3Url || undefined,
+          justificatif_bourse_url: formData.scholarshipRequested ? formData.financialJustificationUrl || undefined : undefined,
+          programChoices,
+        };
+
+        const response = await erpApi.post('/admissions/submit', payload);
+        setSubmittedDossier(response.data);
+        clearPendingSubmission();
+        deleteAdmissionDraft().catch(() => undefined);
+        toast.success("Candidature enregistrée avec succès dans l'ERP !");
+      } catch (err: any) {
+        console.error("Erreur de soumission", err);
+        const message = err.response?.data?.message || err.message || "Une erreur est survenue lors de l'enregistrement de votre dossier.";
+        setError(Array.isArray(message) ? message[0] : message);
+        toast.error("Erreur de soumission du dossier.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadOrSubmitDossier();
+  }, [clearPendingSubmission, formData, pendingSubmission]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 space-y-6 text-center animate-in fade-in duration-300">
+        <div className="relative flex items-center justify-center">
+          <Loader2 className="w-16 h-16 text-[#00599C] animate-spin" />
+          <div className="absolute w-8 h-8 rounded-full bg-[#00599C]/10 animate-ping" />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-slate-800">Finalisation de votre candidature</h3>
+          <p className="text-xs text-slate-500 mt-2 max-w-xs mx-auto leading-relaxed">
+            Nous enregistrons vos informations académiques et vos vœux de parcours dans le registre de l'Université...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="py-12 text-center space-y-6 animate-in fade-in duration-300">
+        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto border border-red-200">
+          <AlertCircle size={32} />
+        </div>
+        <div className="max-w-md mx-auto">
+          <h3 className="text-lg font-bold text-slate-800">Une erreur est survenue</h3>
+          <p className="text-xs text-slate-500 mt-2 leading-relaxed">{error}</p>
+        </div>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-6 py-2.5 bg-[#00599C] hover:bg-[#004880] text-white text-xs font-bold rounded-xl transition-all shadow-md"
+        >
+          Réessayer la soumission
+        </button>
+        <button
+          onClick={() => setStep(4)}
+          className="ml-3 px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 text-xs font-bold rounded-xl transition-all shadow-sm"
+        >
+          Modifier mes vœux
+        </button>
+      </div>
+    );
+  }
+
+  const receiptNumber = submittedDossier ? `UIB-${submittedDossier.id_dossier}-${new Date().getFullYear()}` : `UIB-TEMP-${Math.floor(1000 + Math.random() * 9000)}`;
+  const formattedDate = new Date(submittedDossier?.date_soumission || new Date()).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return (
+    <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
+      <style>{`
+        @media print {
+          @page {
+            size: auto;
+            margin: 0mm;
+          }
+          body {
+            margin: 1.2cm !important;
+            background: white !important;
+            color: black !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          #uib-printable-receipt, #uib-printable-receipt * {
+            visibility: visible;
+          }
+          #uib-printable-receipt {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 24px !important;
+            margin: 0;
+            background: white !important;
+            color: black !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
+          body, #uib-printable-receipt, #uib-printable-receipt * {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-weight: 500 !important;
+          }
+          #uib-printable-receipt h1,
+          #uib-printable-receipt h2,
+          #uib-printable-receipt h3,
+          #uib-printable-receipt h4,
+          #uib-printable-receipt th,
+          #uib-printable-receipt .accent-label {
+            font-weight: 650 !important;
+          }
+          .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 1.25rem !important;
+          }
+          .p-6 {
+            padding: 1rem !important;
+          }
+          .grid {
+            gap: 1.25rem !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-border {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+          }
+        }
+      `}</style>
+
+      <div className="bg-[#009B4D]/10 border border-[#009B4D]/20 p-8 rounded-[40px] text-center no-print">
+        <div className="w-16 h-16 bg-[#009B4D] text-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#009B4D]/30">
+          <CheckCircle2 size={32} />
+        </div>
+        <h2 className="text-2xl font-semibold text-slate-800">Candidature Soumise !</h2>
+        <p className="text-sm text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
+          Votre dossier a été enregistré avec succès dans l'ERP de l'Université. Vous pouvez maintenant imprimer ou télécharger votre reçu officiel.
+        </p>
+      </div>
+
+      <div
+        id="uib-printable-receipt"
+        className="bg-white rounded-2xl p-8 md:p-10 border border-slate-200 shadow-xl space-y-8 print-container print-border relative overflow-hidden text-[#1E293B]"
+      >
+        <div className="flex flex-col md:flex-row justify-between items-start border-b border-slate-200 pb-6 gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-20 h-20 flex items-center justify-center">
+              <img src={uibLogo} alt="UIB Logo" className="max-w-full max-h-full object-contain" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-[#00599C] tracking-tight">UNIVERSITÉ INTERNATIONALE</h1>
+              <h2 className="text-lg font-semibold text-slate-800 tracking-tight">DE BLEU (UIB)</h2>
+              <p className="text-[9px] text-slate-500 uppercase font-medium tracking-widest mt-0.5">Excellence Académique & Innovation</p>
+            </div>
+          </div>
+          <div className="text-center md:text-right">
+            <span className="inline-block px-3 py-1 bg-[#F8FAFC] text-slate-500 text-[10px] font-semibold uppercase tracking-widest rounded border border-[#E2E8F0] mb-2">
+              Dossier de Pré-inscription
+            </span>
+            <p className="text-xs text-slate-500 font-medium">N° Reçu : <span className="text-[#00599C] font-semibold">{receiptNumber}</span></p>
+            <p className="text-[10px] text-slate-400 font-medium mt-1">Date de Soumission: {formattedDate}</p>
+          </div>
+        </div>
+
+        <div className="text-center py-2">
+          <h3 className="text-2xl font-bold text-[#005493] uppercase tracking-wide">Reçu Officiel de Pré-inscription</h3>
+          <div className="w-24 h-1 bg-[#005493] mx-auto mt-3 rounded-full" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
+          <div className="p-6 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-4">
+            <h4 className="font-semibold text-xs text-[#00599C] uppercase tracking-widest border-b border-slate-200 pb-2 accent-label">
+              1. Informations Personnelles
+            </h4>
+            <div className="space-y-2">
+              <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{formData.nom} {formData.prenom}</span></p>
+              <p className="text-slate-600 font-medium">{formData.documentType === "PASSPORT" ? "Passeport" : "CNI"} : <span className="font-medium text-slate-850">{formData.identityDocumentNumber}</span></p>
+              <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{formData.cne}</span></p>
+              <p className="text-slate-600 font-medium">Téléphone : <span className="font-medium text-slate-850">{formData.phone}</span></p>
+              <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{formData.email}</span></p>
+              <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{formData.nationality}</span></p>
+              <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{formData.birthDate}</span></p>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <div className="p-6 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-4">
+              <h4 className="font-semibold text-xs text-[#00599C] uppercase tracking-widest border-b border-slate-200 pb-2 accent-label">
+                2. Profil Académique
+              </h4>
+              <div className="space-y-2">
+                <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{formData.diplomaType}</span></p>
+                <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{formData.noteBacTotal} / 20</span></p>
+                {(formData.diplomaType === "bac+2" || formData.diplomaType === "bac+3") && (
+                  <p className="text-slate-600 font-medium">Parcours Post-Bac : <span className="font-medium text-slate-850">Semestres Universitaires validés</span></p>
+                )}
+              </div>
+            </div>
+
+            <div className="p-6 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-4">
+              <h4 className="font-semibold text-xs text-[#00599C] uppercase tracking-widest border-b border-slate-200 pb-2 accent-label">
+                4. Bourse d'études
+              </h4>
+              <div>
+                <p className="text-slate-600 font-medium">Demande de Bourse :
+                  <span className={`ml-2 px-2 py-0.5 rounded text-xs font-semibold uppercase ${formData.scholarshipRequested ? "bg-green-100/70 text-green-800" : "bg-slate-200 text-slate-600"}`}>
+                    {formData.scholarshipRequested ? "Oui" : "Non"}
+                  </span>
+                </p>
+                {formData.scholarshipRequested && (
+                  <p className="text-slate-600 font-medium mt-2">
+                    Document RSU : <span className="font-medium text-slate-850">{formData.rsuDocumentUrl ? "Fourni" : "Non fourni"}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-4">
+          <h4 className="font-semibold text-xs text-[#00599C] uppercase tracking-widest border-b border-slate-200 pb-2 accent-label">
+            3. Vœux de Formation Choisis (Ordre de Priorité)
+          </h4>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b-2 border-slate-350 text-slate-500 font-semibold uppercase tracking-wider text-left">
+                  <th className="py-2.5">Priorité</th>
+                  <th className="py-2.5">Formation</th>
+                  <th className="py-2.5">École</th>
+                  <th className="py-2.5">Campus</th>
+                </tr>
+              </thead>
+              <tbody>
+                {submittedDossier?.voeux && submittedDossier.voeux.length > 0 ? (
+                  submittedDossier.voeux.map((voeu: any, idx: number) => (
+                    <tr key={idx} className="border-b border-slate-200 font-medium text-slate-700">
+                      <td className="py-3 font-semibold text-[#00599C]">Choix {idx + 1}</td>
+                      <td className="py-3 font-semibold text-slate-900">{voeu.filiere?.nom}</td>
+                      <td className="py-3">{submittedDossier.ecole?.nom}</td>
+                      <td className="py-3 font-semibold">{submittedDossier.campus?.nom}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className="py-3 text-center text-slate-400">Aucun choix disponible</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] text-slate-900 pointer-events-none -rotate-12 select-none z-0">
+          <span className="text-9xl font-semibold tracking-widest">UIB</span>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-4 no-print">
+        <button
+          onClick={handlePrint}
+          className="flex-1 bg-[#00599C] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-[#00599C]/20 hover:bg-[#004880] transition-all transform hover:scale-[1.01]"
+        >
+          <Printer size={20} />
+          <span>Imprimer / Télécharger le Reçu</span>
+        </button>
+        <button
+          onClick={() => navigate("/suivi-candidature")}
+          className="flex-1 bg-[#009B4D] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-[#009B4D]/20 hover:bg-[#008040] transition-all transform hover:scale-[1.01]"
+        >
+          <ArrowRight size={20} />
+          <span>Suivre ma candidature</span>
+        </button>
+      </div>
+    </div>
+  );
+};

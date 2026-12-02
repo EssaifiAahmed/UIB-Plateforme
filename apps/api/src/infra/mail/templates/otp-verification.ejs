@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Code de vérification UIB</title>
+  </head>
+  <body style="margin:0;background:#f5f7fa;font-family:Arial,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:18px;padding:32px;border:1px solid #e5e7eb;">
+            <tr>
+              <td>
+                <h1 style="margin:0 0 12px;font-size:24px;color:#00599c;">Vérification de votre email</h1>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
+                  Bonjour <strong><%= prenom %> <%= nom %></strong>, utilisez ce code pour confirmer votre adresse email sur le portail UIB.
+                </p>
+                <div style="margin:24px 0;padding:18px 24px;background:#eef6ff;border-radius:14px;text-align:center;">
+                  <span style="display:block;font-size:32px;letter-spacing:8px;font-weight:800;color:#00599c;"><%= otpCode %></span>
+                </div>
+                <p style="margin:0;font-size:13px;color:#64748b;">
+                  Ce code expire dans <%= expiresIn %>. Si vous n'avez pas demandé cette inscription, ignorez cet email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

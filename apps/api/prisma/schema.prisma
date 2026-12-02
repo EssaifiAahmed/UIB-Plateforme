@@ -1,0 +1,1373 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// 1. STRUCTURE INSTITUTIONNELLE
+// ============================================================
+
+model Universite {
+  id_univ      Int           @id @default(autoincrement())
+  nom_complet  String
+  acronyme     String        @unique
+  statut       StatutUniv    @default(SEMI_PUBLIC)
+  campus       Campus[]
+  ecoles       Ecole[]
+  laboratoires Laboratoire[]
+  presidents   President[]
+}
+
+model Campus {
+  id_campus            Int                    @id @default(autoincrement())
+  universite_id        Int
+  nom                  String
+  ville                String
+  adresse              String?
+  est_principal        Boolean                @default(false)
+  AgentFinance         AgentFinance[]
+  agents_rh            AgentRH[]
+  universite           Universite             @relation(fields: [universite_id], references: [id_univ])
+  chefs_filiere        ChefFiliere[]
+  coordinateurs        CoordinateurFiliere[]
+  deliberations        Deliberation[]
+  departements         DepartementCampus[]
+  directeurs           DirecteurPedagogique[]
+  directions           DirectionDepartement[]
+  ecoles               EcoleCampus[]
+  etudiants            Etudiant[]
+  salles               Salle[]
+  professeurs          Professeur[]
+
+  // Relation vers les candidatures
+  dossiers_candidature DossierCandidature[]
+
+  @@index([universite_id])
+}
+
+model Ecole {
+  id_ecole             Int                    @id @default(autoincrement())
+  universite_id        Int
+  nom                  String
+  type                 TypeEcole
+  est_suspendue        Boolean                @default(false)
+  departements         Departement[]
+  directeurs           DirecteurPedagogique[]
+  Doyen                Doyen[]
+  universite           Universite             @relation(fields: [universite_id], references: [id_univ])
+  campus               EcoleCampus[]
+  services             ServiceScolarite[]
+  professeurs          Professeur[]
+
+  // Relation vers les candidatures
+  dossiers_candidature DossierCandidature[]
+
+  @@index([universite_id])
+}
+
+model EcoleCampus {
+  ecole_id  Int
+  campus_id Int
+  campus    Campus @relation(fields: [campus_id], references: [id_campus])
+  ecole     Ecole  @relation(fields: [ecole_id], references: [id_ecole])
+
+  @@id([ecole_id, campus_id])
+}
+
+model Departement {
+  id_departement Int                    @id @default(autoincrement())
+  ecole_id       Int
+  nom            String
+  code           String                 @unique
+  ecole          Ecole                  @relation(fields: [ecole_id], references: [id_ecole])
+  campus         DepartementCampus[]
+  directions     DirectionDepartement[]
+  filieres       Filiere[]
+  profs          ProfDepartement[]
+
+  @@index([ecole_id])
+}
+
+model DepartementCampus {
+  departement_id Int
+  campus_id      Int
+  campus         Campus      @relation(fields: [campus_id], references: [id_campus])
+  departement    Departement @relation(fields: [departement_id], references: [id_departement])
+
+  @@id([departement_id, campus_id])
+}
+
+model Filiere {
+  id_filiere           Int                    @id @default(autoincrement())
+  departement_id       Int
+  nom                  String
+  code                 String                 @unique
+  type                 TypeFiliere
+  duree_annees         Int                    @default(3)
+  capacite_max         Int?
+  est_suspendue        Boolean                @default(false)
+  emplois              CalendrierAcademique[]
+  chefs                ChefFiliere[]
+  coordinateurs        CoordinateurFiliere[]
+  deliberations        Deliberation[]
+  poids_elements       ElementFiliere[]
+  departement          Departement            @relation(fields: [departement_id], references: [id_departement])
+  capacites_niveaux    FiliereNiveauCapacite[]
+  inscriptions         InscriptionAnnuelle[]
+  plans                PlanEtude[]
+  professeurs          ProfFiliere[]
+  sections             Section[]
+  affectations         AffectationEnseignant[]
+  cahiers_textes       CahierTexte[]
+
+  // NOUVEAU : Relation vers les voeux de candidatures multiples
+  voeux_candidats      VoeuCandidature[]
+
+  @@index([departement_id])
+}
+
+model NiveauEtude {
+  id_niveau     Int                   @id @default(autoincrement())
+  code          String                @unique
+  nom           String
+  nb_semestres  Int                   @default(2)
+  capacites     FiliereNiveauCapacite[]
+  emplois       CalendrierAcademique[]
+  deliberations Deliberation[]
+  inscriptions  InscriptionAnnuelle[]
+  sections      Section[]
+  affectations  AffectationEnseignant[]
+  cahiers_textes CahierTexte[]
+}
+
+model FiliereNiveauCapacite {
+  id_capacite  Int                @id @default(autoincrement())
+  filiere_id   Int
+  annee_id     Int
+  niveau_id    Int
+  capacite_max Int
+  annee        AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  filiere      Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  niveau       NiveauEtude        @relation(fields: [niveau_id], references: [id_niveau])
+
+  @@unique([filiere_id, annee_id, niveau_id])
+  @@index([annee_id, filiere_id])
+}
+
+model Laboratoire {
+  id_labo           Int        @id @default(autoincrement())
+  universite_id     Int
+  nom               String
+  domaine_recherche String?
+  universite        Universite @relation(fields: [universite_id], references: [id_univ])
+}
+
+model ServiceScolarite {
+  id_service Int              @id @default(autoincrement())
+  ecole_id   Int
+  nom        String
+  agents     AgentScolarite[]
+  ecole      Ecole            @relation(fields: [ecole_id], references: [id_ecole])
+}
+
+model AnneeUniversitaire {
+  id_annee      Int                     @id @default(autoincrement())
+  libelle       String                  @unique
+  date_debut    DateTime                @db.Date
+  date_fin      DateTime                @db.Date
+  est_active    Boolean                 @default(false)
+  affectations  AffectationEnseignant[]
+  bourses       Bourse[]
+  emplois       CalendrierAcademique[]
+  deliberations Deliberation[]
+  documents     DocumentOfficiel[]
+  dossiers      DossierFinancier[]
+  heures        HeuresEnseignement[]
+  capacites     FiliereNiveauCapacite[]
+  inscriptions  InscriptionAnnuelle[]
+  periodes      Periode[]
+  plans         PlanEtude[]
+  sections      Section[]
+  sessions      SessionExamen[]
+  cahiers_textes CahierTexte[]
+}
+
+model Periode {
+  id_periode Int                @id @default(autoincrement())
+  annee_id   Int
+  nom        String
+  type       TypePeriode
+  date_debut DateTime           @db.Date
+  date_fin   DateTime           @db.Date
+  annee      AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+
+  @@index([annee_id])
+}
+
+// ============================================================
+// 2. IDENTITÉ & COMPTES
+// ============================================================
+
+model Personne {
+  id_personne      Int                    @id @default(autoincrement())
+  nom              String
+  prenom           String
+  cin              String?                @unique
+  passeport        String?                @unique
+  date_naissance   DateTime?              @db.Date
+  nationalite      String?
+  sexe             String?
+  adresse          String?
+  telephone        String?
+
+  // SÉPARATION DES EMAILS
+  email_personnel  String?                @unique
+  email_academique String?                @unique
+
+  photo_url        String?
+
+  agent_finance    AgentFinance?
+  agent_rh         AgentRH?
+  agent_scolarite  AgentScolarite?
+  admission_draft  AdmissionDraft?
+  compte           CompteUtilisateur?
+  candidat         Candidat?              // Lien vers l'admission
+  directeur        DirecteurPedagogique?
+  Doyen            Doyen?
+  etudiant         Etudiant?
+  messages_recus   Message[]              @relation("MessagesRecus")
+  messages_envoyes Message[]              @relation("MessagesEnvoyes")
+  notifications    Notification[]
+  president        President?
+  professeur       Professeur?
+  super_admin      SuperAdmin?
+}
+
+model CompteUtilisateur {
+  id_compte          Int          @id @default(autoincrement())
+  personne_id        Int          @unique
+
+  email_connexion    String       @unique // Login principal
+  mot_de_passe_hash  String?              // Optionnel au début (rempli à l'étape 2)
+  sso_id             String?
+
+  // GESTION DU WORKFLOW OTP
+  email_verifie      Boolean      @default(false)
+  otp_code           String?
+  otp_expiration     DateTime?
+  role_principal     RoleCompte   @default(CANDIDAT)
+
+  status             StatutCompte @default(ACTIF)
+  date_creation      DateTime     @default(now())
+  derniere_connexion DateTime?
+  audit_logs         AuditLog[]
+  personne           Personne     @relation(fields: [personne_id], references: [id_personne])
+}
+
+model AuditLog {
+  id_audit        Int                @id @default(autoincrement())
+  compte_id       Int?
+  action          String
+  entite          String
+  entite_id       Int?
+  ancienne_valeur String?
+  nouvelle_valeur String?
+  date_action     DateTime           @default(now())
+  adresse_ip      String?
+  compte          CompteUtilisateur? @relation(fields: [compte_id], references: [id_compte])
+
+  @@index([compte_id])
+  @@index([date_action])
+  @@index([entite, entite_id])
+}
+
+// ============================================================
+// 3. RÔLES ADMINISTRATIFS
+// ============================================================
+
+model SuperAdmin {
+  id_superadmin Int      @id @default(autoincrement())
+  personne_id   Int      @unique
+  personne      Personne @relation(fields: [personne_id], references: [id_personne])
+}
+
+model President {
+  id_president  Int        @id @default(autoincrement())
+  personne_id   Int        @unique
+  universite_id Int
+  personne      Personne   @relation(fields: [personne_id], references: [id_personne])
+  universite    Universite @relation(fields: [universite_id], references: [id_univ])
+}
+
+model DirecteurPedagogique {
+  id_dp            Int                @id @default(autoincrement())
+  personne_id      Int                @unique
+  ecole_id         Int
+  campus_id        Int
+  deliberations    Deliberation[]
+  conges_approuves DemandeConge[]     @relation("CongeApprouveDP")
+  campus           Campus             @relation(fields: [campus_id], references: [id_campus])
+  ecole            Ecole              @relation(fields: [ecole_id], references: [id_ecole])
+  personne         Personne           @relation(fields: [personne_id], references: [id_personne])
+  documents        DocumentOfficiel[]
+  membres_jury     MembreJury[]
+
+  @@unique([ecole_id, campus_id])
+  @@index([campus_id])
+}
+
+model AgentScolarite {
+  id_agent    Int               @id @default(autoincrement())
+  personne_id Int               @unique
+  service_id  Int
+  personne    Personne          @relation(fields: [personne_id], references: [id_personne])
+  service     ServiceScolarite  @relation(fields: [service_id], references: [id_service])
+  demandes    DemandeDocument[]
+}
+
+model AgentRH {
+  id_rh          Int            @id @default(autoincrement())
+  personne_id    Int            @unique
+  campus_id      Int
+  campus         Campus         @relation(fields: [campus_id], references: [id_campus])
+  personne       Personne       @relation(fields: [personne_id], references: [id_personne])
+  conges_valides DemandeConge[] @relation("CongeValideRH")
+}
+
+model AgentFinance {
+  id_agent_fin Int        @id @default(autoincrement())
+  personne_id  Int        @unique
+  campus_id    Int
+  Campus       Campus     @relation(fields: [campus_id], references: [id_campus])
+  personne     Personne   @relation(fields: [personne_id], references: [id_personne])
+  paiements    Paiement[]
+}
+
+model Doyen {
+  id_doyen    Int      @id @default(autoincrement())
+  personne_id Int      @unique
+  ecole_id    Int
+  Ecole       Ecole    @relation(fields: [ecole_id], references: [id_ecole])
+  Personne    Personne @relation(fields: [personne_id], references: [id_personne])
+}
+
+// ============================================================
+// 4. PROFESSEURS
+// ============================================================
+
+model Professeur {
+  id_prof            Int                     @id @default(autoincrement())
+  personne_id        Int                     @unique
+  statut             StatutProf
+  type_contrat       TypeContrat             @default(CDI)
+  date_recrutement   DateTime?               @db.Date
+  date_fin_contrat   DateTime?               @db.Date
+  charge_horaire_min Int?
+  est_retraite       Boolean                 @default(false)
+  ecole_id           Int
+  campus_id          Int?
+  ecole              Ecole                   @relation(fields: [ecole_id], references: [id_ecole])
+  campus             Campus?                 @relation(fields: [campus_id], references: [id_campus])
+  AbsenceProf        AbsenceProf[]
+  affectations       AffectationEnseignant[]
+  chefs_filiere      ChefFiliere[]
+  coordinateurs      CoordinateurFiliere[]
+  conges             DemandeConge[]
+  directions         DirectionDepartement[]
+  heures             HeuresEnseignement[]
+  jurys              MembreJury[]
+  notes              Note[]
+  cahiers_textes     CahierTexte[]
+  departements       ProfDepartement[]
+  filieres           ProfFiliere[]
+  personne           Personne                @relation(fields: [personne_id], references: [id_personne])
+  titres             TitreProf[]
+}
+
+model ProfDepartement {
+  prof_id        Int
+  departement_id Int
+  departement    Departement @relation(fields: [departement_id], references: [id_departement])
+  prof           Professeur  @relation(fields: [prof_id], references: [id_prof])
+
+  @@id([prof_id, departement_id])
+}
+
+model ProfFiliere {
+  prof_id    Int
+  filiere_id Int
+  filiere    Filiere    @relation(fields: [filiere_id], references: [id_filiere])
+  prof       Professeur @relation(fields: [prof_id], references: [id_prof])
+
+  @@id([prof_id, filiere_id])
+  @@index([filiere_id])
+}
+
+model DirectionDepartement {
+  departement_id      Int
+  campus_id           Int
+  prof_id             Int
+  date_debut          DateTime    @db.Date
+  date_fin            DateTime?   @db.Date
+  document_nomination String?
+  campus              Campus      @relation(fields: [campus_id], references: [id_campus])
+  departement         Departement @relation(fields: [departement_id], references: [id_departement])
+  prof                Professeur  @relation(fields: [prof_id], references: [id_prof])
+
+  @@id([departement_id, campus_id, date_debut])
+  @@index([prof_id])
+}
+
+model ChefFiliere {
+  filiere_id Int
+  campus_id  Int
+  prof_id    Int
+  date_debut DateTime   @db.Date
+  date_fin   DateTime?  @db.Date
+  campus     Campus     @relation(fields: [campus_id], references: [id_campus])
+  filiere    Filiere    @relation(fields: [filiere_id], references: [id_filiere])
+  prof       Professeur @relation(fields: [prof_id], references: [id_prof])
+
+  @@id([filiere_id, campus_id, date_debut])
+  @@index([prof_id])
+}
+
+model CoordinateurFiliere {
+  filiere_id Int
+  campus_id  Int
+  prof_id    Int
+  date_debut DateTime   @db.Date
+  date_fin   DateTime?  @db.Date
+  campus     Campus     @relation(fields: [campus_id], references: [id_campus])
+  filiere    Filiere    @relation(fields: [filiere_id], references: [id_filiere])
+  prof       Professeur @relation(fields: [prof_id], references: [id_prof])
+
+  @@id([filiere_id, campus_id, date_debut])
+  @@index([prof_id])
+}
+
+model TitreProf {
+  id_titre   Int             @id @default(autoincrement())
+  prof_id    Int
+  type_titre TitreAcademique
+  prof       Professeur      @relation(fields: [prof_id], references: [id_prof])
+
+  @@index([prof_id])
+}
+
+model AbsenceProf {
+  id_absence_prof    Int        @id @default(autoincrement())
+  prof_id            Int
+  seance_id          Int?
+  date_absence       DateTime   @db.Date
+  est_justifiee      Boolean    @default(false)
+  penalite_appliquee Boolean    @default(false)
+  motif              String?
+  Professeur         Professeur @relation(fields: [prof_id], references: [id_prof])
+  Seance             Seance?    @relation(fields: [seance_id], references: [id_seance])
+
+  @@index([prof_id, date_absence])
+}
+
+// ============================================================
+// 5. ÉTUDIANTS
+// ============================================================
+
+model Etudiant {
+  id_etudiant     Int                   @id @default(autoincrement())
+  personne_id     Int                   @unique
+  campus_id       Int
+  code_massar     String?               @unique
+  code_apogee     String                @unique
+  bac_serie       String?
+  bac_annee       Int?
+  bac_mention     String?
+  bac_note        Decimal?              @db.Decimal(4, 2)
+  dernier_diplome String?
+  bac2_diploma_type String?
+  bac2_field        String?
+  bac3_diploma_type String?
+  bac3_field        String?
+  notes_s1          Decimal?              @db.Decimal(4, 2)
+  notes_s2          Decimal?              @db.Decimal(4, 2)
+  notes_s3          Decimal?              @db.Decimal(4, 2)
+  notes_s4          Decimal?              @db.Decimal(4, 2)
+  notes_s5          Decimal?              @db.Decimal(4, 2)
+  notes_s6          Decimal?              @db.Decimal(4, 2)
+  annee_reserve   Int                   @default(1)
+  absences        Absence[]
+  bourses         Bourse[]
+  demandes        DemandeDocument[]
+  documents       DocumentOfficiel[]
+  dossiers        DossierFinancier[]
+  campus          Campus                @relation(fields: [campus_id], references: [id_campus])
+  personne        Personne              @relation(fields: [personne_id], references: [id_personne])
+  inscriptions    InscriptionAnnuelle[]
+  notes           Note[]
+  resultats       Resultat[]
+  transferts      TransfertCampus[]
+}
+
+model Bourse {
+  id_bourse      Int                @id @default(autoincrement())
+  etudiant_id    Int
+  annee_id       Int
+  type_selection TypeSelection
+  taux           Decimal?           @db.Decimal(5, 2)
+  decision       DecisionBourse     @default(EN_ATTENTE)
+  annee          AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  etudiant       Etudiant           @relation(fields: [etudiant_id], references: [id_etudiant])
+  dossier        DossierFinancier?
+
+  @@index([etudiant_id, annee_id])
+}
+
+model TransfertCampus {
+  id_transfert           Int      @id @default(autoincrement())
+  etudiant_id            Int
+  campus_origine_id      Int
+  campus_destination_id  Int
+  inscription_origine_id Int?
+  inscription_dest_id    Int?
+  date_transfert         DateTime @db.Date
+  historique_conserve    Boolean  @default(true)
+  motif                  String?
+  approuve_par           Int?
+  etudiant               Etudiant @relation(fields: [etudiant_id], references: [id_etudiant])
+
+  @@index([etudiant_id])
+}
+
+// ============================================================
+// 6. SYSTÈME SCOLAIRE
+// ============================================================
+
+model Module {
+  id_module Int         @id @default(autoincrement())
+  code      String      @unique
+  nom       String
+  elements  Element[]
+  plans     PlanEtude[]
+}
+
+model Element {
+  id_element        Int                     @id @default(autoincrement())
+  module_id         Int
+  nom               String
+  code              String
+  heures_cm         Int                     @default(0)
+  heures_td         Int                     @default(0)
+  heures_tp         Int                     @default(0)
+  taux_horaire      Int?
+  note_eliminatoire Decimal?                @db.Decimal(4, 2)
+  max_cc            Int                     @default(3)
+  max_tp            Int                     @default(5)
+  absences          Absence[]
+  affectations      AffectationEnseignant[]
+  controles         Controle[]
+  cahiers_textes    CahierTexte[]
+  module            Module                  @relation(fields: [module_id], references: [id_module])
+  poids_filieres    ElementFiliere[]
+
+  @@index([module_id])
+}
+
+model ElementFiliere {
+  element_id Int
+  filiere_id Int
+  poids      Int     @default(1)
+  element    Element @relation(fields: [element_id], references: [id_element])
+  filiere    Filiere @relation(fields: [filiere_id], references: [id_filiere])
+
+  @@id([element_id, filiere_id])
+}
+
+model PlanEtude {
+  filiere_id Int
+  module_id  Int
+  semestre   Semestre
+  annee_id   Int
+  annee      AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  filiere    Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  module     Module             @relation(fields: [module_id], references: [id_module])
+
+  @@id([filiere_id, module_id, annee_id])
+  @@index([filiere_id, annee_id])
+}
+
+model Section {
+  id_section   Int                     @id @default(autoincrement())
+  filiere_id   Int
+  annee_id     Int
+  niveau_id    Int
+  numero       Int
+  capacite_max Int?
+  affectations AffectationEnseignant[]
+  groupes      Groupe[]
+  cahiers_textes CahierTexte[]
+  annee        AnneeUniversitaire      @relation(fields: [annee_id], references: [id_annee])
+  filiere      Filiere                 @relation(fields: [filiere_id], references: [id_filiere])
+  niveau       NiveauEtude             @relation(fields: [niveau_id], references: [id_niveau])
+
+  @@unique([filiere_id, annee_id, niveau_id, numero])
+  @@index([annee_id, filiere_id, niveau_id])
+}
+
+model Groupe {
+  id_groupe    Int                   @id @default(autoincrement())
+  section_id   Int
+  numero       Int
+  type         TypeGroupe            @default(TD)
+  affectations AffectationEnseignant[]
+  section      Section               @relation(fields: [section_id], references: [id_section])
+  inscriptions InscriptionAnnuelle[]
+  membres      InscriptionGroupe[]
+  absences     Absence[]
+  cahiers_textes CahierTexte[]
+
+  @@unique([section_id, numero, type])
+  @@index([section_id])
+}
+
+model InscriptionAnnuelle {
+  id_inscription   Int                @id @default(autoincrement())
+  etudiant_id      Int
+  annee_id         Int
+  filiere_id       Int
+  niveau_id        Int
+  groupe_id        Int?
+  status           StatutInscription  @default(EN_ATTENTE)
+  est_redoublant   Boolean            @default(false)
+  est_tardive      Boolean            @default(false)
+  date_inscription DateTime           @default(now())
+  annee            AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  etudiant         Etudiant           @relation(fields: [etudiant_id], references: [id_etudiant])
+  filiere          Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  groupe           Groupe?            @relation(fields: [groupe_id], references: [id_groupe])
+  groupes          InscriptionGroupe[]
+  niveau           NiveauEtude        @relation(fields: [niveau_id], references: [id_niveau])
+
+  @@unique([etudiant_id, annee_id])
+  @@index([annee_id, filiere_id, niveau_id])
+  @@index([etudiant_id, status])
+}
+
+model InscriptionGroupe {
+  inscription_id Int
+  groupe_id      Int
+  created_at     DateTime             @default(now())
+  inscription    InscriptionAnnuelle  @relation(fields: [inscription_id], references: [id_inscription], onDelete: Cascade)
+  groupe         Groupe               @relation(fields: [groupe_id], references: [id_groupe], onDelete: Cascade)
+
+  @@id([inscription_id, groupe_id])
+  @@index([groupe_id])
+}
+
+model AffectationEnseignant {
+  id_affectation   Int                @id @default(autoincrement())
+  prof_id          Int
+  element_id       Int
+  annee_id         Int
+  filiere_id       Int?
+  niveau_id        Int?
+  section_id       Int?
+  groupe_id        Int?
+  type_seance      TypeGroupe         @default(CM)
+  volume_horaire   Int                @default(0)
+  est_validee      Boolean            @default(false)
+  date_affectation DateTime           @default(now())
+  annee            AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  element          Element            @relation(fields: [element_id], references: [id_element])
+  filiere          Filiere?           @relation(fields: [filiere_id], references: [id_filiere])
+  groupe           Groupe?            @relation(fields: [groupe_id], references: [id_groupe])
+  niveau           NiveauEtude?       @relation(fields: [niveau_id], references: [id_niveau])
+  prof             Professeur         @relation(fields: [prof_id], references: [id_prof])
+  section          Section?           @relation(fields: [section_id], references: [id_section])
+  controles        Controle[]
+  seances          Seance[]
+  cahiers_textes   CahierTexte[]
+
+  @@index([prof_id, annee_id])
+  @@index([element_id, annee_id])
+  @@index([annee_id, filiere_id, niveau_id])
+}
+
+model CahierTexte {
+  id_cahier      Int                    @id @default(autoincrement())
+  prof_id        Int
+  annee_id       Int
+  filiere_id     Int
+  element_id     Int
+  affectation_id Int?
+  niveau_id      Int?
+  section_id     Int?
+  groupe_id      Int?
+  semestre       Semestre
+  cycle          String?
+  date_seance    DateTime               @db.Date
+  heure_debut    String
+  heure_fin      String
+  activites      String                 @db.Text
+  objectifs      String                 @db.Text
+  created_at     DateTime               @default(now())
+  updated_at     DateTime               @updatedAt
+  affectation    AffectationEnseignant? @relation(fields: [affectation_id], references: [id_affectation])
+  annee          AnneeUniversitaire     @relation(fields: [annee_id], references: [id_annee])
+  element        Element                @relation(fields: [element_id], references: [id_element])
+  filiere        Filiere                @relation(fields: [filiere_id], references: [id_filiere])
+  groupe         Groupe?                @relation(fields: [groupe_id], references: [id_groupe])
+  niveau         NiveauEtude?           @relation(fields: [niveau_id], references: [id_niveau])
+  prof           Professeur             @relation(fields: [prof_id], references: [id_prof])
+  section        Section?               @relation(fields: [section_id], references: [id_section])
+
+  @@index([annee_id, filiere_id, semestre])
+  @@index([prof_id, annee_id])
+  @@index([date_seance])
+}
+
+// ============================================================
+// 7. GESTION PHYSIQUE & TEMPORELLE
+// ============================================================
+
+model Salle {
+  id_salle         Int       @id @default(autoincrement())
+  campus_id        Int
+  nom              String
+  type             TypeSalle
+  capacite         Int?
+  batiment         String?
+  etage            Int?
+  est_hors_service Boolean   @default(false)
+  campus           Campus    @relation(fields: [campus_id], references: [id_campus])
+  seances          Seance[]
+
+  @@index([campus_id, type])
+}
+
+model CalendrierAcademique {
+  id_edt     Int                @id @default(autoincrement())
+  annee_id   Int
+  filiere_id Int
+  niveau_id  Int
+  est_actif  Boolean            @default(true)
+  annee      AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  filiere    Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  niveau     NiveauEtude        @relation(fields: [niveau_id], references: [id_niveau])
+  seances    Seance[]
+
+  @@unique([annee_id, filiere_id, niveau_id])
+}
+
+model Seance {
+  id_seance      Int                   @id @default(autoincrement())
+  edt_id         Int
+  affectation_id Int
+  salle_id       Int?
+  jour           JourSemaine
+  heure_debut    DateTime              @db.Time(6)
+  heure_fin      DateTime              @db.Time(6)
+  conflit_salle  Boolean               @default(false)
+  conflit_prof   Boolean               @default(false)
+  salle_temp     String?
+  absences       Absence[]
+  AbsenceProf    AbsenceProf[]
+  affectation    AffectationEnseignant @relation(fields: [affectation_id], references: [id_affectation])
+  edt            CalendrierAcademique  @relation(fields: [edt_id], references: [id_edt])
+  salle          Salle?                @relation(fields: [salle_id], references: [id_salle])
+
+  @@index([salle_id, jour, heure_debut])
+  @@index([edt_id, jour])
+  @@index([affectation_id])
+}
+
+model SessionExamen {
+  id_session Int                @id @default(autoincrement())
+  annee_id   Int
+  type       TypeSession
+  libelle    String
+  date_debut DateTime?          @db.Date
+  date_fin   DateTime?          @db.Date
+  controles  Controle[]
+  annee      AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+
+  @@unique([annee_id, type])
+}
+
+model Controle {
+  id_controle      Int                    @id @default(autoincrement())
+  element_id       Int
+  session_id       Int
+  affectation_id   Int?
+  type             TypeControle
+  libelle          String
+  semestre         String?
+  date_passage     DateTime?              @db.Date
+  coefficient      Decimal                @default(1.0) @db.Decimal(4, 2)
+  est_eliminatoire Boolean                @default(false)
+  affectation      AffectationEnseignant? @relation(fields: [affectation_id], references: [id_affectation])
+  element          Element                @relation(fields: [element_id], references: [id_element])
+  session          SessionExamen          @relation(fields: [session_id], references: [id_session])
+  notes            Note[]
+
+  @@index([element_id, session_id])
+  @@index([session_id, type])
+  @@index([session_id, semestre])
+}
+
+// ============================================================
+// 8. ÉVALUATION & RÉSULTATS
+// ============================================================
+
+model Note {
+  id_note      Int        @id @default(autoincrement())
+  controle_id  Int
+  etudiant_id  Int
+  prof_id      Int
+  valeur       Decimal?   @db.Decimal(4, 2)
+  est_absent   Boolean    @default(false)
+  est_justifie Boolean    @default(false)
+  date_saisie  DateTime   @default(now())
+  est_validee  Boolean    @default(false)
+  controle     Controle   @relation(fields: [controle_id], references: [id_controle])
+  etudiant     Etudiant   @relation(fields: [etudiant_id], references: [id_etudiant])
+  prof         Professeur @relation(fields: [prof_id], references: [id_prof])
+
+  @@unique([controle_id, etudiant_id])
+  @@index([etudiant_id, controle_id])
+  @@index([controle_id, est_validee])
+  @@index([prof_id])
+}
+
+model Deliberation {
+  id_deliberation   Int                   @id @default(autoincrement())
+  campus_id         Int
+  annee_id          Int
+  filiere_id        Int
+  niveau_id         Int
+  semestre          Semestre
+  date_deliberation DateTime?
+  pv_contenu        String?
+  est_validee       Boolean               @default(false)
+  validee_par       Int?
+  annee             AnneeUniversitaire    @relation(fields: [annee_id], references: [id_annee])
+  campus            Campus                @relation(fields: [campus_id], references: [id_campus])
+  filiere           Filiere               @relation(fields: [filiere_id], references: [id_filiere])
+  niveau            NiveauEtude           @relation(fields: [niveau_id], references: [id_niveau])
+  validateur        DirecteurPedagogique? @relation(fields: [validee_par], references: [id_dp])
+  membres           MembreJury[]
+  resultats         Resultat[]
+
+  @@unique([annee_id, filiere_id, niveau_id, semestre])
+  @@index([annee_id, filiere_id])
+}
+
+model MembreJury {
+  id_membre       Int                   @id @default(autoincrement())
+  deliberation_id Int
+  prof_id         Int?
+  dp_id           Int?
+  role            RoleJury
+  deliberation    Deliberation          @relation(fields: [deliberation_id], references: [id_deliberation])
+  dp              DirecteurPedagogique? @relation(fields: [dp_id], references: [id_dp])
+  prof            Professeur?           @relation(fields: [prof_id], references: [id_prof])
+
+  @@unique([deliberation_id, prof_id])
+  @@unique([deliberation_id, dp_id])
+}
+
+model Resultat {
+  id_resultat      Int          @id @default(autoincrement())
+  etudiant_id      Int
+  deliberation_id  Int
+  moyenne_s1       Decimal?     @db.Decimal(4, 2)
+  moyenne_s2       Decimal?     @db.Decimal(4, 2)
+  moyenne_annuelle Decimal?     @db.Decimal(4, 2)
+  decision         DecisionJury
+  mention          Mention?
+  est_compense     Boolean      @default(false)
+  deliberation     Deliberation @relation(fields: [deliberation_id], references: [id_deliberation])
+  etudiant         Etudiant     @relation(fields: [etudiant_id], references: [id_etudiant])
+
+  @@unique([etudiant_id, deliberation_id])
+  @@index([deliberation_id, decision])
+}
+
+model Absence {
+  id_absence       Int      @id @default(autoincrement())
+  etudiant_id      Int
+  element_id       Int?
+  seance_id        Int?
+  groupe_id        Int?
+  date_absence     DateTime @db.Date
+  est_justifiee    Boolean  @default(false)
+  motif            String?
+  justificatif_url String?
+  element          Element? @relation(fields: [element_id], references: [id_element])
+  etudiant         Etudiant @relation(fields: [etudiant_id], references: [id_etudiant])
+  groupe           Groupe?  @relation(fields: [groupe_id], references: [id_groupe])
+  seance           Seance?  @relation(fields: [seance_id], references: [id_seance])
+
+  @@index([etudiant_id, date_absence])
+  @@index([seance_id])
+  @@index([groupe_id])
+}
+
+model DemandeConge {
+  id_conge            Int                   @id @default(autoincrement())
+  prof_id             Int
+  date_debut          DateTime              @db.Date
+  date_fin            DateTime              @db.Date
+  nb_jours            Int
+  motif               String?
+  statut              StatutConge           @default(SOUMISE)
+  signature_prof      String?
+  signature_directeur String?
+  signature_rh        String?
+  date_soumission     DateTime              @default(now())
+  approuve_par_dp     Int?
+  valide_par_rh       Int?
+  approbateur_dp      DirecteurPedagogique? @relation("CongeApprouveDP", fields: [approuve_par_dp], references: [id_dp])
+  prof                Professeur            @relation(fields: [prof_id], references: [id_prof])
+  validateur_rh       AgentRH?              @relation("CongeValideRH", fields: [valide_par_rh], references: [id_rh])
+
+  @@index([prof_id, statut])
+  @@index([approuve_par_dp])
+}
+
+model HeuresEnseignement {
+  id_heure            Int                @id @default(autoincrement())
+  prof_id             Int
+  annee_id            Int
+  total_cm            Int                @default(0)
+  total_td            Int                @default(0)
+  total_tp            Int                @default(0)
+  total_heures        Int                @default(0)
+  charge_min_atteinte Boolean            @default(false)
+  annee               AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  prof                Professeur         @relation(fields: [prof_id], references: [id_prof])
+
+  @@unique([prof_id, annee_id])
+}
+
+// ============================================================
+// 9. MODULE FINANCIER
+// ============================================================
+
+model DossierFinancier {
+  id_dossier     Int                @id @default(autoincrement())
+  etudiant_id    Int
+  annee_id       Int
+  bourse_id      Int?               @unique
+  montant_total  Decimal            @db.Decimal(10, 2)
+  montant_bourse Decimal            @default(0) @db.Decimal(10, 2)
+  montant_net    Decimal            @db.Decimal(10, 2)
+  statut         StatutFinancier    @default(EN_ATTENTE)
+  date_creation  DateTime           @default(now())
+  annee          AnneeUniversitaire @relation(fields: [annee_id], references: [id_annee])
+  bourse         Bourse?            @relation(fields: [bourse_id], references: [id_bourse])
+  etudiant       Etudiant           @relation(fields: [etudiant_id], references: [id_etudiant])
+  paiements      Paiement[]
+
+  @@unique([etudiant_id, annee_id])
+  @@index([annee_id, statut])
+}
+
+model Paiement {
+  id_paiement      Int              @id @default(autoincrement())
+  dossier_id       Int
+  agent_finance_id Int
+  montant          Decimal          @db.Decimal(10, 2)
+  date_paiement    DateTime         @default(now())
+  mode_paiement    ModePaiement     @default(CASH)
+  reference        String?          @unique
+  recu_url         String?
+  statut_validation String          @default("VALIDE")
+  motif_validation  String?
+  annule           Boolean          @default(false)
+  motif_annulation String?
+  agent_finance    AgentFinance     @relation(fields: [agent_finance_id], references: [id_agent_fin])
+  dossier          DossierFinancier @relation(fields: [dossier_id], references: [id_dossier])
+
+  @@index([dossier_id])
+  @@index([date_paiement])
+  @@index([agent_finance_id])
+}
+
+// ============================================================
+// 10. DOCUMENTS & COMMUNICATION
+// ============================================================
+
+model DocumentOfficiel {
+  id_document         Int                   @id @default(autoincrement())
+  etudiant_id         Int?
+  annee_id            Int?
+  type                TypeDocument
+  numero_document     String                @unique
+  langue              String                @default("fr")
+  date_generation     DateTime              @default(now())
+  signature_numerique String?
+  qr_code             String?
+  approuve_par        Int?
+  duree_conservation  DureeConservation     @default(VIE)
+  fichier_url         String?
+  annee               AnneeUniversitaire?   @relation(fields: [annee_id], references: [id_annee])
+  approbateur         DirecteurPedagogique? @relation(fields: [approuve_par], references: [id_dp])
+  etudiant            Etudiant?             @relation(fields: [etudiant_id], references: [id_etudiant])
+
+  @@index([etudiant_id, type])
+}
+
+model DemandeDocument {
+  id_demande    Int              @id @default(autoincrement())
+  etudiant_id   Int
+  type_document TypeDocument
+  date_demande  DateTime         @default(now())
+  statut        StatusDemandeDoc @default(EN_ATTENTE)
+  traitee_par   Int?
+  fichier_url   String?
+  etudiant      Etudiant         @relation(fields: [etudiant_id], references: [id_etudiant])
+  agent         AgentScolarite?  @relation(fields: [traitee_par], references: [id_agent])
+
+  @@index([etudiant_id, statut])
+}
+
+model Notification {
+  id_notification Int        @id @default(autoincrement())
+  destinataire_id Int
+  canal           CanalNotif
+  sujet           String
+  contenu         String
+  date_envoi      DateTime   @default(now())
+  est_lue         Boolean    @default(false)
+  destinataire    Personne   @relation(fields: [destinataire_id], references: [id_personne])
+
+  @@index([destinataire_id, est_lue])
+}
+
+model Message {
+  id_message       Int      @id @default(autoincrement())
+  expediteur_id    Int
+  destinataire_id  Int
+  sujet            String?
+  contenu          String
+  date_envoi       DateTime @default(now())
+  est_lu           Boolean  @default(false)
+  piece_jointe_url String?
+  destinataire     Personne @relation("MessagesRecus", fields: [destinataire_id], references: [id_personne])
+  expediteur       Personne @relation("MessagesEnvoyes", fields: [expediteur_id], references: [id_personne])
+
+  @@index([destinataire_id, est_lu])
+  @@index([expediteur_id])
+}
+
+// ============================================================
+// 11. SAS DE PRÉ-INSCRIPTION (ADMISSION) & VŒUX MULTIPLES
+// ============================================================
+
+model Candidat {
+  id_candidat   Int      @id @default(autoincrement())
+  personne_id   Int      @unique
+  code_candidat String   @unique @default(uuid())
+
+  personne      Personne @relation(fields: [personne_id], references: [id_personne])
+  dossiers      DossierCandidature[]
+}
+
+model AdmissionDraft {
+  id_draft           Int      @id @default(autoincrement())
+  personne_id        Int      @unique
+  current_step       Int      @default(3)
+  pending_submission Boolean  @default(false)
+  form_data          Json
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  personne           Personne @relation(fields: [personne_id], references: [id_personne], onDelete: Cascade)
+
+  @@index([personne_id])
+}
+
+model DossierCandidature {
+  id_dossier       Int               @id @default(autoincrement())
+  candidat_id      Int
+  campus_id        Int
+  ecole_id         Int
+
+  statut           StatutCandidature @default(EN_ATTENTE_DOCUMENTS)
+  demande_bourse   Boolean           @default(false)
+  fich_rsu         String?         // URL du document RSU si bourse demandée
+  decision_bourse  String?
+  taux_bourse      Decimal?          @db.Decimal(5, 2)
+
+  date_creation    DateTime          @default(now())
+  date_soumission  DateTime?
+
+  releve_notes_url String?
+  bac_url          String?
+  cin_url          String?
+  cne              String?
+  document_type    String?
+  diplome_bac_url        String?
+  releve_notes_bac_url   String?
+  diplome_bac2_url       String?
+  releve_notes_bac2_url  String?
+  diplome_bac3_url       String?
+  releve_notes_bac3_url  String?
+
+  diploma_type             String?
+  bac_type                 String?
+  bac_type_other           String?
+  bac2_diploma_type        String?
+  bac2_field               String?
+  bac3_diploma_type        String?
+  bac3_field               String?
+  note_regionale           Decimal?          @db.Decimal(4, 2)
+  note_nationale           Decimal?          @db.Decimal(4, 2)
+  note_bac_total           Decimal?          @db.Decimal(4, 2)
+  notes_s1                 Decimal?          @db.Decimal(4, 2)
+  notes_s2                 Decimal?          @db.Decimal(4, 2)
+  notes_s3                 Decimal?          @db.Decimal(4, 2)
+  notes_s4                 Decimal?          @db.Decimal(4, 2)
+  notes_s5                 Decimal?          @db.Decimal(4, 2)
+  notes_s6                 Decimal?          @db.Decimal(4, 2)
+  justificatif_bourse_url  String?
+
+  candidat         Candidat          @relation(fields: [candidat_id], references: [id_candidat])
+  campus           Campus            @relation(fields: [campus_id], references: [id_campus])
+  ecole            Ecole             @relation(fields: [ecole_id], references: [id_ecole])
+  voeux            VoeuCandidature[] // Remplacement de filiere_id par un tableau de voeux
+
+  @@index([candidat_id])
+}
+
+model VoeuCandidature {
+  id_voeu     Int                @id @default(autoincrement())
+  dossier_id  Int
+  filiere_id  Int
+  ordre       Int                // Ex: 1 pour premier choix, 2 pour 2ème, 3 pour 3ème
+  statut      StatutVoeu         @default(EN_ATTENTE)
+
+  dossier     DossierCandidature @relation(fields: [dossier_id], references: [id_dossier], onDelete: Cascade)
+  filiere     Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+
+  @@unique([dossier_id, filiere_id]) // Un candidat ne peut pas choisir la même filière 2 fois dans un dossier
+  @@unique([dossier_id, ordre])      // Un candidat ne peut pas avoir deux fois un voeu n°1
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum StatutUniv {
+  PUBLIC
+  PRIVE
+  SEMI_PUBLIC
+}
+
+enum TypeEcole {
+  FACULTE
+  ECOLE
+}
+
+enum TypeFiliere {
+  PREPA
+  LICENCE
+  MASTER
+  CYCLE_INGENIEUR
+}
+
+enum TypePeriode {
+  S1
+  S2
+  VACANCES
+  EXAMEN_NORMAL
+  EXAMEN_RATTRAPAGE
+}
+
+enum RoleCompte {
+  CANDIDAT
+  ETUDIANT
+  PROFESSEUR
+  PERSONNEL
+}
+
+enum StatutCompte {
+  ACTIF
+  INACTIF
+  SUSPENDU
+}
+
+enum StatutCandidature {
+  EN_ATTENTE_DOCUMENTS
+  SOUMIS
+  EN_ETUDE
+  ADMIS
+  LISTE_D_ATTENTE
+  REFUSE
+}
+
+enum StatutProf {
+  PERMANENT
+  VACATAIRE
+}
+
+enum TypeContrat {
+  CDI
+  CDD_2_ANS
+  CDD_4_ANS
+}
+
+enum TitreAcademique {
+  DOCTORAT
+  HDR
+  AGREGATION
+}
+
+enum TypeSelection {
+  CONCOURS
+  ETUDE_DOSSIER
+}
+
+enum DecisionBourse {
+  EN_ATTENTE
+  ATTRIBUEE
+  REFUSEE
+}
+
+enum Semestre {
+  S1
+  S2
+  S3
+  S4
+  S5
+  S6
+}
+
+enum TypeGroupe {
+  CM
+  TD
+  TP
+  TD_TP
+}
+
+enum StatutInscription {
+  EN_ATTENTE
+  VALIDEE
+  ACTIVE
+  ABANDONNEE
+  SUSPENDUE
+  TARDIVE
+  REFUSEE
+}
+
+enum TypeSalle {
+  COURS
+  TP_INFO
+  TP_GEO
+  TP_MEDICAL
+  AMPHI
+  SPORT
+  TERRAIN_SPORT
+  JEUX
+  TD
+  LABORATOIRE
+  REUNION
+  BIBLIOTHEQUE
+}
+
+enum JourSemaine {
+  LUNDI
+  MARDI
+  MERCREDI
+  JEUDI
+  VENDREDI
+}
+
+enum TypeSession {
+  NORMALE
+  RATTRAPAGE
+}
+
+enum TypeControle {
+  CONTROLE_CONTINU
+  TP_NOTE
+  EXAMEN_NORMAL
+  EXAMEN_RATTRAPAGE
+}
+
+enum RoleJury {
+  PRESIDENT
+  RAPPORTEUR
+  EXAMINATEUR
+  INVITE
+}
+
+enum DecisionJury {
+  VALIDE
+  NON_VALIDE
+}
+
+enum Mention {
+  PASSABLE
+  ASSEZ_BIEN
+  BIEN
+  TRES_BIEN
+  EXCELLENT
+}
+
+enum StatutConge {
+  SOUMISE
+  APPROUVE_DP
+  REFUSE_DP
+  VALIDE_RH
+  REFUSE_RH
+}
+
+enum StatutFinancier {
+  EN_ATTENTE
+  PARTIELLEMENT_PAYE
+  SOLDE
+  EN_RETARD
+}
+
+enum ModePaiement {
+  CASH
+  VIREMENT
+  CHEQUE
+}
+
+enum TypeDocument {
+  ATTESTATION_INSCRIPTION
+  RELEVE_NOTES
+  CERTIFICAT_SCOLARITE
+  ATTESTATION_REUSSITE
+  DIPLOME
+}
+
+enum DureeConservation {
+  VIE
+  DIX_ANS
+  UN_AN
+}
+
+enum StatusDemandeDoc {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  DELIVREE
+}
+
+enum CanalNotif {
+  EMAIL
+  SMS
+  PLATEFORME
+}
+
+enum StatutVoeu {
+  EN_ATTENTE
+  ADMIS
+  REFUSE
+}

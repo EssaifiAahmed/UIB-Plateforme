@@ -1,0 +1,395 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+}
+
+.loadingContainer {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--on-surface-variant);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+  color: var(--primary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.header {
+  margin-bottom: var(--stack-lg);
+}
+
+.welcomeTitle {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin-bottom: 8px;
+  font-family: serif;
+}
+
+.welcomeSubtitle {
+  font-size: 16px;
+  color: var(--on-surface-variant);
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gutter);
+  margin-bottom: var(--stack-lg);
+}
+
+@media (min-width: 768px) {
+  .metricsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.metricCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.iconWrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconBlue {
+  background-color: #e3f2fd;
+  color: #1976d2;
+}
+
+.iconRed {
+  background-color: #ffebee;
+  color: #c62828;
+}
+
+.iconPurple {
+  background-color: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.metricInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.metricValue {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--on-background);
+  line-height: 1.2;
+}
+
+.metricLabel {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 4px;
+}
+
+/* Main Grid */
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gutter);
+}
+
+@media (min-width: 1024px) {
+  .mainGrid {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+/* Schedule Section */
+.scheduleSection {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.sectionTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.titleIcon {
+  color: var(--primary);
+}
+
+.viewAllBtn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.viewAllBtn:hover {
+  text-decoration: underline;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 64px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background-color: var(--surface-container);
+  z-index: 0;
+}
+
+.timelineItem {
+  display: flex;
+  gap: 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.timelineItem::before {
+  content: '';
+  position: absolute;
+  left: 60px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  background-color: var(--surface-variant);
+  border-radius: 50%;
+}
+
+.timeBlock {
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.timeStart {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.timeEnd {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.timelineContent {
+  flex: 1;
+}
+
+.timelineCard {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+
+.timelineCard:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.courseTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--on-background);
+}
+
+.courseLevel {
+  background-color: var(--surface-container-high);
+  color: var(--primary);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cardBottom {
+  display: flex;
+  gap: 24px;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+.detailItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: var(--stack-lg);
+}
+
+.actionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 18px;
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.actionCard:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.actionCard strong {
+  font-size: 15px;
+}
+
+.actionCard span {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.emptyState {
+  min-height: 220px;
+  border: 1px dashed var(--outline-variant);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-lowest);
+  text-align: center;
+  padding: 24px;
+}
+
+/* Reminders Section */
+.remindersSection {
+  display: flex;
+  flex-direction: column;
+}
+
+.reminderCard {
+  background: linear-gradient(145deg, #4b5d73 0%, #303f50 100%);
+  border-radius: 12px;
+  padding: 32px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(48, 63, 80, 0.2);
+}
+
+.reminderCard::after {
+  content: '';
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.reminderIcon {
+  background-color: rgba(255, 255, 255, 0.2);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.reminderTitle {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  font-family: serif;
+}
+
+.reminderText {
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 32px;
+}
+
+.reminderBtn {
+  background-color: white;
+  color: #303f50;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.reminderBtn:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+}

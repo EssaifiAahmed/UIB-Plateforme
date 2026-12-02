@@ -1,0 +1,337 @@
+.profilePage {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  margin-bottom: var(--stack-lg);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.pageTitle {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.pageSubtitle {
+  margin-top: 6px;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: white;
+}
+
+.secondaryButton {
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.photoButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.lockedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  padding: 9px 12px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.successMessage,
+.errorMessage {
+  margin-bottom: 16px;
+  border: 1px solid;
+  border-radius: 7px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.successMessage {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.errorMessage {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gutter);
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+.card {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Personal Card */
+.profileHeader {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--outline-variant);
+  margin-bottom: 24px;
+}
+
+.avatarLarge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2px solid var(--primary);
+  object-fit: cover;
+}
+
+.avatarWrapper {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.avatarFallback {
+  display: grid;
+  place-items: center;
+  background: #e8f0fb;
+  color: var(--primary);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.photoButton {
+  position: absolute;
+  right: -3px;
+  bottom: 2px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+
+.photoHint {
+  margin-top: 8px;
+  color: var(--outline);
+  font-size: 12px;
+}
+
+.studentName {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--on-surface);
+  margin-bottom: 4px;
+}
+
+.statusChip {
+  display: inline-block;
+  padding: 4px 8px;
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 16px;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 32px;
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.editField {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.editField input,
+.editField select,
+.editField textarea {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  background: var(--surface-container-lowest);
+  padding: 9px 11px;
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+}
+
+.editField textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.editField input:focus,
+.editField select:focus,
+.editField textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.detailItem label {
+  display: block;
+  font-size: 12px;
+  color: var(--outline);
+  margin-bottom: 4px;
+}
+
+.detailItem p {
+  font-size: 16px;
+  color: var(--on-surface);
+}
+
+/* Academic Card */
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.headerIcon {
+  color: var(--primary);
+  font-size: 24px;
+}
+
+.cardTitle {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.idBox {
+  background-color: var(--surface);
+  padding: 16px;
+  border-radius: 6px;
+  border: 1px solid var(--surface-container);
+  margin-bottom: 24px;
+}
+
+.idBox label {
+  font-size: 12px;
+  color: var(--outline);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.studentId {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+
+.academicGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.boldText {
+  font-weight: 500;
+}
+
+@media (max-width: 700px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .headerActions,
+  .primaryButton,
+  .secondaryButton,
+  .lockedBadge {
+    width: 100%;
+  }
+
+  .profileHeader {
+    align-items: flex-start;
+  }
+
+  .detailsGrid,
+  .editGrid,
+  .academicGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}

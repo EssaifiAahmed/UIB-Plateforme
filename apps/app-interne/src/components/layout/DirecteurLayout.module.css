@@ -1,0 +1,5 @@
+.layout { display: flex; min-height: 100vh; background-color: var(--background); }
+.contentArea { flex: 1; display: flex; flex-direction: column; margin-left: 280px; }
+@media (max-width: 768px) { .contentArea { margin-left: 0; } }
+.main { flex: 1; padding: var(--stack-lg); overflow-y: auto; margin-top: 64px; }
+.container { max-width: var(--container-max); margin: 0 auto; }

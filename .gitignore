@@ -1,0 +1,11 @@
+node_modules
+.dev-logs/
+uploads/
+api.*.log
+*.tsbuildinfo
+scratch/
+dist/
+.next/
+.env
+.env.*
+!.env.example
