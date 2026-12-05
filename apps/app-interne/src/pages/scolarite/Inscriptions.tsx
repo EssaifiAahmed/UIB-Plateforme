@@ -27,15 +27,17 @@ const InscriptionsPage: React.FC = () => {
   const agentCampusId = user?.ecole?.campus?.id_campus || user?.campus_id;
 
   useEffect(() => {
-    if (agentSchoolId && agentCampusId) {
-      fetchData();
-    }
+    // Un agent rattaché à l'école sans campus précis voit tous les campus de l'école.
+    fetchData();
   }, [agentSchoolId, agentCampusId]);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const data = await api.getInscriptions({ ecoleId: agentSchoolId, campusId: agentCampusId });
+      const data = await api.getInscriptions({
+        ...(agentSchoolId && { ecoleId: agentSchoolId }),
+        ...(agentCampusId && { campusId: agentCampusId }),
+      });
       const list = Array.isArray(data) ? data : (data.data || []);
       setInscriptions(list);
 
