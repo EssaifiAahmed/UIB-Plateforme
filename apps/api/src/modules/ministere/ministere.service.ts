@@ -2,6 +2,8 @@ import {
   BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import * as bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import ExcelJS from "exceljs";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CANONICAL_LEVELS_BY_TYPE, extractLevelNumberFromNiveau } from "../../common/academic-cycle";
@@ -571,9 +573,14 @@ export class MinistereService {
       } else {
         const email = await this.emailAcademiqueLibre(tx, l.prenom, l.nom);
         const p = await tx.personne.create({ data: { ...personne, email_academique: email } });
-        // Sans mot de passe : l'étudiant l'initialise via « Mot de passe oublié ».
+        // Mot de passe aléatoire inconnu de tous : l'étudiant choisit le sien via « Mot de passe oublié »
+        // (ce parcours ignore les comptes sans mot de passe).
+        const motDePasse = await bcrypt.hash(randomBytes(24).toString("base64url"), 10);
         await tx.compteUtilisateur.create({
-          data: { personne_id: p.id_personne, email_connexion: email, role_principal: "ETUDIANT", email_verifie: true },
+          data: {
+            personne_id: p.id_personne, email_connexion: email, mot_de_passe_hash: motDePasse,
+            role_principal: "ETUDIANT", email_verifie: true,
+          },
         });
         const e = await tx.etudiant.create({
           data: { ...dossier, personne_id: p.id_personne, campus_id: ctx.campusId, code_apogee: `UIB-${massar ?? l.passeport ?? l.cnie}` },

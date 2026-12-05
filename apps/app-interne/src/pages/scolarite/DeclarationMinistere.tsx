@@ -580,7 +580,7 @@ const OngletImport: React.FC<{ anneeId: number; onErreur: (m: string) => void }>
       <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <p className="text-sm text-slate-600">
           Importez un fichier au format <strong>« Liste des étudiants »</strong> du Ministère (.xlsx, une ligne par étudiant, colonnes
-          dans l'ordre du gabarit). L'import crée les étudiants absents (compte sans mot de passe : ils l'initialisent via
+          dans l'ordre du gabarit). L'import crée les étudiants absents (avec leur compte : ils choisissent leur mot de passe via
           « Mot de passe oublié »), met à jour les existants (même Massar, CNIE ou passeport) et les inscrit pour l'année choisie.
           Commencez toujours par <strong>Contrôler</strong> : rien n'est écrit tant que vous n'avez pas confirmé.
         </p>
