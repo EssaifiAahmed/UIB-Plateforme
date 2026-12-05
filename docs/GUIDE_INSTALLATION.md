@@ -60,7 +60,7 @@ Deux fenêtres s'ouvrent (API et application) puis le navigateur. Pour tout arr�
 
 | Adresse | Contenu |
 |---|---|
-| <http://127.0.0.1:5180> | Application interne (ERP) |
+| <http://localhost:5180> (ou <http://127.0.0.1:5180>) | Application interne (ERP) |
 | <http://localhost:3005> | Documentation interactive de l'API (Swagger) |
 
 Comptes de démonstration (mot de passe **`password123`**) :

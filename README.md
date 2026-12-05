@@ -20,7 +20,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-local.ps1   # installe to
 powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1    # lance l'API et l'ERP
 ```
 
-Puis <http://127.0.0.1:5180>, compte `scolarite@uib.ma` / `password123`.
+Puis <http://localhost:5180> (ou <http://127.0.0.1:5180>), compte `scolarite@uib.ma` / `password123`.
 
 ## Documentation
 

@@ -23,7 +23,7 @@ for ($i = 0; $i -lt 180; $i++) {
     try { Invoke-WebRequest "http://localhost:3005/api/ministere/referentiels" -UseBasicParsing -TimeoutSec 2 | Out-Null; break }
     catch { Start-Sleep -Seconds 1 }
 }
-Start-Process "http://127.0.0.1:5180/login"
+Start-Process "http://localhost:5180/login"
 Write-Host ""
-Write-Host "  App interne : http://127.0.0.1:5180   (scolarite@uib.ma / password123)" -ForegroundColor Green
+Write-Host "  App interne : http://localhost:5180  (ou http://127.0.0.1:5180) - scolarite@uib.ma / password123" -ForegroundColor Green
 Write-Host "  API + Swagger : http://localhost:3005  (documentation interactive)" -ForegroundColor Green
