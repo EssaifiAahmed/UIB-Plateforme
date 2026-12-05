@@ -7,7 +7,7 @@ import {
 const REF = new Date(Date.UTC(2026, 11, 5));
 
 const ligneValide = (): LigneEtudiant => ({
-  massar: "R130000001", cnie: "AB123456", passeport: "", nom: "RAZOUK", prenom: "Salma",
+  massar: "R130000001", cnie: "AB123456", passeport: "", nom: "RAZZOUG", prenom: "Salma",
   sexe: "F", dateNaissance: "14/09/2004", pays: "Maroc", codeFiliere: "303358P", niveau: "1",
   situation: "N", diplomeAcces: "Baccalauréat", serieBac: "3F33000001", anneeBac: "2025/2026",
   specialite: "", mention: "b", lieuObtention: "Province étrangère", premiereAnnee: "2026/2027",

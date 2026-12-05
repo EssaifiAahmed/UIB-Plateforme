@@ -26,7 +26,7 @@ git checkout salmati
 Configurer **son identité Git uniquement pour ce projet** (ne touche pas la configuration globale du PC) :
 
 ```powershell
-git config --local user.name  "Salma Razouk"
+git config --local user.name  "Salma Razzoug"
 git config --local user.email "ADRESSE_EMAIL_DU_COMPTE_GITHUB"
 git config --local --list   # vérifier
 ```
