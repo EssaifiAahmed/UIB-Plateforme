@@ -322,11 +322,20 @@ async function main() {
     await syncSequence(client, "Departement", "id_departement");
     await syncSequence(client, "Filiere", "id_filiere");
 
-    // 1. Récupérer l'université et les 2 campus
-    const { rows: univRows } = await client.query(`SELECT id_univ FROM "Universite" ORDER BY id_univ LIMIT 1`);
-    const universiteId = univRows[0]?.id_univ || 1;
+    // 1. Récupérer ou créer l'université et les 2 campus
+    let { rows: univRows } = await client.query(`SELECT id_univ FROM "Universite" ORDER BY id_univ LIMIT 1`);
+    let universiteId = univRows[0]?.id_univ;
+    if (!universiteId) {
+      const insertedUniv = await client.query(
+        `INSERT INTO "Universite" ("nom_complet", "acronyme", "statut")
+         VALUES ('Université Internationale de Bleu', 'UIB', 'SEMI_PUBLIC'::"StatutUniv")
+         RETURNING id_univ`,
+      );
+      universiteId = insertedUniv.rows[0].id_univ;
+    }
 
-    const { rows: campusRows } = await client.query(`SELECT id_campus, nom, ville FROM "Campus"`);
+    await syncSequence(client, "Campus", "id_campus");
+    let { rows: campusRows } = await client.query(`SELECT id_campus, nom, ville FROM "Campus"`);
     const findCampusId = (villeTarget) => {
       const target = villeTarget.toLowerCase();
       const found = campusRows.find(
@@ -336,12 +345,20 @@ async function main() {
       );
       return found ? found.id_campus : null;
     };
-    const mohammediaCampusId = findCampusId("Mohammedia");
-    const essaouiraCampusId = findCampusId("Essaouira");
-
-    if (!mohammediaCampusId || !essaouiraCampusId) {
-      throw new Error("Les campus Mohammedia et Essaouira doivent exister dans la table Campus.");
-    }
+    const ensureCampusId = async (nom, ville, code) => {
+      const existingId = findCampusId(ville);
+      if (existingId) return existingId;
+      const inserted = await client.query(
+        `INSERT INTO "Campus" ("universite_id", "nom", "ville", "code")
+         VALUES ($1, $2, $3, $4)
+         RETURNING id_campus, nom, ville`,
+        [universiteId, nom, ville, code],
+      );
+      campusRows.push(inserted.rows[0]);
+      return inserted.rows[0].id_campus;
+    };
+    const mohammediaCampusId = await ensureCampusId("Campus Mohammedia", "Mohammedia", "MOHAMMEDIA");
+    const essaouiraCampusId = await ensureCampusId("Campus Essaouira", "Essaouira", "ESSAOUIRA");
 
     // 2. Créer ou récupérer la "Faculté des Métiers de la Santé – Essaouira" (type FACULTE)
     let faculteEssaouiraId;
@@ -386,20 +403,69 @@ async function main() {
       fmsDeptId = insertedDept.rows[0].id_departement;
     }
 
-    // 3. Aligner strictement EcoleCampus et DepartementCampus avec la réalité des 2 campus :
-    //    - Mohammedia : SupTech Santé, SupTech Environnement, SupTech Sciences Informatiques
-    //    - Essaouira  : SupTech Santé + Faculté des Métiers de la Santé – Essaouira UNIQUEMENT
-    const { rows: deptRows } = await client.query(
-      `SELECT d.id_departement, d.code, d.ecole_id, e.nom AS ecole_nom
-       FROM "Departement" d
-       JOIN "Ecole" e ON e.id_ecole = d.ecole_id`,
-    );
-    const deptByCode = new Map(deptRows.map((d) => [d.code, d]));
+    // 3. Garantir l'existence des 3 écoles/départements principaux (si base démo sans seeds Word)
+    const ensureSchoolAndDept = async ({ ecoleNom, deptCode, deptNom }) => {
+      const existingDept = await client.query(
+        `SELECT d.id_departement, d.code, d.ecole_id, e.nom AS ecole_nom
+         FROM "Departement" d
+         JOIN "Ecole" e ON e.id_ecole = d.ecole_id
+         WHERE d.code = $1
+         LIMIT 1`,
+        [deptCode],
+      );
+      if (existingDept.rowCount > 0) return existingDept.rows[0];
 
-    const stsDept = deptByCode.get("STS-SANTE");
-    const steDept = deptByCode.get("STE-ENV");
-    const ssiDept = deptByCode.get("SSI-INFO");
-    const fmsDept = deptByCode.get(FACULTE_ESSAOUIRA_DEPT_CODE);
+      const existingEcole = await client.query(
+        `SELECT id_ecole, nom FROM "Ecole" WHERE LOWER(nom) = LOWER($1) LIMIT 1`,
+        [ecoleNom],
+      );
+      let ecoleId = existingEcole.rows[0]?.id_ecole;
+      if (!ecoleId) {
+        const insertedEcole = await client.query(
+          `INSERT INTO "Ecole" ("universite_id", "nom", "type", "est_suspendue")
+           VALUES ($1, $2, 'ECOLE'::"TypeEcole", false)
+           RETURNING id_ecole`,
+          [universiteId, ecoleNom],
+        );
+        ecoleId = insertedEcole.rows[0].id_ecole;
+      }
+
+      const insertedDept = await client.query(
+        `INSERT INTO "Departement" ("ecole_id", "nom", "code")
+         VALUES ($1, $2, $3)
+         RETURNING id_departement, code, ecole_id`,
+        [ecoleId, deptNom, deptCode],
+      );
+      return { ...insertedDept.rows[0], ecole_nom: ecoleNom };
+    };
+
+    const stsDept = await ensureSchoolAndDept({
+      ecoleNom: "SupTech Santé",
+      deptCode: "STS-SANTE",
+      deptNom: "Génie Biomédical et Santé",
+    });
+    const steDept = await ensureSchoolAndDept({
+      ecoleNom: "SupTech Environnement",
+      deptCode: "STE-ENV",
+      deptNom: "Environnement et Énergies",
+    });
+    const ssiDept = await ensureSchoolAndDept({
+      ecoleNom: "SupTech Sciences Informatiques",
+      deptCode: "SSI-INFO",
+      deptNom: "Sciences Informatiques",
+    });
+    const fmsDept = {
+      id_departement: fmsDeptId,
+      code: FACULTE_ESSAOUIRA_DEPT_CODE,
+      ecole_id: faculteEssaouiraId,
+      ecole_nom: FACULTE_ESSAOUIRA_NOM,
+    };
+    const deptByCode = new Map([
+      [stsDept.code, stsDept],
+      [steDept.code, steDept],
+      [ssiDept.code, ssiDept],
+      [fmsDept.code, fmsDept],
+    ]);
 
     // Retirer tout rattachement erroné sur Essaouira (ex: SupTech Environnement ou Info) et sur Mohammedia (Faculté d'Essaouira)
     if (steDept) {
