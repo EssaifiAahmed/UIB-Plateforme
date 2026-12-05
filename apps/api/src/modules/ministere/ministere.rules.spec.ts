@@ -1,0 +1,91 @@
+import {
+  formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
+  normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
+  validerLigneDiplome, validerLigneEtudiant,
+} from "./ministere.rules";
+
+const REF = new Date(Date.UTC(2026, 11, 5));
+
+const ligneValide = (): LigneEtudiant => ({
+  massar: "R130000001", cnie: "AB123456", passeport: "", nom: "RAZOUK", prenom: "Salma",
+  sexe: "F", dateNaissance: "14/09/2004", pays: "Maroc", codeFiliere: "303358P", niveau: "1",
+  situation: "N", diplomeAcces: "Baccalauréat", serieBac: "3F33000001", anneeBac: "2025/2026",
+  specialite: "", mention: "b", lieuObtention: "Province étrangère", premiereAnnee: "2026/2027",
+  handicap: "N", resident: "N", fonctionnaire: "N", bourse: "0", mobilite: "N", documents: "", annexe: "",
+});
+const champs = (l: LigneEtudiant) => validerLigneEtudiant(l, REF).map((a) => a.champ);
+
+describe("ministere.rules", () => {
+  it("référentiels chargés depuis les Excel officiels", () => {
+    expect(REFERENTIELS.pays).toContain("Maroc");
+    expect(REFERENTIELS.filieresAccreditees.length).toBe(69);
+    expect(REFERENTIELS.seriesBac.length).toBe(143);
+  });
+
+  it("une ligne complète et conforme ne produit aucune anomalie", () => {
+    expect(validerLigneEtudiant(ligneValide(), REF)).toEqual([]);
+  });
+
+  it("CNIE obligatoire pour un marocain, passeport pour un étranger", () => {
+    expect(champs({ ...ligneValide(), cnie: "" })).toEqual(["cnie"]);
+    expect(champs({ ...ligneValide(), cnie: "", pays: "Sénégal" })).toEqual(["passeport"]);
+    expect(champs({ ...ligneValide(), cnie: "", pays: "Sénégal", passeport: "A1234567" })).toEqual([]);
+  });
+
+  it("Massar : format ou « be »", () => {
+    expect(champs({ ...ligneValide(), massar: "be" })).toEqual([]);
+    expect(champs({ ...ligneValide(), massar: "123" })).toEqual(["massar"]);
+  });
+
+  it("âge entre 14 et 70 ans et date réelle", () => {
+    expect(champs({ ...ligneValide(), dateNaissance: "01/01/2020" })).toEqual(["dateNaissance"]);
+    expect(champs({ ...ligneValide(), dateNaissance: "31/02/2000" })).toEqual(["dateNaissance"]);
+  });
+
+  it("niveau limité par la durée de la filière accréditée", () => {
+    expect(champs({ ...ligneValide(), niveau: "4" })).toEqual(["niveau"]);
+    expect(champs({ ...ligneValide(), codeFiliere: "XXXX" })).toEqual(["codeFiliere"]);
+  });
+
+  it("spécialité exigée pour un diplôme post-bac", () => {
+    expect(champs({ ...ligneValide(), diplomeAcces: "Licence professionnelle" })).toEqual(["specialite"]);
+  });
+
+  it("valeurs codifiées (situation, mention, handicap, O/N, bourse)", () => {
+    expect(
+      champs({ ...ligneValide(), situation: "X", mention: "z", handicap: "Q", resident: "oui", bourse: "120" }),
+    ).toEqual(["situation", "mention", "handicap", "resident", "bourse"]);
+  });
+
+  it("bac obtenu avant la première inscription", () => {
+    expect(champs({ ...ligneValide(), anneeBac: "2027/2028" })).toEqual(["anneeBac"]);
+  });
+
+  it("diplômés : nom arabe en caractères arabes et année cohérente", () => {
+    const d: LigneDiplome = {
+      massar: "be", cnie: "", passeport: "P99", nom: "DIALLO", prenom: "Awa", nomAr: "", prenomAr: "",
+      sexe: "F", dateNaissance: "01/02/2001", pays: "Mali", codeFiliere: "303358P",
+      premiereAnnee: "2022/2023", anneeDiplomation: "2025/2026",
+    };
+    expect(validerLigneDiplome(d, REF)).toEqual([]);
+    expect(validerLigneDiplome({ ...d, nomAr: "Diallo", anneeDiplomation: "2020/2021" }, REF).map((a) => a.champ))
+      .toEqual(["nomAr", "anneeDiplomation"]);
+  });
+
+  it("normalisations", () => {
+    expect(formatAnneeUniversitaire("2025-2026")).toBe("2025/2026");
+    expect(formatAnneeUniversitaire(2024)).toBe("2023/2024");
+    expect(normaliserSexe("Femme")).toBe("F");
+    expect(normaliserMention("Très Bien")).toBe("tb");
+    expect(normaliserMention(null)).toBe("ns");
+    expect(trouverPays("algerie")).toBe("Algérie");
+    expect(formatDateJJMMAAAA(parseDateJJMMAAAA("05/12/2026"))).toBe("05/12/2026");
+  });
+
+  it("suggère le bon code accrédité pour une filière locale", () => {
+    const [premier] = suggererCodesFiliere({ nom: "Licence Infirmier Polyvalent", type: "LICENCE", ecole: "Ecole Suptech Santé" });
+    expect(premier.filiere).toBe("Infirmier Polyvalent");
+    const [cyber] = suggererCodesFiliere({ nom: "Licence Cybersécurité", type: "LICENCE", ecole: "Ecole Suptech Informatique" });
+    expect(cyber.code).toBe("303358P");
+  });
+});

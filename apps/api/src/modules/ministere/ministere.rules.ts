@@ -1,0 +1,318 @@
+/**
+ * Règles officielles des gabarits Ministère « Liste des étudiants » et
+ * « Liste des diplômés » (onglet "nomenclature" des fichiers fournis).
+ * Module pur : aucune dépendance Nest/Prisma, testé dans ministere.rules.spec.ts.
+ */
+import referentiels from "./data/referentiels.json";
+
+export type Referentiels = typeof referentiels;
+export const REFERENTIELS: Referentiels = referentiels;
+
+export const MENTIONS = { p: "Passable", ab: "Assez bien", b: "Bien", tb: "Très bien", e: "Excellent", ns: "Non spécifié" } as const;
+export const HANDICAPS = {
+  N: "Aucun handicap", A: "Auditif", M: "Moteur", V: "Visuel", AM: "Auditif moteur",
+  AV: "Auditif visuel", MV: "Moteur visuel", T: "Auditif moteur visuel", XX: "Autres handicaps",
+} as const;
+export const SITUATIONS = { N: "Nouveau inscrit", R: "Redoublant", P: "Promu" } as const;
+export const PAYS_MAROC = "Maroc";
+export const PROVINCE_ETRANGERE = "Province étrangère";
+export const DIPLOME_BAC = "Baccalauréat";
+
+/** En-têtes exacts du gabarit « Liste des étudiants » (onglet Etudiant), dans l'ordre. */
+export const ETUDIANT_HEADERS = [
+  '* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n"be"  Pour les autres',
+  "* N° CNIE \nobligatoire pour les marocains",
+  "* N° passeport\nobligatoire pour les étudiants étrangers",
+  "* Nom",
+  "* Prénom",
+  "* Sexe\n(M, F)",
+  "* Date de naissance\n(JJ/MM/AAAA)",
+  "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
+  "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
+  "* Niveau de formation\n(1, 2, 3, 4, 5, 6, 7 )",
+  "* Situation de l'étudiant\n(N, R, P)",
+  "* Diplôme d'accès\n(voir la liste des diplômes dans la rubrique nomenclatures)",
+  "* Code Série du baccalauréat (voir la liste des séries du BAC dans la rubrique nomenclatures)",
+  "* Année d'obtention du baccalauréat\n(AAAA/AAAA+1)",
+  "Spécialité du diplôme d'accès \n(Hors baccalauréat)",
+  "* Mention du Diplôme d'accès\n(p: Passable, ab: assez bien, b: bien, tb : très bien, e : excellent, ns : non spécifié)",
+  "* Lieu d’obtention du diplôme d'accès \n(voir la liste des provinces  dans la rubrique nomenclatures)",
+  "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1)",
+  "* Handicapé\n(N, A, M, V, AM, AV, MV, T, XX)",
+  "* Résident \n(O, N)",
+  "* Fonctionnaire\n(O, N)",
+  "* Pourcentage de la bourse accordée \n(%)",
+  "* Etudiant en mobilité\n(O, N)",
+  "Documents \nfournis",
+  " Annexes de l’établissement d’affectation de l’étudiant\n(voir la liste des Annexes dans la rubrique nomenclatures)",
+] as const;
+
+/** En-têtes exacts du gabarit « Liste des diplômés » (onglet diplômés), dans l'ordre. */
+export const DIPLOME_HEADERS = [
+  '* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n"be" Pour les autres',
+  "* N° CNIE \n(obligatoire pour les marocains)",
+  "* N° passeport\n(obligatoire pour les étrangers)",
+  "* Nom",
+  "* Prénom",
+  "Nom \nen arabe",
+  "Prénom \nen arabe",
+  "* Sexe\n(F, M)",
+  "* Date de naissance\n(JJ/MM/AAAA)",
+  "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
+  "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
+  "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1 ex 2018/2019)",
+  "* Année universitaire de diplomation",
+] as const;
+
+export interface LigneEtudiant {
+  massar: string; cnie: string; passeport: string; nom: string; prenom: string;
+  sexe: string; dateNaissance: string; pays: string; codeFiliere: string; niveau: string;
+  situation: string; diplomeAcces: string; serieBac: string; anneeBac: string;
+  specialite: string; mention: string; lieuObtention: string; premiereAnnee: string;
+  handicap: string; resident: string; fonctionnaire: string; bourse: string; mobilite: string;
+  documents: string; annexe: string;
+}
+
+export interface LigneDiplome {
+  massar: string; cnie: string; passeport: string; nom: string; prenom: string;
+  nomAr: string; prenomAr: string; sexe: string; dateNaissance: string; pays: string;
+  codeFiliere: string; premiereAnnee: string; anneeDiplomation: string;
+}
+
+/** Ordre des clés = ordre des colonnes du gabarit. */
+export const ETUDIANT_KEYS: (keyof LigneEtudiant)[] = [
+  "massar", "cnie", "passeport", "nom", "prenom", "sexe", "dateNaissance", "pays", "codeFiliere", "niveau",
+  "situation", "diplomeAcces", "serieBac", "anneeBac", "specialite", "mention", "lieuObtention", "premiereAnnee",
+  "handicap", "resident", "fonctionnaire", "bourse", "mobilite", "documents", "annexe",
+];
+export const DIPLOME_KEYS: (keyof LigneDiplome)[] = [
+  "massar", "cnie", "passeport", "nom", "prenom", "nomAr", "prenomAr", "sexe", "dateNaissance", "pays",
+  "codeFiliere", "premiereAnnee", "anneeDiplomation",
+];
+
+export interface Anomalie { champ: string; message: string }
+
+// ── Normalisations ──────────────────────────────────────────────
+
+const fold = (v: unknown) =>
+  String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** "2025-2026", "2025/26", 2026 → "2025/2026" ; un entier seul est l'année de fin. */
+export function formatAnneeUniversitaire(v: unknown): string {
+  const s = String(v ?? "").trim();
+  const m = s.match(/^(\d{4})\s*[-/]\s*(\d{2}|\d{4})$/);
+  if (m) {
+    const debut = Number(m[1]);
+    return `${debut}/${debut + 1}`;
+  }
+  if (/^\d{4}$/.test(s)) return `${Number(s) - 1}/${s}`;
+  return s;
+}
+
+export function normaliserSexe(v: unknown): string {
+  const s = fold(v);
+  if (["m", "h", "homme", "masculin", "male"].includes(s)) return "M";
+  if (["f", "femme", "feminin", "female"].includes(s)) return "F";
+  return String(v ?? "").trim().toUpperCase();
+}
+
+export function normaliserMention(v: unknown): string {
+  const s = fold(v);
+  const map: Record<string, string> = {
+    p: "p", passable: "p", ab: "ab", "assez bien": "ab", b: "b", bien: "b",
+    tb: "tb", "tres bien": "tb", e: "e", excellent: "e", ns: "ns", "non specifie": "ns",
+  };
+  return map[s] ?? (s ? s : "ns");
+}
+
+export const ouiNon = (v: boolean | null | undefined) => (v ? "O" : "N");
+
+/** Date → "JJ/MM/AAAA" (UTC, les dates Prisma @db.Date sont à minuit UTC). */
+export function formatDateJJMMAAAA(d: Date | string | null | undefined): string {
+  if (!d) return "";
+  const date = d instanceof Date ? d : new Date(d);
+  if (Number.isNaN(date.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(date.getUTCDate())}/${p(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
+}
+
+/** "JJ/MM/AAAA" → Date UTC, ou null si invalide (ex. 31/02/2000). */
+export function parseDateJJMMAAAA(v: unknown): Date | null {
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
+  const m = String(v ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const [j, mo, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(a, mo - 1, j));
+  return d.getUTCDate() === j && d.getUTCMonth() === mo - 1 ? d : null;
+}
+
+// ── Recherche dans les nomenclatures (insensible aux accents/casse) ──
+
+const indexer = (values: string[]) => new Map(values.map((v) => [fold(v), v]));
+const PAYS = indexer(REFERENTIELS.pays);
+const PROVINCES = indexer(REFERENTIELS.provinces);
+const DIPLOMES = indexer(REFERENTIELS.diplomes);
+const SERIES = new Map(REFERENTIELS.seriesBac.map((s) => [s.code.toUpperCase(), s]));
+const FILIERES = new Map(REFERENTIELS.filieresAccreditees.map((f) => [f.code.toUpperCase(), f]));
+
+/** Valeur officielle correspondante (accents/casse corrigés) ou null. */
+export const trouverPays = (v: unknown) => PAYS.get(fold(v)) ?? null;
+export const trouverProvince = (v: unknown) => PROVINCES.get(fold(v)) ?? null;
+export const trouverDiplome = (v: unknown) => DIPLOMES.get(fold(v)) ?? null;
+export const trouverSerieBac = (v: unknown) => SERIES.get(String(v ?? "").trim().toUpperCase()) ?? null;
+export const trouverFiliereAccreditee = (v: unknown) => FILIERES.get(String(v ?? "").trim().toUpperCase()) ?? null;
+
+// ── Validation ───────────────────────────────────────────────────
+
+const RE_MASSAR = /^([A-Z]\d{9}|\d{10})$/i; // code Massar (lettre + 9 chiffres) ou CNE (10 chiffres)
+const RE_CNIE = /^[A-Z]{1,2}\d{1,7}$/i;
+const RE_ANNEE_UNIV = /^(\d{4})\/(\d{4})$/;
+const RE_ARABE = /[؀-ۿ]/;
+
+function anneeUnivValide(v: string) {
+  const m = v.match(RE_ANNEE_UNIV);
+  return !!m && Number(m[2]) === Number(m[1]) + 1;
+}
+
+function age(naissance: Date, reference: Date) {
+  let a = reference.getUTCFullYear() - naissance.getUTCFullYear();
+  const avantAnniv =
+    reference.getUTCMonth() < naissance.getUTCMonth() ||
+    (reference.getUTCMonth() === naissance.getUTCMonth() && reference.getUTCDate() < naissance.getUTCDate());
+  return avantAnniv ? a - 1 : a;
+}
+
+/** Règles communes aux deux gabarits (identité). */
+function validerIdentite(l: Pick<LigneEtudiant, "massar" | "cnie" | "passeport" | "nom" | "prenom" | "sexe" | "dateNaissance" | "pays" | "codeFiliere" | "premiereAnnee">, reference: Date): Anomalie[] {
+  const a: Anomalie[] = [];
+  const err = (champ: string, message: string) => a.push({ champ, message });
+
+  if (!l.massar) err("massar", "N° Massar/CNE obligatoire (« be » pour les étudiants hors système marocain).");
+  else if (l.massar.toLowerCase() !== "be" && !RE_MASSAR.test(l.massar))
+    err("massar", `N° Massar/CNE « ${l.massar} » invalide (lettre + 9 chiffres, 10 chiffres, ou « be »).`);
+
+  const pays = trouverPays(l.pays);
+  if (!l.pays) err("pays", "Pays d'origine obligatoire.");
+  else if (!pays) err("pays", `Pays « ${l.pays} » absent de la nomenclature.`);
+
+  const marocain = pays === PAYS_MAROC;
+  if (marocain && !l.cnie) err("cnie", "N° CNIE obligatoire pour les marocains.");
+  if (l.cnie && !RE_CNIE.test(l.cnie)) err("cnie", `N° CNIE « ${l.cnie} » invalide (ex. AB123456).`);
+  if (pays && !marocain && !l.passeport) err("passeport", "N° passeport obligatoire pour les étrangers.");
+
+  if (!l.nom) err("nom", "Nom obligatoire.");
+  if (!l.prenom) err("prenom", "Prénom obligatoire.");
+  if (!["M", "F"].includes(l.sexe)) err("sexe", "Sexe obligatoire : M ou F.");
+
+  const naissance = parseDateJJMMAAAA(l.dateNaissance);
+  if (!naissance) err("dateNaissance", "Date de naissance obligatoire au format JJ/MM/AAAA.");
+  else {
+    const ans = age(naissance, reference);
+    if (ans < 14 || ans > 70) err("dateNaissance", `Âge calculé ${ans} ans : doit être entre 14 et 70 ans.`);
+  }
+
+  if (!l.codeFiliere) err("codeFiliere", "Code filière obligatoire (filière non rattachée à un code accrédité).");
+  else if (!trouverFiliereAccreditee(l.codeFiliere)) err("codeFiliere", `Code filière « ${l.codeFiliere} » absent des filières accréditées.`);
+
+  if (!anneeUnivValide(l.premiereAnnee)) err("premiereAnnee", "1ère année d'inscription obligatoire au format AAAA/AAAA+1.");
+  return a;
+}
+
+/** Contrôle une ligne « Liste des étudiants ». `reference` = date de calcul de l'âge. */
+export function validerLigneEtudiant(l: LigneEtudiant, reference = new Date()): Anomalie[] {
+  const a = validerIdentite(l, reference);
+  const err = (champ: string, message: string) => a.push({ champ, message });
+
+  const filiere = trouverFiliereAccreditee(l.codeFiliere);
+  const niveau = Number(l.niveau);
+  if (!Number.isInteger(niveau) || niveau < 1 || niveau > 7) err("niveau", "Niveau de formation obligatoire (1 à 7).");
+  else if (filiere && niveau > filiere.dureeAnnees)
+    err("niveau", `Niveau ${niveau} supérieur à la durée de la filière (${filiere.dureeAnnees} ans).`);
+
+  if (!(l.situation in SITUATIONS)) err("situation", "Situation obligatoire : N, R ou P.");
+
+  const diplome = trouverDiplome(l.diplomeAcces);
+  if (!l.diplomeAcces) err("diplomeAcces", "Diplôme d'accès obligatoire.");
+  else if (!diplome) err("diplomeAcces", `Diplôme « ${l.diplomeAcces} » absent de la nomenclature.`);
+  if (diplome && diplome !== DIPLOME_BAC && !l.specialite)
+    err("specialite", "Spécialité obligatoire pour un diplôme d'accès post-bac.");
+
+  if (!l.serieBac) err("serieBac", "Code série du baccalauréat obligatoire.");
+  else if (!trouverSerieBac(l.serieBac)) err("serieBac", `Série du bac « ${l.serieBac} » absente de la nomenclature.`);
+
+  if (!anneeUnivValide(l.anneeBac)) err("anneeBac", "Année d'obtention du bac obligatoire au format AAAA/AAAA+1.");
+  else if (anneeUnivValide(l.premiereAnnee) && Number(l.anneeBac.slice(5)) > Number(l.premiereAnnee.slice(5)))
+    err("anneeBac", "Le bac doit être obtenu avant la 1ère inscription.");
+
+  if (!(l.mention in MENTIONS)) err("mention", "Mention invalide : p, ab, b, tb, e ou ns.");
+
+  if (!l.lieuObtention) err("lieuObtention", "Lieu d'obtention du diplôme d'accès obligatoire.");
+  else if (!trouverProvince(l.lieuObtention)) err("lieuObtention", `Lieu « ${l.lieuObtention} » absent de la liste des provinces.`);
+
+  if (!(l.handicap in HANDICAPS)) err("handicap", "Handicap invalide : N, A, M, V, AM, AV, MV, T ou XX.");
+  for (const champ of ["resident", "fonctionnaire", "mobilite"] as const)
+    if (!["O", "N"].includes(l[champ])) err(champ, "Valeur attendue : O ou N.");
+
+  const bourse = Number(l.bourse);
+  if (l.bourse === "" || !Number.isFinite(bourse) || bourse < 0 || bourse > 100)
+    err("bourse", "Pourcentage de bourse entre 0 et 100.");
+  return a;
+}
+
+/** Contrôle une ligne « Liste des diplômés ». */
+export function validerLigneDiplome(l: LigneDiplome, reference = new Date()): Anomalie[] {
+  const a = validerIdentite(l, reference);
+  const err = (champ: string, message: string) => a.push({ champ, message });
+  if (l.nomAr && !RE_ARABE.test(l.nomAr)) err("nomAr", "Le nom en arabe doit être écrit en caractères arabes.");
+  if (l.prenomAr && !RE_ARABE.test(l.prenomAr)) err("prenomAr", "Le prénom en arabe doit être écrit en caractères arabes.");
+  if (!anneeUnivValide(l.anneeDiplomation)) err("anneeDiplomation", "Année de diplomation obligatoire au format AAAA/AAAA+1.");
+  else if (anneeUnivValide(l.premiereAnnee) && Number(l.anneeDiplomation.slice(0, 4)) < Number(l.premiereAnnee.slice(0, 4)))
+    err("anneeDiplomation", "L'année de diplomation précède la 1ère inscription.");
+  return a;
+}
+
+// ── Rattachement filière locale → code accrédité ────────────────
+
+const TYPE_DIPLOME: Record<string, string[]> = {
+  LICENCE: ["bac + 3 ans", "licence"],
+  MASTER: ["2 ans apres un diplome", "master"],
+  CYCLE_INGENIEUR: ["5 ans apres baccalaureat", "ingenieur"],
+  PREPA: ["preparatoires"],
+};
+const MOTS_ECOLE: Record<string, string[]> = {
+  sante: ["sante", "biomedical"],
+  informatique: ["informatiques", "digitales"],
+  environnement: ["eau", "energie"],
+};
+const MOTS_VIDES = new Set(["de", "des", "du", "la", "le", "les", "et", "en", "a", "l", "d", "licence", "master", "cycle", "ingenieur", "filiere"]);
+const tokens = (s: string) => new Set(fold(s).split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !MOTS_VIDES.has(t)));
+
+/**
+ * Propose les codes accrédités les plus proches d'une filière locale :
+ * similarité de l'intitulé (Jaccard) + cohérence du type de diplôme, de l'école et du campus.
+ */
+export function suggererCodesFiliere(
+  filiere: { nom: string; type: string; ecole?: string | null; ville?: string | null },
+  limite = 3,
+) {
+  const mots = tokens(filiere.nom);
+  const ecole = fold(filiere.ecole);
+  const ville = fold(filiere.ville);
+  return REFERENTIELS.filieresAccreditees
+    .map((f) => {
+      const cand = tokens(f.filiere);
+      const communs = [...mots].filter((t) => cand.has(t)).length;
+      const union = new Set([...mots, ...cand]).size || 1;
+      let score = communs / union;
+      if ((TYPE_DIPLOME[filiere.type] || []).some((k) => fold(f.diplome).includes(k))) score += 0.25;
+      const etab = fold(f.etablissement);
+      for (const [cle, motsEtab] of Object.entries(MOTS_ECOLE))
+        if (ecole.includes(cle) && motsEtab.some((m) => etab.includes(m))) score += 0.15;
+      if (ville && etab.includes(ville)) score += 0.1;
+      return { ...f, score: Math.round(score * 100) / 100, communs };
+    })
+    .filter((f) => f.communs > 0)
+    .sort((x, y) => y.score - x.score || y.anneeAccreditation - x.anneeAccreditation)
+    .slice(0, limite)
+    .map(({ communs: _c, ...f }) => f);
+}
