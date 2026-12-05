@@ -94,6 +94,10 @@ export class FilieresService {
         where: whereClause,
         orderBy: { id_filiere: "asc" },
         include: {
+          accreditations: {
+            where: { est_active: true },
+            orderBy: [{ annee_accreditation: "desc" }, { id_accreditation: "asc" }],
+          },
           departement: {
             select: {
               id_departement: true,
@@ -154,6 +158,9 @@ export class FilieresService {
       where: whereClause,
       orderBy: { nom: "asc" },
       include: {
+        accreditations: {
+          orderBy: [{ annee_accreditation: "desc" }, { id_accreditation: "asc" }],
+        },
         departement: {
           select: {
             id_departement: true,
@@ -262,6 +269,10 @@ export class FilieresService {
           id_filiere: filiere.id_filiere,
           nom: filiere.nom,
           code: filiere.code,
+          code_ministere: filiere.code_ministere || null,
+          diplome_ministere: filiere.diplome_ministere || null,
+          annee_accreditation: filiere.annee_accreditation || null,
+          accreditations: filiere.accreditations || [],
           type: filiere.type,
           duree_annees: filiere.duree_annees,
           capacite_max: totalCapacity,
@@ -332,6 +343,9 @@ export class FilieresService {
       where: whereClause,
       orderBy: { nom: "asc" },
       include: {
+        accreditations: {
+          orderBy: [{ annee_accreditation: "desc" }, { id_accreditation: "asc" }],
+        },
         departement: {
           include: {
             campus: {
@@ -408,6 +422,10 @@ export class FilieresService {
       source: "erp",
       nom: filiere.nom,
       code: filiere.code,
+      code_ministere: filiere.code_ministere || null,
+      diplome_ministere: filiere.diplome_ministere || null,
+      annee_accreditation: filiere.annee_accreditation || null,
+      accreditations: filiere.accreditations || [],
       type: this.mapPublicFiliereType(filiere.type),
       modalite: "initiale",
       duree: filiere.duree_annees,
@@ -947,6 +965,9 @@ export class FilieresService {
     const filiere = await this.prisma.filiere.findUnique({
       where: { id_filiere: id },
       include: {
+        accreditations: {
+          orderBy: [{ annee_accreditation: "desc" }, { id_accreditation: "asc" }],
+        },
         departement: { include: { ecole: true } },
         plans: true,
         sections: true,

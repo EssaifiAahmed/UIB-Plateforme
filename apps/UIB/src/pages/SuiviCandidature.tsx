@@ -3,7 +3,10 @@ import Footer from "@/reusable_sections/Footer";
 import { erpApi } from "@/lib/erpApi";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, Clock3, FileText, PencilLine, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Clock3, Download, FileText, PencilLine, XCircle } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { downloadReceiptPdf } from "@/features/admission/utils/downloadReceiptPdf";
 
 const dossierStatusLabels: Record<string, string> = {
   SOUMIS: "Dossier soumis",
@@ -36,6 +39,20 @@ const getStatusIcon = (status?: string) => {
 
 export default function SuiviCandidature() {
   const isLoggedIn = localStorage.getItem("is_logged_in") === "true" && !!localStorage.getItem("access_token");
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleDownloadReceipt = async (dossierId?: number, dateSoumission?: string) => {
+    setDownloadingPdf(true);
+    try {
+      const year = dateSoumission ? new Date(dateSoumission).getFullYear() : new Date().getFullYear();
+      await downloadReceiptPdf(dossierId ? `UIB-${dossierId}-${year}` : undefined);
+    } catch (err) {
+      console.error("Erreur téléchargement reçu PDF", err);
+      toast.error("Impossible de télécharger le reçu PDF.");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   const { data: dossier, isLoading, isError } = useQuery({
     queryKey: ["my-dossier"],
@@ -127,19 +144,30 @@ export default function SuiviCandidature() {
                         Soumis le {new Date(dossier.date_soumission).toLocaleDateString("fr-FR")}
                       </p>
                     )}
-                    {!isAdmitted ? (
-                      <Link
-                        to="/inscription"
-                        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
+                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadReceipt(dossier.id_dossier, dossier.date_soumission)}
+                        disabled={downloadingPdf}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#00599C] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#004880] disabled:opacity-60"
                       >
-                        <PencilLine className="h-4 w-4" />
-                        Modifier ma candidature
-                      </Link>
-                    ) : (
-                      <p className="mt-3 rounded-xl bg-white/70 px-4 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-100">
-                        Admission validée, modification désactivée.
-                      </p>
-                    )}
+                        <Download className="h-4 w-4" />
+                        {downloadingPdf ? "Téléchargement..." : "Télécharger mon reçu (PDF)"}
+                      </button>
+                      {!isAdmitted ? (
+                        <Link
+                          to="/inscription"
+                          className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
+                        >
+                          <PencilLine className="h-4 w-4" />
+                          Modifier ma candidature
+                        </Link>
+                      ) : (
+                        <p className="rounded-xl bg-white/70 px-4 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-100">
+                          Admission validée, modification désactivée.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 

@@ -44,6 +44,8 @@ model Campus {
 
   // Relation vers les candidatures
   dossiers_candidature DossierCandidature[]
+  voeux_candidature    VoeuCandidature[]
+  accreditations_filiere AccreditationFiliere[]
 
   @@index([universite_id])
 }
@@ -105,10 +107,14 @@ model Filiere {
   departement_id       Int
   nom                  String
   code                 String                 @unique
+  code_ministere       String?
+  diplome_ministere    String?
+  annee_accreditation  Int?
   type                 TypeFiliere
   duree_annees         Int                    @default(3)
   capacite_max         Int?
   est_suspendue        Boolean                @default(false)
+  accreditations       AccreditationFiliere[]
   emplois              CalendrierAcademique[]
   chefs                ChefFiliere[]
   coordinateurs        CoordinateurFiliere[]
@@ -127,6 +133,25 @@ model Filiere {
   voeux_candidats      VoeuCandidature[]
 
   @@index([departement_id])
+  @@index([code_ministere])
+}
+
+model AccreditationFiliere {
+  id_accreditation        Int      @id @default(autoincrement())
+  filiere_id              Int
+  campus_id               Int?
+  code_ministere          String   @unique
+  etablissement_ministere String
+  diplome_ministere       String
+  intitule_ministere      String
+  duree_annees            Int      @default(3)
+  annee_accreditation     Int
+  est_active              Boolean  @default(true)
+
+  filiere                 Filiere  @relation(fields: [filiere_id], references: [id_filiere], onDelete: Cascade)
+  campus                  Campus?  @relation(fields: [campus_id], references: [id_campus], onDelete: SetNull)
+
+  @@index([filiere_id, campus_id])
 }
 
 model NiveauEtude {
@@ -215,11 +240,16 @@ model Personne {
   id_personne      Int                    @id @default(autoincrement())
   nom              String
   prenom           String
+  nom_arabe        String?
+  prenom_arabe     String?
   cin              String?                @unique
   passeport        String?                @unique
   date_naissance   DateTime?              @db.Date
+  lieu_naissance   String?
   nationalite      String?
   sexe             String?
+  handicap         String                 @default("N")
+  fonctionnaire    String                 @default("N")
   adresse          String?
   telephone        String?
 
@@ -477,27 +507,37 @@ model AbsenceProf {
 // ============================================================
 
 model Etudiant {
-  id_etudiant     Int                   @id @default(autoincrement())
-  personne_id     Int                   @unique
-  campus_id       Int
-  code_massar     String?               @unique
-  code_apogee     String                @unique
-  bac_serie       String?
-  bac_annee       Int?
-  bac_mention     String?
-  bac_note        Decimal?              @db.Decimal(4, 2)
-  dernier_diplome String?
-  bac2_diploma_type String?
-  bac2_field        String?
-  bac3_diploma_type String?
-  bac3_field        String?
-  notes_s1          Decimal?              @db.Decimal(4, 2)
-  notes_s2          Decimal?              @db.Decimal(4, 2)
-  notes_s3          Decimal?              @db.Decimal(4, 2)
-  notes_s4          Decimal?              @db.Decimal(4, 2)
-  notes_s5          Decimal?              @db.Decimal(4, 2)
-  notes_s6          Decimal?              @db.Decimal(4, 2)
-  annee_reserve   Int                   @default(1)
+  id_etudiant                  Int                   @id @default(autoincrement())
+  personne_id                  Int                   @unique
+  campus_id                    Int
+  code_massar                  String?               // Unicité partielle gérée en SQL (WHERE code_massar IS NOT NULL AND code_massar <> 'be')
+  code_apogee                  String                @unique
+  bac_serie                    String?
+  bac_annee                    Int?
+  bac_annee_ministere          String?
+  bac_mention                  String?
+  bac_note                     Decimal?              @db.Decimal(4, 2)
+  lieu_obtention_diplome       String?
+  dernier_diplome              String?
+  bac2_diploma_type            String?
+  bac2_field                   String?
+  bac3_diploma_type            String?
+  bac3_field                   String?
+  annee_dernier_diplome        String?
+  ecole_dernier_diplome        String?
+  notes_s1                     Decimal?              @db.Decimal(4, 2)
+  notes_s2                     Decimal?              @db.Decimal(4, 2)
+  notes_s3                     Decimal?              @db.Decimal(4, 2)
+  notes_s4                     Decimal?              @db.Decimal(4, 2)
+  notes_s5                     Decimal?              @db.Decimal(4, 2)
+  notes_s6                     Decimal?              @db.Decimal(4, 2)
+  handicap                     String                @default("N")
+  fonctionnaire                String                @default("N")
+  resident                     String                @default("N")
+  est_en_mobilite              String                @default("N")
+  situation_etudiant           String                @default("N")
+  premiere_annee_etablissement String?
+  annee_reserve                Int                   @default(1)
   absences        Absence[]
   bourses         Bourse[]
   demandes        DemandeDocument[]
@@ -1118,6 +1158,15 @@ model DossierCandidature {
   releve_notes_bac3_url  String?
 
   diploma_type             String?
+  diplome_acces            String?
+  bac_serie                String?
+  bac_annee                String?
+  bac_mention              String?
+  bac_province             String?
+  mention_acces            String?
+  lieu_obtention_diplome   String?
+  annee_dernier_diplome    String?
+  ecole_dernier_diplome    String?
   bac_type                 String?
   bac_type_other           String?
   bac2_diploma_type        String?
@@ -1146,15 +1195,17 @@ model DossierCandidature {
 model VoeuCandidature {
   id_voeu     Int                @id @default(autoincrement())
   dossier_id  Int
+  campus_id   Int?
   filiere_id  Int
   ordre       Int                // Ex: 1 pour premier choix, 2 pour 2ème, 3 pour 3ème
   statut      StatutVoeu         @default(EN_ATTENTE)
 
   dossier     DossierCandidature @relation(fields: [dossier_id], references: [id_dossier], onDelete: Cascade)
+  campus      Campus?            @relation(fields: [campus_id], references: [id_campus], onDelete: SetNull)
   filiere     Filiere            @relation(fields: [filiere_id], references: [id_filiere])
 
-  @@unique([dossier_id, filiere_id]) // Un candidat ne peut pas choisir la même filière 2 fois dans un dossier
-  @@unique([dossier_id, ordre])      // Un candidat ne peut pas avoir deux fois un voeu n°1
+  @@unique([dossier_id, campus_id, filiere_id]) // Un candidat ne peut pas choisir la même filière 2 fois sur le même campus
+  @@unique([dossier_id, ordre])                  // Un candidat ne peut pas avoir deux fois un voeu n°1
 }
 
 // ============================================================
@@ -1177,6 +1228,7 @@ enum TypeFiliere {
   LICENCE
   MASTER
   CYCLE_INGENIEUR
+  DOCTORAT
 }
 
 enum TypePeriode {

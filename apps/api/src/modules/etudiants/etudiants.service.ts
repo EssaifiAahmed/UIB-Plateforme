@@ -233,10 +233,10 @@ export class EtudiantsService {
         );
       }
 
-      // ── 3. Check for duplicate code_massar (if provided) ──
-      if (dto.code_massar) {
-        const existingMassar = await tx.etudiant.findUnique({
-          where: { code_massar: dto.code_massar },
+      // ── 3. Check for duplicate code_massar (if provided and not 'be') ──
+      if (dto.code_massar && dto.code_massar.trim().toLowerCase() !== "be") {
+        const existingMassar = await tx.etudiant.findFirst({
+          where: { code_massar: dto.code_massar.trim().toUpperCase() },
         });
         if (existingMassar) {
           throw new ConflictException(

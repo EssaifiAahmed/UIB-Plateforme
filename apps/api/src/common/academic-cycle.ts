@@ -3,6 +3,7 @@ export const FILIERE_DURATION_BY_TYPE: Record<string, number> = {
   LICENCE: 3,
   MASTER: 2,
   CYCLE_INGENIEUR: 3,
+  DOCTORAT: 3,
 };
 
 export const FILIERE_LEVEL_PREFIX_BY_TYPE: Record<string, string[]> = {
@@ -10,6 +11,7 @@ export const FILIERE_LEVEL_PREFIX_BY_TYPE: Record<string, string[]> = {
   LICENCE: ["L"],
   MASTER: ["M"],
   CYCLE_INGENIEUR: ["CI"],
+  DOCTORAT: ["D"],
 };
 
 export const CANONICAL_LEVELS_BY_TYPE: Record<string, Array<{ code: string; nom: string }>> = {
@@ -30,6 +32,11 @@ export const CANONICAL_LEVELS_BY_TYPE: Record<string, Array<{ code: string; nom:
   MASTER: [
     { code: "M1", nom: "1ere annee master" },
     { code: "M2", nom: "2eme annee master" },
+  ],
+  DOCTORAT: [
+    { code: "D1", nom: "1ere annee doctorat" },
+    { code: "D2", nom: "2eme annee doctorat" },
+    { code: "D3", nom: "3eme annee doctorat" },
   ],
 };
 
@@ -79,6 +86,9 @@ export const getFiliereTypeFromNiveau = (niveau?: { code?: string | null; nom?: 
   }
   if (/^M\d+$/.test(code) || label.includes("MASTER")) {
     return "MASTER";
+  }
+  if (/^D\d+$/.test(code) || label.includes("DOCTORAT")) {
+    return "DOCTORAT";
   }
 
   return null;

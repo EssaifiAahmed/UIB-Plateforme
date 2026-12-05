@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
   Request,
+  Res,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -97,6 +98,16 @@ export class AdmissionController {
   @ApiResponse({ status: 200, description: "Dossier trouvé." })
   getMyDossier(@Request() req: any) {
     return this.admissionService.findCandidatDossier(req.user.sub);
+  }
+
+  @Get("my-dossier/receipt.pdf")
+  @ApiOperation({ summary: "Télécharger le reçu officiel de pré-inscription en PDF" })
+  @ApiResponse({ status: 200, description: "PDF généré." })
+  async getMyDossierReceiptPdf(@Request() req: any, @Res() res: any) {
+    const { buffer, filename } = await this.admissionService.generateCandidatReceiptPdf(req.user.sub);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   @Get("my-draft")

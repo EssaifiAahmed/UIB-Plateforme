@@ -13,6 +13,8 @@
     "db:migrate": "pnpm --filter @erp-uib/database migrate",
     "db:studio": "pnpm --filter @erp-uib/database studio",
     "db:seed": "pnpm --filter @erp-uib/database seed",
+    "nomenclatures:generate": "node scripts/generate-nomenclatures.mjs",
+    "filieres:sync-ministere": "node scripts/sync-ministere-filieres.mjs",
     "launch": "scripts\\launch.bat"
   },
   "devDependencies": {

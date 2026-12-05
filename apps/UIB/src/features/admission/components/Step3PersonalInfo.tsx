@@ -3,9 +3,22 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { step3Schema, Step3Data } from "../schemas/admissionSchemas";
 import { useAdmissionStore } from "../store/useAdmissionStore";
-import { User, Calendar, Flag, Phone, MapPin, CreditCard, FileText, ArrowRight, Camera, ChevronDown, Search } from "lucide-react";
+import { User, Calendar, Flag, Phone, MapPin, CreditCard, FileText, ArrowRight, Camera, ChevronDown, Search, Briefcase, Accessibility } from "lucide-react";
 import { uploadAdmissionFile } from "../utils/uploadAdmissionFile";
-import { buildInternationalPhone, countryOptions, defaultCountry, findCountryByCode, findCountryByName, findCountryByPhone, getNationalPhoneValue, normalizeCountrySearch } from "../utils/countries";
+import { buildInternationalPhone, countryOptions, defaultCountry, findCountryByCode, findCountryByPhone, getNationalPhoneValue, normalizeCountrySearch } from "../utils/countries";
+import {
+  CNE_HORS_SYSTEME_MAROCAIN,
+  HANDICAPS_MINISTERE,
+  OUI_NON_MINISTERE,
+  PAYS_MINISTERE,
+  SEXE_MINISTERE,
+} from "../data/ministereNomenclatures";
+
+const normalizeText = (value?: string) =>
+  String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 export const Step3PersonalInfo: React.FC = () => {
   const { updateFormData, nextStep, formData } = useAdmissionStore();
@@ -14,38 +27,64 @@ export const Step3PersonalInfo: React.FC = () => {
   const [countrySearch, setCountrySearch] = useState("");
   const [phoneCodeMenuOpen, setPhoneCodeMenuOpen] = useState(false);
   const [phoneCountrySearch, setPhoneCountrySearch] = useState("");
-  const initialCountry = findCountryByName(formData.nationality) || defaultCountry;
+
+  const initialNationality =
+    formData.nationality && PAYS_MINISTERE.includes(formData.nationality)
+      ? formData.nationality
+      : "Maroc";
+  const initialIsForeignBac =
+    Boolean(formData.isForeignBac) ||
+    formData.cne?.trim().toLowerCase() === CNE_HORS_SYSTEME_MAROCAIN;
   const initialPhoneCountry = findCountryByCode(formData.phoneCountryCode) || findCountryByPhone(formData.phone) || defaultCountry;
   const [selectedPhoneCountry, setSelectedPhoneCountry] = useState(initialPhoneCountry);
-  const maxBirthDate = useMemo(() => {
-    const date = new Date();
-    date.setFullYear(date.getFullYear() - 17);
-    return date.toISOString().slice(0, 10);
+
+  const { maxBirthDate, minBirthDate } = useMemo(() => {
+    const today = new Date();
+    const maxDate = new Date(today.getFullYear() - 14, today.getMonth(), today.getDate());
+    const minDate = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate());
+    return {
+      maxBirthDate: maxDate.toISOString().slice(0, 10),
+      minBirthDate: minDate.toISOString().slice(0, 10),
+    };
   }, []);
+
+  const initialGender = formData.gender === "F" || formData.gender === "M" ? formData.gender : undefined;
+
   const { register, handleSubmit, watch, control, setValue, formState: { errors } } = useForm<Step3Data>({
     resolver: zodResolver(step3Schema),
     defaultValues: {
       ...formData,
       nom: formData.nom || "",
       prenom: formData.prenom || "",
-      documentType: formData.documentType || "CNI",
-      nationality: initialCountry?.name || "Maroc",
+      nom_arabe: formData.nom_arabe || "",
+      prenom_arabe: formData.prenom_arabe || "",
+      lieu_naissance: formData.lieu_naissance || "",
+      nationality: initialNationality,
+      gender: initialGender,
+      handicap: formData.handicap || "N",
+      fonctionnaire: formData.fonctionnaire || "N",
+      documentType: initialNationality.toLowerCase() === "maroc" ? "CNI" : "PASSPORT",
+      isForeignBac: initialIsForeignBac,
+      cne: initialIsForeignBac ? CNE_HORS_SYSTEME_MAROCAIN : (formData.cne || ""),
       phone: getNationalPhoneValue(formData.phone, initialPhoneCountry),
       phoneCountryCode: initialPhoneCountry?.code || "MA",
     } as Step3Data,
   });
 
-  const selectedNationality = useWatch({ control, name: "nationality" });
-  const selectedDocumentType = useWatch({ control, name: "documentType" });
-  const selectedCountry = findCountryByName(selectedNationality) || defaultCountry;
+  const selectedNationality = useWatch({ control, name: "nationality" }) || "Maroc";
+  const isMoroccan = selectedNationality.trim().toLowerCase() === "maroc";
+  const isForeignBac = useWatch({ control, name: "isForeignBac" });
+
+  useEffect(() => {
+    setValue("documentType", isMoroccan ? "CNI" : "PASSPORT", { shouldValidate: false });
+  }, [isMoroccan, setValue]);
+
   const filteredCountries = useMemo(() => {
-    const query = normalizeCountrySearch(countrySearch);
-    if (!query) return countryOptions;
-    return countryOptions.filter((country) =>
-      normalizeCountrySearch(country.name).includes(query) ||
-      country.code.toLowerCase().includes(query)
-    );
+    const query = normalizeText(countrySearch);
+    if (!query) return PAYS_MINISTERE;
+    return PAYS_MINISTERE.filter((countryName) => normalizeText(countryName).includes(query));
   }, [countrySearch]);
+
   const filteredPhoneCountries = useMemo(() => {
     const query = normalizeCountrySearch(phoneCountrySearch);
     if (!query) return countryOptions;
@@ -78,8 +117,15 @@ export const Step3PersonalInfo: React.FC = () => {
         uploadAdmissionFile(cniDocument),
         uploadAdmissionFile(profilePhoto),
       ]);
+      const normalizedCne =
+        cleanData.isForeignBac || cleanData.cne.trim().toLowerCase() === CNE_HORS_SYSTEME_MAROCAIN
+          ? CNE_HORS_SYSTEME_MAROCAIN
+          : cleanData.cne.trim().toUpperCase();
+
       updateFormData({
         ...cleanData,
+        documentType: cleanData.nationality.trim().toLowerCase() === "maroc" ? "CNI" : "PASSPORT",
+        cne: normalizedCne,
         identityDocumentNumber: cleanData.identityDocumentNumber.trim().toUpperCase(),
         phone: buildInternationalPhone(cleanData.phone, selectedPhoneCountry?.dialCode),
         ...(cniDocumentUrl ? { cniDocumentUrl } : {}),
@@ -95,25 +141,25 @@ export const Step3PersonalInfo: React.FC = () => {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       <div className="border-b border-slate-100 pb-4 mb-6">
         <h2 className="text-xl font-black text-slate-800">Page 1 : Informations Personnelles</h2>
-        <p className="text-xs text-slate-500 mt-1">Veuillez compléter vos informations d'identité.</p>
+        <p className="text-xs text-slate-500 mt-1">Veuillez compléter vos informations d'identité conformément à votre document légal (CNIE ou Passeport).</p>
       </div>
 
+      {/* Nom & Prénom en Français et en Arabe */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Nom & Prénom (Pré-remplis) */}
         <div className="space-y-4">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom</label>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom (Français) <span className="text-red-500">*</span></label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <User size={16} />
               </span>
-              <input {...register("nom")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+              <input {...register("nom")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
             </div>
             {errors.nom && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom.message}</p>}
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Prénom</label>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Prénom (Français) <span className="text-red-500">*</span></label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <User size={16} />
@@ -124,36 +170,72 @@ export const Step3PersonalInfo: React.FC = () => {
           </div>
         </div>
 
-        {/* CNE seul dans la colonne de droite */}
         <div className="space-y-4">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CNE / Code MASSAR</label>
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <FileText size={16} />
-              </span>
-              <input {...register("cne")} maxLength={15} placeholder="Ex: K123456789" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
-            </div>
-            {errors.cne && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cne.message}</p>}
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom en Arabe (الاسم العائلي) <span className="text-red-500">*</span></label>
+            <input
+              dir="rtl"
+              {...register("nom_arabe")}
+              placeholder="مثال: العلمي"
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right"
+            />
+            {errors.nom_arabe && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom_arabe.message}</p>}
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Prénom en Arabe (الاسم الشخصي) <span className="text-red-500">*</span></label>
+            <input
+              dir="rtl"
+              {...register("prenom_arabe")}
+              placeholder="مثال: سلمى"
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right"
+            />
+            {errors.prenom_arabe && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.prenom_arabe.message}</p>}
           </div>
         </div>
       </div>
 
+      {/* Date de naissance, Lieu de naissance, Sexe */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Date de naissance</label>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Date de naissance <span className="text-red-500">*</span></label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
               <Calendar size={16} />
             </span>
-            <input type="date" max={maxBirthDate} {...register("birthDate")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+            <input type="date" min={minBirthDate} max={maxBirthDate} {...register("birthDate")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
           </div>
-          <p className="text-[10px] text-slate-400 font-semibold mt-1">Âge minimum requis : 17 ans.</p>
+          <p className="text-[10px] text-slate-400 font-semibold mt-1">Âge requis : entre 14 et 70 ans.</p>
           {errors.birthDate && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.birthDate.message}</p>}
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nationalité</label>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Lieu de naissance <span className="text-red-500">*</span></label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <MapPin size={16} />
+            </span>
+            <input {...register("lieu_naissance")} placeholder="Ex: Casablanca" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+          </div>
+          {errors.lieu_naissance && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.lieu_naissance.message}</p>}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Sexe <span className="text-red-500">*</span></label>
+          <select {...register("gender")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+            <option value="">Sélectionner</option>
+            {SEXE_MINISTERE.map((item) => (
+              <option key={item.code} value={item.code}>{item.label}</option>
+            ))}
+          </select>
+          {errors.gender && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.gender.message}</p>}
+        </div>
+      </div>
+
+      {/* Pays d'origine (Nomenclature Ministère) + N° Document (CNIE / Passeport auto) + CNE / Massar */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Pays d'origine <span className="text-red-500">*</span></label>
           <div className="relative">
             <input type="hidden" {...register("nationality")} />
             <button
@@ -162,14 +244,10 @@ export const Step3PersonalInfo: React.FC = () => {
               className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all"
             >
               <span className="flex items-center gap-2 min-w-0">
-                {selectedCountry ? (
-                  <img src={selectedCountry.flagUrl} alt={selectedCountry.name} className="w-5 h-3.5 rounded-sm object-cover ring-1 ring-slate-200" />
-                ) : (
-                  <Flag size={16} className="text-slate-400" />
-                )}
-                <span className="truncate">{selectedCountry?.name || "Sélectionner"}</span>
+                <Flag size={16} className="text-[#00599C] shrink-0" />
+                <span className="truncate">{selectedNationality || "Sélectionner"}</span>
               </span>
-              <ChevronDown size={16} className="text-slate-500" />
+              <ChevronDown size={16} className="text-slate-500 shrink-0" />
             </button>
             {countryMenuOpen && (
               <div className="absolute z-40 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
@@ -183,52 +261,97 @@ export const Step3PersonalInfo: React.FC = () => {
                   />
                 </div>
                 <div className="max-h-64 overflow-y-auto">
-                  {filteredCountries.map((country) => (
+                  {filteredCountries.map((countryName) => (
                     <button
-                      key={country.code}
+                      key={countryName}
                       type="button"
                       onClick={() => {
-                        setValue("nationality", country.name, { shouldValidate: true, shouldDirty: true });
+                        setValue("nationality", countryName, { shouldValidate: true, shouldDirty: true });
                         setCountryMenuOpen(false);
                         setCountrySearch("");
                       }}
-                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left text-sm hover:bg-slate-50"
+                      className="w-full px-3.5 py-2 text-left text-sm hover:bg-slate-50 truncate"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <img src={country.flagUrl} alt={country.name} className="w-5 h-3.5 rounded-sm object-cover ring-1 ring-slate-200" />
-                        <span className="truncate">{country.name}</span>
-                      </span>
+                      {countryName}
                     </button>
                   ))}
                 </div>
               </div>
             )}
           </div>
+          <p className="text-[10px] text-slate-400 font-semibold mt-1">En cas de double nationalité incluant le Maroc, choisir Maroc.</p>
           {errors.nationality && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nationality.message}</p>}
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Sexe</label>
-          <select {...register("gender")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
-            <option value="">Sélectionner</option>
-            <option value="M">Masculin</option>
-            <option value="F">Féminin</option>
-            <option value="AUTRE">Autre</option>
-          </select>
-          {errors.gender && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.gender.message}</p>}
+          <input type="hidden" {...register("documentType")} />
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+            {isMoroccan ? "N° CNIE (Obligatoire)" : "N° Passeport (Obligatoire)"} <span className="text-red-500">*</span>
+          </label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <CreditCard size={16} />
+            </span>
+            <input
+              {...register("identityDocumentNumber")}
+              placeholder={isMoroccan ? "Ex: AB123456" : "Ex: AB1234567"}
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase"
+            />
+          </div>
+          <p className="text-[10px] text-slate-400 font-semibold mt-1">
+            {isMoroccan ? "CNIE requise pour les étudiants marocains." : "Passeport requis pour les étudiants non marocains."}
+          </p>
+          {errors.identityDocumentNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.identityDocumentNumber.message}</p>}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Massar / CNE <span className="text-red-500">*</span></label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <FileText size={16} />
+            </span>
+            <input
+              {...register("cne")}
+              maxLength={15}
+              readOnly={Boolean(isForeignBac)}
+              placeholder="Ex: K123456789"
+              className={`w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none transition-all ${
+                isForeignBac ? "bg-slate-100 text-slate-600 cursor-not-allowed lowercase" : "bg-slate-50 focus:bg-white focus:border-[#00599C] uppercase"
+              }`}
+            />
+          </div>
+          <label className="mt-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              {...register("isForeignBac")}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setValue("isForeignBac", checked, { shouldDirty: true });
+                if (checked) {
+                  setValue("cne", CNE_HORS_SYSTEME_MAROCAIN, { shouldValidate: true, shouldDirty: true });
+                } else {
+                  setValue("cne", "", { shouldValidate: true, shouldDirty: true });
+                }
+              }}
+              className="rounded border-slate-300 text-[#00599C] focus:ring-[#00599C]"
+            />
+            <span>Bac étranger / hors système marocain (code « be »)</span>
+          </label>
+          {errors.cne && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cne.message}</p>}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Téléphone, Handicap, Fonctionnaire */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Téléphone</label>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Téléphone <span className="text-red-500">*</span></label>
           <input type="hidden" {...register("phoneCountryCode")} />
           <div className="flex bg-slate-50 border border-slate-200 rounded-xl focus-within:bg-white focus-within:border-[#00599C] transition-all">
             <div className="relative z-50">
               <button
                 type="button"
                 onClick={() => setPhoneCodeMenuOpen((value) => !value)}
-                className="h-full flex items-center gap-2 px-3.5 border-r border-slate-200 text-sm font-bold text-slate-700 bg-white/60 hover:bg-white transition-colors"
+                className="h-full flex items-center gap-2 px-3 border-r border-slate-200 text-sm font-bold text-slate-700 bg-white/60 hover:bg-white transition-colors"
               >
                 {selectedPhoneCountry && <img src={selectedPhoneCountry.flagUrl} alt={selectedPhoneCountry.name} className="w-5 h-3.5 rounded-sm object-cover ring-1 ring-slate-200" />}
                 <span>{selectedPhoneCountry?.dialCode}</span>
@@ -270,40 +393,48 @@ export const Step3PersonalInfo: React.FC = () => {
               )}
             </div>
             <div className="relative flex-1">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                <Phone size={16} />
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                <Phone size={15} />
               </span>
-              <input {...register("phone")} inputMode="tel" placeholder="Numéro de téléphone" className="w-full pl-10 pr-4 py-2.5 bg-transparent text-sm outline-none" />
+              <input {...register("phone")} inputMode="tel" placeholder="Téléphone" className="w-full pl-9 pr-3 py-2.5 bg-transparent text-sm outline-none" />
             </div>
           </div>
           {errors.phone && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.phone.message}</p>}
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Type de document</label>
-          <select {...register("documentType")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
-            <option value="CNI">Carte Nationale d'Identité</option>
-            <option value="PASSPORT">Passeport</option>
-          </select>
-          {errors.documentType && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.documentType.message}</p>}
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Situation de handicap <span className="text-red-500">*</span></label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <Accessibility size={16} />
+            </span>
+            <select {...register("handicap")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+              {HANDICAPS_MINISTERE.map((item) => (
+                <option key={item.code} value={item.code}>{item.label}</option>
+              ))}
+            </select>
+          </div>
+          {errors.handicap && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.handicap.message}</p>}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Fonctionnaire <span className="text-red-500">*</span></label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <Briefcase size={16} />
+            </span>
+            <select {...register("fonctionnaire")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+              {OUI_NON_MINISTERE.map((item) => (
+                <option key={item.code} value={item.code}>{item.label}</option>
+              ))}
+            </select>
+          </div>
+          {errors.fonctionnaire && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.fonctionnaire.message}</p>}
         </div>
       </div>
 
       <div>
-          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-            {selectedDocumentType === "PASSPORT" ? "N° de passeport" : "N° de CNI"}
-          </label>
-          <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-              <CreditCard size={16} />
-            </span>
-            <input {...register("identityDocumentNumber")} placeholder={selectedDocumentType === "PASSPORT" ? "Ex: AB1234567" : "Ex: AB123456"} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
-          </div>
-          {errors.identityDocumentNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.identityDocumentNumber.message}</p>}
-      </div>
-
-      <div>
-        <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Adresse de résidence</label>
+        <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Adresse de résidence <span className="text-red-500">*</span></label>
         <div className="relative">
           <span className="absolute top-3 left-3.5 text-slate-400">
             <MapPin size={16} />
@@ -316,10 +447,14 @@ export const Step3PersonalInfo: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-2">
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">
-            Document d'identité ({selectedDocumentType === "PASSPORT" ? "Passeport" : "CNI"}) PDF
+            {isMoroccan ? "CNIE (PDF recto-verso obligatoire)" : "Passeport (PDF)"} <span className="text-red-500">*</span>
           </label>
           <input type="file" accept=".pdf" {...register("cniDocument")} className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#00599C]/10 file:text-[#00599C] hover:file:bg-[#00599C]/20 transition-all cursor-pointer" />
-          <p className="text-[10px] text-slate-400 font-semibold">Obligatoire. PDF uniquement, taille maximale 5 Mo.</p>
+          <p className="text-[10px] text-slate-400 font-semibold">
+            {isMoroccan
+              ? "Obligatoire. Scannez le recto et le verso de votre CIN dans un seul fichier PDF (max 5 Mo)."
+              : "Obligatoire. PDF uniquement, taille maximale 5 Mo."}
+          </p>
           {formData.cniDocumentUrl && <p className="text-[10px] text-[#009B4D] font-bold">Document déjà uploadé.</p>}
           {errors.cniDocument && <p className="text-red-500 text-[10px] mt-1 font-semibold">{String(errors.cniDocument.message)}</p>}
         </div>
@@ -327,7 +462,7 @@ export const Step3PersonalInfo: React.FC = () => {
         <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-2">
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-slate-400" />
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Photo de profil professionnelle</label>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Photo de profil professionnelle <span className="text-red-500">*</span></label>
           </div>
           <input type="file" accept="image/jpeg,image/png,image/webp" {...register("profilePhoto")} className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#00599C]/10 file:text-[#00599C] hover:file:bg-[#00599C]/20 transition-all cursor-pointer" />
           <p className="text-[10px] text-slate-400 font-semibold">Obligatoire. JPG, PNG ou WebP, fond neutre, visage net, taille maximale 5 Mo.</p>

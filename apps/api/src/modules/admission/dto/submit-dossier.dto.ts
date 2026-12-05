@@ -29,6 +29,26 @@ class ProgramChoiceDto {
 
 export class SubmitDossierDto {
   // Informations Personnelles (qui mettent à jour Personne)
+  @ApiPropertyOptional({ example: "ALAMI" })
+  @IsString()
+  @IsOptional()
+  nom?: string;
+
+  @ApiPropertyOptional({ example: "Salma" })
+  @IsString()
+  @IsOptional()
+  prenom?: string;
+
+  @ApiPropertyOptional({ example: "العلمي" })
+  @IsString()
+  @IsOptional()
+  nom_arabe?: string;
+
+  @ApiPropertyOptional({ example: "سلمى" })
+  @IsString()
+  @IsOptional()
+  prenom_arabe?: string;
+
   @ApiPropertyOptional({ example: "AB123456" })
   @IsString()
   @IsOptional()
@@ -74,21 +94,76 @@ export class SubmitDossierDto {
   @IsOptional()
   adresse?: string;
 
-  @ApiPropertyOptional({ example: "M" })
+  @ApiPropertyOptional({ example: "F" })
   @IsString()
   @IsOptional()
   sexe?: string;
 
-  @ApiPropertyOptional({ example: "Marocaine" })
+  @ApiPropertyOptional({ example: "Maroc" })
   @IsString()
   @IsOptional()
   nationalite?: string;
+
+  @ApiPropertyOptional({ example: "N" })
+  @IsString()
+  @IsOptional()
+  handicap?: string;
+
+  @ApiPropertyOptional({ example: "N" })
+  @IsString()
+  @IsOptional()
+  fonctionnaire?: string;
 
   // Cursus Académique
   @ApiProperty({ example: "bac" })
   @IsString()
   @IsNotEmpty()
   diplomaType: string;
+
+  @ApiPropertyOptional({ example: "Baccalauréat" })
+  @IsString()
+  @IsOptional()
+  diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "3A33122010" })
+  @IsString()
+  @IsOptional()
+  bac_serie?: string;
+
+  @ApiPropertyOptional({ example: "2025/2026" })
+  @IsString()
+  @IsOptional()
+  bac_annee?: string;
+
+  @ApiPropertyOptional({ example: "tb" })
+  @IsString()
+  @IsOptional()
+  bac_mention?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Mohammedia" })
+  @IsString()
+  @IsOptional()
+  bac_province?: string;
+
+  @ApiPropertyOptional({ example: "tb" })
+  @IsString()
+  @IsOptional()
+  mention_acces?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Mohammedia" })
+  @IsString()
+  @IsOptional()
+  lieu_obtention_diplome?: string;
+
+  @ApiPropertyOptional({ example: "2025/2026" })
+  @IsString()
+  @IsOptional()
+  annee_dernier_diplome?: string;
+
+  @ApiPropertyOptional({ example: "EST Casablanca" })
+  @IsString()
+  @IsOptional()
+  ecole_dernier_diplome?: string;
 
   @ApiPropertyOptional({ example: "Sciences Physiques" })
   @IsString()

@@ -14,6 +14,7 @@ enum TypeFiliere {
   LICENCE = "LICENCE",
   MASTER = "MASTER",
   CYCLE_INGENIEUR = "CYCLE_INGENIEUR",
+  DOCTORAT = "DOCTORAT",
 }
 
 export class CreateFiliereDto {

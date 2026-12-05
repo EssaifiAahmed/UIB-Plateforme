@@ -26,10 +26,10 @@ function Free-Ports {
     foreach ($Port in $TargetPorts) {
         $connections = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
         if ($connections) {
-            $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
-            foreach ($pid in $pids) {
-                if ($pid -and $pid -ne 0) {
-                    Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+            $owningPids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+            foreach ($procId in $owningPids) {
+                if ($procId -and $procId -ne 0) {
+                    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
                 }
             }
         }
