@@ -587,7 +587,7 @@ const OngletImport: React.FC<{ anneeId: number; onErreur: (m: string) => void }>
         <div className="flex flex-wrap items-end gap-3">
           <label className="space-y-1 text-sm">
             <span className="font-medium text-slate-700">Fichier .xlsx</span>
-            <input type="file" accept=".xlsx" className="block text-sm"
+            <input type="file" accept=".xlsx" className="block text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
               onChange={(e) => { setFichier(e.target.files?.[0] || null); setResultat(null); }} />
           </label>
           <label className="space-y-1 text-sm">
