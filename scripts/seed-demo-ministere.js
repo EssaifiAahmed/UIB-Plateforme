@@ -121,6 +121,9 @@ async function main() {
 
 /** Gabarit « Liste des étudiants » : 2 nouveaux étudiants valides + 1 ligne volontairement erronée. */
 async function fichierImportExemple() {
+  const dir = path.join(__dirname, "..", "docs", "demo");
+  const fichier = path.join(dir, "liste_des_etudiants_exemple.xlsx");
+  if (fs.existsSync(fichier)) return; // versionné : ne pas le réécrire à chaque installation
   const { gabarits } = require("../apps/api/src/modules/ministere/data/referentiels.json");
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Etudiant");
@@ -135,9 +138,8 @@ async function fichierImportExemple() {
       "ZZ", "2025/2026", "", "?", "Nulle part", "2025/2026", "N", "N", "N", "0", "N", "", ""],
   ]);
   ws.columns.forEach((c) => (c.width = 20));
-  const dir = path.join(__dirname, "..", "docs", "demo");
   fs.mkdirSync(dir, { recursive: true });
-  await wb.xlsx.writeFile(path.join(dir, "liste_des_etudiants_exemple.xlsx"));
+  await wb.xlsx.writeFile(fichier);
 }
 
 main().catch((e) => {
