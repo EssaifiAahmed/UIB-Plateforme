@@ -85,6 +85,10 @@ describe("ministere.rules", () => {
   it("suggère le bon code accrédité pour une filière locale", () => {
     const [premier] = suggererCodesFiliere({ nom: "Licence Infirmier Polyvalent", type: "LICENCE", ecole: "Ecole Suptech Santé" });
     expect(premier.filiere).toBe("Infirmier Polyvalent");
+    const [essaouira] = suggererCodesFiliere({ nom: "Licence Infirmier Polyvalent", type: "LICENCE", ecole: "Ecole Suptech Santé", ville: "Essaouira" });
+    expect(essaouira.code).toBe("370010A");
+    const [mohammedia] = suggererCodesFiliere({ nom: "Licence Maintenance Médicale", type: "LICENCE", ecole: "Ecole Suptech Santé", ville: "Mohammedia" });
+    expect(mohammedia.code).toBe("346322H");
     const [cyber] = suggererCodesFiliere({ nom: "Licence Cybersécurité", type: "LICENCE", ecole: "Ecole Suptech Informatique" });
     expect(cyber.code).toBe("303358P");
   });

@@ -284,6 +284,7 @@ const MOTS_ECOLE: Record<string, string[]> = {
   informatique: ["informatiques", "digitales"],
   environnement: ["eau", "energie"],
 };
+const VILLES = ["essaouira", "mohammedia"];
 const MOTS_VIDES = new Set(["de", "des", "du", "la", "le", "les", "et", "en", "a", "l", "d", "licence", "master", "cycle", "ingenieur", "filiere"]);
 const tokens = (s: string) => new Set(fold(s).split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !MOTS_VIDES.has(t)));
 
@@ -309,6 +310,7 @@ export function suggererCodesFiliere(
       for (const [cle, motsEtab] of Object.entries(MOTS_ECOLE))
         if (ecole.includes(cle) && motsEtab.some((m) => etab.includes(m))) score += 0.15;
       if (ville && etab.includes(ville)) score += 0.1;
+      else if (ville && VILLES.some((v) => v !== ville && etab.includes(v))) score -= 0.15; // autre campus
       return { ...f, score: Math.round(score * 100) / 100, communs };
     })
     .filter((f) => f.communs > 0)
