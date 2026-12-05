@@ -48,7 +48,7 @@ const DOSSIERS = {
     personne: { nom_ar: "سعيدي", prenom_ar: "كريم" },
     etudiant: {
       code_massar: "R130000003", pays_origine: "Maroc", diplome_acces: "Baccalauréat", bac_serie: "3F33000001",
-      lieu_obtention_diplome: "Préfecture: Casablanca", premiere_annee_inscription: "2024/2025",
+      lieu_obtention_diplome: "Préfecture d’Arrond. Casa Anfa", premiere_annee_inscription: "2024/2025",
     },
   },
 };
