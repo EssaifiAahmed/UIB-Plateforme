@@ -582,6 +582,24 @@ async function main() {
     const { rows: allFilieres } = await client.query(`SELECT id_filiere, code, nom FROM "Filiere"`);
     const filiereByCode = new Map(allFilieres.map((f) => [f.code, f]));
 
+    const inferFiliereType = (diplome, internalCode) => {
+      const codeUpper = String(internalCode || "").toUpperCase();
+      if (codeUpper.includes("PREPA")) return "PREPA";
+      const d = String(diplome || "").toLowerCase();
+      if (d.includes("doctorat")) return "DOCTORAT";
+      if (d.includes("master")) return "MASTER";
+      if (d.includes("ingénieur") || d.includes("ingenieur")) return "CYCLE_INGENIEUR";
+      return "LICENCE";
+    };
+
+    const resolveDeptForInternalCode = (internalCode) => {
+      const codeUpper = String(internalCode || "").toUpperCase();
+      if (codeUpper.startsWith("STE-")) return steDept;
+      if (codeUpper.startsWith("SSI-")) return ssiDept;
+      if (codeUpper.startsWith("FMS-")) return fmsDept;
+      return stsDept;
+    };
+
     let upsertedAccreditations = 0;
     for (const acc of ACCREDITATIONS) {
       const mapping = MINISTRY_CODE_MAP[acc.codeFiliere];
@@ -589,9 +607,20 @@ async function main() {
         throw new Error(`Aucun mapping défini pour le code filière Ministère "${acc.codeFiliere}"`);
       }
 
-      const targetFiliere = filiereByCode.get(mapping.internalCode);
+      let targetFiliere = filiereByCode.get(mapping.internalCode);
       if (!targetFiliere) {
-        throw new Error(`Filière interne "${mapping.internalCode}" introuvable en base`);
+        const dept = resolveDeptForInternalCode(mapping.internalCode);
+        const filiereType = inferFiliereType(acc.diplome, mapping.internalCode);
+        const duree = Number(acc.dureeAnnees) || (filiereType === "MASTER" || filiereType === "PREPA" ? 2 : 3);
+        const insertedFiliere = await client.query(
+          `INSERT INTO "Filiere" ("departement_id", "nom", "code", "type", "duree_annees", "est_suspendue")
+           VALUES ($1, $2, $3, $4::"TypeFiliere", $5, false)
+           RETURNING id_filiere, code, nom`,
+          [dept.id_departement, acc.filiere, mapping.internalCode, filiereType, duree],
+        );
+        targetFiliere = insertedFiliere.rows[0];
+        filiereByCode.set(targetFiliere.code, targetFiliere);
+        createdFilieresCount++;
       }
 
       const campusId = findCampusId(mapping.campusVille);
