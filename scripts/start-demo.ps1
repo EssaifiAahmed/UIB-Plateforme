@@ -1,4 +1,4 @@
-<#
+﻿<#
   Lance l'API (port 3005) et l'application interne (port 5180), chacune dans sa fenêtre,
   puis ouvre le navigateur. Fermer les deux fenêtres pour tout arrêter.
   Usage : powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1
@@ -16,7 +16,7 @@ foreach ($port in 3005, 5180) {
 
 # Lancement depuis la racine avec --filter (apps/api contient un pnpm-workspace.yaml parasite).
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$Host.UI.RawUI.WindowTitle='UIB API :3005'; cd '$Root'; pnpm --filter @erp-uib/api dev"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$Host.UI.RawUI.WindowTitle='UIB App interne :5180'; cd '$Root'; pnpm --filter @erp-uib/app-interne dev -- --host 127.0.0.1"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$Host.UI.RawUI.WindowTitle='UIB App interne :5180'; cd '$Root'; pnpm --filter @erp-uib/app-interne dev --host 127.0.0.1"
 
 Write-Host "Attente du demarrage de l'API..." -ForegroundColor Yellow
 for ($i = 0; $i -lt 180; $i++) {
