@@ -89,8 +89,8 @@ export class MinistereController {
   @ApiOperation({ summary: "Dossier Ministère d'un étudiant" })
   @Roles(...LECTURE)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  dossier(@Param("id", ParseIntPipe) id: number) {
-    return this.service.dossier(id);
+  dossier(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    return this.service.dossier(id, perimetre(req, {}));
   }
 
   @Patch("etudiants/:id/dossier")
@@ -116,6 +116,7 @@ export class MinistereController {
       anneeId: q.anneeId,
       ecoleId: p.ecoleId,
       campusId: p.campusId ?? q.campusId,
+      perimetreCampusId: p.campusId,
       dryRun: q.dryRun !== false,
     });
   }

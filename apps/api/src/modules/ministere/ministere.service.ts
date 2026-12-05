@@ -309,15 +309,31 @@ export class MinistereService {
 
   // ── Mise à jour du dossier Ministère d'un étudiant ──────────
 
-  async updateDossier(etudiantId: number, dto: UpdateDossierMinistereDto, p: Perimetre) {
-    const etudiant = await this.prisma.etudiant.findUnique({
+  /**
+   * Refuse l'accès à un étudiant hors du périmètre (campus, ou école d'au moins une inscription).
+   * Un étudiant sans aucune inscription reste accessible à l'école qui l'importe.
+   */
+  private async verifierPerimetre(
+    db: Prisma.TransactionClient | PrismaService,
+    etudiantId: number,
+    p: Perimetre,
+  ) {
+    const etudiant = await db.etudiant.findUnique({
       where: { id_etudiant: etudiantId },
-      include: { inscriptions: { select: { filiere: { select: { departement: { select: { ecole_id: true } } } } } } },
+      select: {
+        campus_id: true,
+        inscriptions: { select: { filiere: { select: { departement: { select: { ecole_id: true } } } } } },
+      },
     });
     if (!etudiant) throw new NotFoundException(`Étudiant #${etudiantId} introuvable.`);
     if (p.campusId && etudiant.campus_id !== p.campusId) throw new ForbiddenException("Étudiant hors de votre campus.");
-    if (p.ecoleId && !etudiant.inscriptions.some((i) => i.filiere.departement.ecole_id === p.ecoleId))
-      throw new ForbiddenException("Étudiant hors de votre école.");
+    const ecoles = etudiant.inscriptions.map((i) => i.filiere.departement.ecole_id);
+    if (p.ecoleId && ecoles.length && !ecoles.includes(p.ecoleId))
+      throw new ForbiddenException("Étudiant rattaché à une autre école.");
+  }
+
+  async updateDossier(etudiantId: number, dto: UpdateDossierMinistereDto, p: Perimetre) {
+    await this.verifierPerimetre(this.prisma, etudiantId, p);
 
     // Ramène les valeurs saisies à leur libellé officiel ; refuse ce qui n'existe pas.
     const officiel = <T>(v: string | null | undefined, trouver: (x: string) => T | null, champ: string) => {
@@ -359,10 +375,11 @@ export class MinistereService {
         throw new ConflictException("CIN, passeport ou code Massar déjà utilisé par un autre étudiant.");
       throw e;
     }
-    return this.dossier(etudiantId);
+    return this.dossier(etudiantId, p);
   }
 
-  async dossier(etudiantId: number) {
+  async dossier(etudiantId: number, perimetre: Perimetre) {
+    await this.verifierPerimetre(this.prisma, etudiantId, perimetre);
     const e = await this.prisma.etudiant.findUnique({ where: { id_etudiant: etudiantId }, include: { personne: true } });
     if (!e) throw new NotFoundException(`Étudiant #${etudiantId} introuvable.`);
     const { personne: p } = e;
@@ -440,7 +457,10 @@ export class MinistereService {
    * Contrôle (dryRun) puis importe : met à jour l'étudiant s'il existe (Massar, CIN ou passeport),
    * sinon le crée avec son compte, puis l'inscrit pour l'année. Chaque ligne est atomique.
    */
-  async importer(buffer: Buffer, opts: { anneeId?: number; campusId?: number; ecoleId?: number; dryRun: boolean }) {
+  async importer(
+    buffer: Buffer,
+    opts: { anneeId?: number; campusId?: number; ecoleId?: number; perimetreCampusId?: number; dryRun: boolean },
+  ) {
     const annee = await this.annee(opts.anneeId);
     if (!opts.campusId) throw new BadRequestException("Campus requis pour l'import.");
     const campus = await this.prisma.campus.findUnique({ where: { id_campus: opts.campusId } });
@@ -471,7 +491,10 @@ export class MinistereService {
         continue;
       }
       try {
-        const statut = await this.enregistrerLigne(ligne, { annee, campusId: campus.id_campus, filiere: filiere!, niveauId: niveau!.id_niveau });
+        const statut = await this.enregistrerLigne(ligne, {
+          annee, campusId: campus.id_campus, filiere: filiere!, niveauId: niveau!.id_niveau,
+          perimetre: { ecoleId: opts.ecoleId, campusId: opts.perimetreCampusId },
+        });
         resultats.push({ numero, nomComplet, statut, anomalies: [] });
       } catch (e) {
         const message =
@@ -498,7 +521,7 @@ export class MinistereService {
 
   private async enregistrerLigne(
     l: LigneEtudiant,
-    ctx: { annee: { id_annee: number }; campusId: number; filiere: { id_filiere: number }; niveauId: number },
+    ctx: { annee: { id_annee: number }; campusId: number; filiere: { id_filiere: number }; niveauId: number; perimetre: Perimetre },
   ): Promise<"cree" | "mis_a_jour"> {
     return this.prisma.$transaction(async (tx) => {
       const massar = l.massar !== "be" ? l.massar : null;
@@ -511,6 +534,8 @@ export class MinistereService {
           ],
         },
       });
+      // Ne jamais modifier, via un doublon d'identité, un étudiant d'une autre école/campus.
+      if (existant) await this.verifierPerimetre(tx, existant.id_etudiant, ctx.perimetre);
 
       const personne = {
         nom: l.nom,
