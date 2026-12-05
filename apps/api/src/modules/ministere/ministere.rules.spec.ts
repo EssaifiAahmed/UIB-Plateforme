@@ -1,5 +1,5 @@
 import {
-  formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
+  DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
   normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
   validerLigneDiplome, validerLigneEtudiant,
 } from "./ministere.rules";
@@ -20,6 +20,8 @@ describe("ministere.rules", () => {
     expect(REFERENTIELS.pays).toContain("Maroc");
     expect(REFERENTIELS.filieresAccreditees.length).toBe(69);
     expect(REFERENTIELS.seriesBac.length).toBe(143);
+    expect(ETUDIANT_HEADERS).toHaveLength(ETUDIANT_KEYS.length); // 25 colonnes
+    expect(DIPLOME_HEADERS).toHaveLength(DIPLOME_KEYS.length); // 13 colonnes
   });
 
   it("une ligne complète et conforme ne produit aucune anomalie", () => {

@@ -18,51 +18,9 @@ export const PAYS_MAROC = "Maroc";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 export const DIPLOME_BAC = "Baccalauréat";
 
-/** En-têtes exacts du gabarit « Liste des étudiants » (onglet Etudiant), dans l'ordre. */
-export const ETUDIANT_HEADERS = [
-  '* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n"be"  Pour les autres',
-  "* N° CNIE \nobligatoire pour les marocains",
-  "* N° passeport\nobligatoire pour les étudiants étrangers",
-  "* Nom",
-  "* Prénom",
-  "* Sexe\n(M, F)",
-  "* Date de naissance\n(JJ/MM/AAAA)",
-  "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
-  "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
-  "* Niveau de formation\n(1, 2, 3, 4, 5, 6, 7 )",
-  "* Situation de l'étudiant\n(N, R, P)",
-  "* Diplôme d'accès\n(voir la liste des diplômes dans la rubrique nomenclatures)",
-  "* Code Série du baccalauréat (voir la liste des séries du BAC dans la rubrique nomenclatures)",
-  "* Année d'obtention du baccalauréat\n(AAAA/AAAA+1)",
-  "Spécialité du diplôme d'accès \n(Hors baccalauréat)",
-  "* Mention du Diplôme d'accès\n(p: Passable, ab: assez bien, b: bien, tb : très bien, e : excellent, ns : non spécifié)",
-  "* Lieu d’obtention du diplôme d'accès \n(voir la liste des provinces  dans la rubrique nomenclatures)",
-  "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1)",
-  "* Handicapé\n(N, A, M, V, AM, AV, MV, T, XX)",
-  "* Résident \n(O, N)",
-  "* Fonctionnaire\n(O, N)",
-  "* Pourcentage de la bourse accordée \n(%)",
-  "* Etudiant en mobilité\n(O, N)",
-  "Documents \nfournis",
-  " Annexes de l’établissement d’affectation de l’étudiant\n(voir la liste des Annexes dans la rubrique nomenclatures)",
-] as const;
-
-/** En-têtes exacts du gabarit « Liste des diplômés » (onglet diplômés), dans l'ordre. */
-export const DIPLOME_HEADERS = [
-  '* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n"be" Pour les autres',
-  "* N° CNIE \n(obligatoire pour les marocains)",
-  "* N° passeport\n(obligatoire pour les étrangers)",
-  "* Nom",
-  "* Prénom",
-  "Nom \nen arabe",
-  "Prénom \nen arabe",
-  "* Sexe\n(F, M)",
-  "* Date de naissance\n(JJ/MM/AAAA)",
-  "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
-  "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
-  "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1 ex 2018/2019)",
-  "* Année universitaire de diplomation",
-] as const;
+/** En-têtes exacts des gabarits officiels, dans l'ordre (extraits des fichiers du Ministère). */
+export const ETUDIANT_HEADERS: string[] = REFERENTIELS.gabarits.etudiants;
+export const DIPLOME_HEADERS: string[] = REFERENTIELS.gabarits.diplomes;
 
 export interface LigneEtudiant {
   massar: string; cnie: string; passeport: string; nom: string; prenom: string;

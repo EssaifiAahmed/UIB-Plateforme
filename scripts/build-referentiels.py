@@ -1,9 +1,9 @@
 """Convertit les nomenclatures officielles du Ministère (docs/referentiels/*.xlsx)
 en JSON consommé par l'API (apps/api/src/modules/ministere/data/referentiels.json).
 
-Usage : python scripts/build-referentiels.py   (requiert : pip install openpyxl)
+Usage : python scripts/build-referentiels.py   (requiert : pip install openpyxl xlrd)
 """
-import json, os, openpyxl
+import json, os, openpyxl, xlrd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs", "referentiels")
@@ -23,7 +23,21 @@ def unique(values):
     return list(dict.fromkeys(v for v in values if v))
 
 
+def entetes_xls(name):
+    return xlrd.open_workbook(os.path.join(SRC, name)).sheet_by_index(0).row_values(0)
+
+
+def entetes_xlsx(name):
+    ws = openpyxl.load_workbook(os.path.join(SRC, name), read_only=True).worksheets[0]
+    return [c for c in next(ws.iter_rows(values_only=True))]
+
+
 data = {
+    # En-têtes exacts des gabarits officiels (reproduits à l'identique à l'export)
+    "gabarits": {
+        "etudiants": entetes_xls("liste_des_etudiants.xls"),
+        "diplomes": entetes_xlsx("liste_des_diplomes.xlsx"),
+    },
     "pays": unique(clean(r[0]) for r in rows("pays.xlsx")),
     "provinces": unique(clean(r[0]) for r in rows("provinces.xlsx")),
     "diplomes": unique(clean(r[0]) for r in rows("diplomes.xlsx")),

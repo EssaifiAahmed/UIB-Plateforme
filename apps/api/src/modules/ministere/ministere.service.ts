@@ -143,7 +143,10 @@ export class MinistereService {
       pays,
       codeFiliere: texte(ins.filiere.code_ministere),
       niveau: String(extractLevelNumberFromNiveau(ins.niveau) || ""),
-      situation: ins.est_redoublant ? "R" : anterieures > 0 ? "P" : "N",
+      // Promu si une inscription antérieure existe dans l'ERP ou si la 1re inscription déclarée est plus ancienne.
+      situation: ins.est_redoublant
+        ? "R"
+        : anterieures > 0 || Number(e.premiere_annee_inscription?.slice(0, 4)) < annee.date_debut.getUTCFullYear() ? "P" : "N",
       diplomeAcces: diplome,
       serieBac: serie,
       anneeBac: e.bac_annee ? formatAnneeUniversitaire(e.bac_annee) : "",
@@ -279,7 +282,7 @@ export class MinistereService {
     const wb = new ExcelJS.Workbook();
     wb.creator = "ERP UIB";
     const ws = wb.addWorksheet(feuille, { views: [{ state: "frozen", ySplit: 1 }] });
-    ws.addRow([...headers]);
+    ws.addRow(headers);
     ws.getRow(1).eachCell((c) => {
       c.font = { bold: true };
       c.alignment = { wrapText: true, vertical: "middle" };
