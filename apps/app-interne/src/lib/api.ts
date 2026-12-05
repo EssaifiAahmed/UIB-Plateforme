@@ -1498,6 +1498,71 @@ export const api = {
       throw new Error(err.message || 'Failed to delete deliberation');
     }
     return res.json();
-  }
+  },
+  // --- Déclaration Ministère (apps/api/src/modules/ministere) ---
+  async getMinistereReferentiels() {
+    const res = await fetch(`${API_URL}/ministere/referentiels`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Référentiels indisponibles'));
+    return res.json();
+  },
+  async getMinistereControle(type: 'etudiants' | 'diplomes', anneeId?: number) {
+    const query = anneeId ? `?anneeId=${anneeId}` : '';
+    const res = await fetch(`${API_URL}/ministere/${type}${query}`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Contrôle impossible'));
+    return res.json();
+  },
+  async downloadMinistereExport(type: 'etudiants' | 'diplomes', anneeId?: number) {
+    const query = anneeId ? `?anneeId=${anneeId}` : '';
+    const res = await fetch(`${API_URL}/ministere/${type}/export${query}`, { headers: getUploadHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Export impossible'));
+    const name = res.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || `${type}.xlsx`;
+    const url = URL.createObjectURL(await res.blob());
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    link.click();
+    URL.revokeObjectURL(url);
+    return { total: Number(res.headers.get('x-total') || 0), nonConformes: Number(res.headers.get('x-non-conformes') || 0) };
+  },
+  async getMinistereFilieres() {
+    const res = await fetch(`${API_URL}/ministere/filieres`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Filières indisponibles'));
+    return res.json();
+  },
+  async setMinistereCodeFiliere(filiereId: number, code: string | null) {
+    const res = await fetch(`${API_URL}/ministere/filieres/${filiereId}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ code_ministere: code }),
+    });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Rattachement impossible'));
+    return res.json();
+  },
+  async getMinistereDossier(etudiantId: number) {
+    const res = await fetch(`${API_URL}/ministere/etudiants/${etudiantId}/dossier`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Dossier introuvable'));
+    return res.json();
+  },
+  async updateMinistereDossier(etudiantId: number, data: Record<string, unknown>) {
+    const res = await fetch(`${API_URL}/ministere/etudiants/${etudiantId}/dossier`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Enregistrement impossible'));
+    return res.json();
+  },
+  async importMinistereEtudiants(file: File, opts: { anneeId?: number; campusId?: number; dryRun: boolean }) {
+    const params = new URLSearchParams({ dryRun: String(opts.dryRun) });
+    if (opts.anneeId) params.set('anneeId', String(opts.anneeId));
+    if (opts.campusId) params.set('campusId', String(opts.campusId));
+    const body = new FormData();
+    body.append('file', file);
+    const res = await fetch(`${API_URL}/ministere/etudiants/import?${params}`, {
+      method: 'POST',
+      headers: getUploadHeaders(),
+      body,
+    });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Import impossible'));
+    return res.json();
+  },
 };
 

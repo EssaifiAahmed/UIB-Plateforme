@@ -34,6 +34,7 @@ import InscriptionsPage from './pages/scolarite/Inscriptions';
 import NotificationsPage from './pages/scolarite/Notifications';
 import PrepaTransitionPage from './pages/scolarite/PrepaTransition';
 import ScolariteAbsencesPage from './pages/scolarite/Absences';
+import DeclarationMinistere from './pages/scolarite/DeclarationMinistere';
 import PresidentLayout from './components/layout/PresidentLayout';
 import PresidentDashboard from './pages/president/Dashboard';
 import PresidentCampusKpis from './pages/president/CampusKpis';
@@ -139,6 +140,7 @@ function App() {
             <Route path="seuils-absences" element={<ModuleAbsenceLimits />} />
             <Route path="deliberations" element={<DeliberationsManage />} />
             <Route path="cloture-academique" element={<AcademicClosurePage />} />
+            <Route path="ministere" element={<DeclarationMinistere />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -191,6 +193,8 @@ function App() {
             <Route path="document-types" element={<DocumentTypesPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="prepa-transition" element={<PrepaTransitionPage />} />
+            <Route path="inscriptions" element={<InscriptionsPage />} />
+            <Route path="ministere" element={<DeclarationMinistere />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Routes>
