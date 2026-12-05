@@ -54,6 +54,11 @@ export class PrismaService
       await this.$connect();
       this.logger.log("Successfully connected to the database.");
       await this.ensureStudentPostBacColumns();
+      try {
+        await this.ensureMinistereColumns();
+      } catch (err: any) {
+        this.logger.warn(`Could not ensure ministry declaration columns: ${err.message}`);
+      }
       await this.synchronizeImportedDataSequences();
       try {
         await this.ensureCanonicalStudyLevels();
@@ -167,6 +172,29 @@ export class PrismaService
     await ensureLearningGroupInfrastructure(this);
     await this.$executeRawUnsafe('ALTER TABLE "Absence" ADD COLUMN IF NOT EXISTS "groupe_id" INTEGER');
     await this.$executeRawUnsafe('CREATE INDEX IF NOT EXISTS "Absence_groupe_id_idx" ON "Absence"("groupe_id")');
+  }
+
+  /** Miroir de prisma/migrations/20261205000000_add_ministere_declaration_fields. */
+  private async ensureMinistereColumns() {
+    const statements = [
+      `ALTER TABLE "Filiere" ADD COLUMN IF NOT EXISTS "code_ministere" TEXT, ADD COLUMN IF NOT EXISTS "annee_accreditation" INTEGER`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "Filiere_code_ministere_key" ON "Filiere"("code_ministere")`,
+      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "nom_ar" TEXT, ADD COLUMN IF NOT EXISTS "prenom_ar" TEXT`,
+      `ALTER TABLE "Etudiant"
+        ADD COLUMN IF NOT EXISTS "pays_origine" TEXT,
+        ADD COLUMN IF NOT EXISTS "diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "specialite_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "mention_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "lieu_obtention_diplome" TEXT,
+        ADD COLUMN IF NOT EXISTS "premiere_annee_inscription" TEXT,
+        ADD COLUMN IF NOT EXISTS "handicap" TEXT NOT NULL DEFAULT 'N',
+        ADD COLUMN IF NOT EXISTS "est_resident" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "est_fonctionnaire" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "est_en_mobilite" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "annexe_affectation" TEXT,
+        ADD COLUMN IF NOT EXISTS "documents_fournis" TEXT`,
+    ];
+    for (const sql of statements) await this.$executeRawUnsafe(sql);
   }
 
   private async ensureStudentPostBacColumns() {

@@ -109,6 +109,9 @@ model Filiere {
   duree_annees         Int                    @default(3)
   capacite_max         Int?
   est_suspendue        Boolean                @default(false)
+  // Déclaration Ministère : code filière accrédité (nomenclature officielle)
+  code_ministere       String?                @unique
+  annee_accreditation  Int?
   emplois              CalendrierAcademique[]
   chefs                ChefFiliere[]
   coordinateurs        CoordinateurFiliere[]
@@ -215,6 +218,8 @@ model Personne {
   id_personne      Int                    @id @default(autoincrement())
   nom              String
   prenom           String
+  nom_ar           String?
+  prenom_ar        String?
   cin              String?                @unique
   passeport        String?                @unique
   date_naissance   DateTime?              @db.Date
@@ -498,6 +503,19 @@ model Etudiant {
   notes_s5          Decimal?              @db.Decimal(4, 2)
   notes_s6          Decimal?              @db.Decimal(4, 2)
   annee_reserve   Int                   @default(1)
+  // Champs exigés par la déclaration Ministère (liste des étudiants / diplômés)
+  pays_origine               String?
+  diplome_acces              String?
+  specialite_diplome_acces   String?
+  mention_diplome_acces      String?  // p | ab | b | tb | e | ns
+  lieu_obtention_diplome     String?  // province (nomenclature) ou "Province étrangère"
+  premiere_annee_inscription String?  // AAAA/AAAA+1
+  handicap                   String   @default("N") // N | A | M | V | AM | AV | MV | T | XX
+  est_resident               Boolean  @default(false)
+  est_fonctionnaire          Boolean  @default(false)
+  est_en_mobilite            Boolean  @default(false)
+  annexe_affectation         String?
+  documents_fournis          String?
   absences        Absence[]
   bourses         Bourse[]
   demandes        DemandeDocument[]
