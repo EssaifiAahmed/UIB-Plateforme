@@ -277,6 +277,9 @@ const AdmissionsView: React.FC = () => {
                   <Info label="Téléphone" value={selectedDossier.personne?.telephone || '-'} />
                   <Info label="Document d'identification" value={documentTypeLabel(selectedDossier)} />
                   <Info label="N° document" value={documentNumberOf(selectedDossier)} />
+                  <Info label="Nom en arabe" value={[selectedDossier.personne?.nom_ar, selectedDossier.personne?.prenom_ar].filter(Boolean).join(' ') || '-'} />
+                  <Info label="Pays d'origine" value={selectedDossier.pays_origine || '-'} />
+                  <Info label="Handicap" value={selectedDossier.handicap || '-'} />
                   <Info label="Adresse" value={selectedDossier.personne?.adresse || '-'} wide />
                 </div>
               </StepCard>
@@ -317,6 +320,11 @@ const AdmissionsView: React.FC = () => {
               <StepCard number="4" title="Profil académique saisi" icon={<GraduationCap size={18} />}>
                 <div className="grid md:grid-cols-4 gap-3">
                   <Info label="Diplôme" value={selectedDossier.diploma_type || '-'} />
+                  <Info label="Diplôme d'accès" value={selectedDossier.diplome_acces || '-'} />
+                  <Info label="Série du bac" value={selectedDossier.bac_type || selectedDossier.bac_serie || '-'} />
+                  <Info label="Année du bac" value={selectedDossier.bac_annee || '-'} />
+                  <Info label="Mention" value={selectedDossier.mention_diplome_acces || '-'} />
+                  <Info label="Lieu d'obtention" value={selectedDossier.lieu_obtention_diplome || '-'} />
                   <Info label="Note régionale" value={score(selectedDossier.note_regionale)} />
                   <Info label="Note nationale" value={score(selectedDossier.note_nationale)} />
                   <Info label="Moyenne Bac" value={score(selectedDossier.note_bac_total)} />

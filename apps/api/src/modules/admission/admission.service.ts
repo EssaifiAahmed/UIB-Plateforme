@@ -377,6 +377,8 @@ export class AdmissionService {
                   sexe: true,
                   adresse: true,
                   photo_url: true,
+                  nom_ar: true,
+                  prenom_ar: true,
                 },
               },
             },
