@@ -193,6 +193,14 @@ export class PrismaService
         ADD COLUMN IF NOT EXISTS "est_en_mobilite" BOOLEAN NOT NULL DEFAULT false,
         ADD COLUMN IF NOT EXISTS "annexe_affectation" TEXT,
         ADD COLUMN IF NOT EXISTS "documents_fournis" TEXT`,
+    `ALTER TABLE "DossierCandidature"
+        ADD COLUMN IF NOT EXISTS "pays_origine" TEXT,
+        ADD COLUMN IF NOT EXISTS "diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "mention_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "lieu_obtention_diplome" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_serie" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_annee" INTEGER,
+        ADD COLUMN IF NOT EXISTS "handicap" TEXT`,
     ];
     for (const sql of statements) await this.$executeRawUnsafe(sql);
   }

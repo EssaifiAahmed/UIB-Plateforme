@@ -1153,6 +1153,15 @@ model DossierCandidature {
   notes_s6                 Decimal?          @db.Decimal(4, 2)
   justificatif_bourse_url  String?
 
+  // Informations Ministère saisies par le candidat (recopiées dans Etudiant à l'admission)
+  pays_origine             String?
+  diplome_acces            String?
+  mention_diplome_acces    String?  // p | ab | b | tb | e | ns
+  lieu_obtention_diplome   String?  // province (nomenclature) ou "Province étrangère"
+  bac_serie                String?  // code officiel de la série du bac
+  bac_annee                Int?
+  handicap                 String?  // N | A | M | V | AM | AV | MV | T | XX
+
   candidat         Candidat          @relation(fields: [candidat_id], references: [id_candidat])
   campus           Campus            @relation(fields: [campus_id], references: [id_campus])
   ecole            Ecole             @relation(fields: [ecole_id], references: [id_ecole])
