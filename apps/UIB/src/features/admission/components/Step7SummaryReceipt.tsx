@@ -7,6 +7,9 @@ import uibLogo from "@/assets/uib-logo.png";
 import { useNavigate } from "react-router-dom";
 import { deleteAdmissionDraft } from "../utils/admissionDraftApi";
 import { dossierToAdmissionFormData } from "../utils/dossierToAdmissionFormData";
+import { HANDICAPS, MENTIONS } from "../utils/referentielsMinistere";
+
+const dateFr = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split("-").reverse().join("/") : iso || "—");
 
 const parseChoiceId = (...values: any[]) => {
   for (const value of values) {
@@ -317,8 +320,11 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
               <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{recu.email}</span></p>
               <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{recu.nationality}</span></p>
               <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{recu.paysOrigine}</span></p>
-              <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{recu.birthDate}</span></p>
+              <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{dateFr(recu.birthDate)}</span></p>
               <p className="text-slate-600 font-medium">Lieu de Naissance : <span className="font-medium text-slate-850">{recu.lieuNaissance}</span></p>
+              <p className="text-slate-600 font-medium">Sexe : <span className="font-medium text-slate-850">{recu.gender === "F" ? "Féminin" : recu.gender === "M" ? "Masculin" : "—"}</span></p>
+              <p className="text-slate-600 font-medium">Situation de handicap : <span className="font-medium text-slate-850">{HANDICAPS[recu.handicap || ""] || "—"}</span></p>
+              <p className="text-slate-600 font-medium">Fonctionnaire : <span className="font-medium text-slate-850">{recu.fonctionnaire === "O" ? "Oui" : "Non"}</span></p>
             </div>
           </div>
 
@@ -330,10 +336,22 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
               <div className="space-y-2">
                 <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{recu.diplomaType}</span></p>
                 <p className="text-slate-600 font-medium">Baccalauréat : <span className="font-semibold text-slate-800">{recu.bacType} ({recu.bacAnnee})</span></p>
+                {(recu.noteRegionale || recu.noteNationale) && (
+                  <p className="text-slate-600 font-medium">Notes du bac : <span className="font-medium text-slate-850">régionale {recu.noteRegionale || "—"} · nationale {recu.noteNationale || "—"}</span></p>
+                )}
                 <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{recu.noteBacTotal} / 20</span></p>
+                {recu.diplomaType === "bac" ? (
+                  <p className="text-slate-600 font-medium">Mention du bac : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionDiplome || ""] || "—"}</span></p>
+                ) : (
+                  <p className="text-slate-600 font-medium">Mention et province du bac : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionBac || ""] || "—"}, {recu.provinceBac || "—"}</span></p>
+                )}
                 <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{recu.lieuObtention}</span></p>
                 {(recu.diplomaType === "bac+2" || recu.diplomaType === "bac+3") && (
-                  <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{recu.diplomeAcces} ({recu.anneeDiplome}), {recu.etablissementDiplome}</span></p>
+                  <>
+                    <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{recu.diplomeAcces} ({recu.anneeDiplome}), {recu.etablissementDiplome}</span></p>
+                    <p className="text-slate-600 font-medium">Spécialité : <span className="font-medium text-slate-850">{(recu.diplomaType === "bac+3" ? recu.bac3Field : recu.bac2Field) || "—"}</span></p>
+                    <p className="text-slate-600 font-medium">Mention du diplôme : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionDiplome || ""] || "—"}</span></p>
+                  </>
                 )}
               </div>
             </div>
