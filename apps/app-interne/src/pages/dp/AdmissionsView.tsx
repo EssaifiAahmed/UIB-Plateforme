@@ -281,6 +281,7 @@ const AdmissionsView: React.FC = () => {
                   <Info label="Nom en arabe" value={[selectedDossier.personne?.nom_ar, selectedDossier.personne?.prenom_ar].filter(Boolean).join(' ') || '-'} />
                   <Info label="Pays d'origine" value={selectedDossier.pays_origine || '-'} />
                   <Info label="Handicap" value={HANDICAPS[selectedDossier.handicap] || selectedDossier.handicap || '-'} />
+                  <Info label="Fonctionnaire" value={selectedDossier.est_fonctionnaire ? 'Oui' : 'Non'} />
                   <Info label="Adresse" value={selectedDossier.personne?.adresse || '-'} wide />
                 </div>
               </StepCard>

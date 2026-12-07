@@ -504,6 +504,7 @@ export class AdmissionService {
         mention_diplome_acces: string | null;
         lieu_obtention_diplome: string | null;
         handicap: string | null;
+        est_fonctionnaire: boolean;
       }>>`
         SELECT
           id_dossier,
@@ -535,7 +536,8 @@ export class AdmissionService {
           diplome_acces,
           mention_diplome_acces,
           lieu_obtention_diplome,
-          handicap
+          handicap,
+          est_fonctionnaire
         FROM "DossierCandidature"
       `
       : [];
@@ -600,6 +602,7 @@ export class AdmissionService {
         mention_diplome_acces: extras?.mention_diplome_acces || null,
         lieu_obtention_diplome: extras?.lieu_obtention_diplome || null,
         handicap: extras?.handicap || null,
+        est_fonctionnaire: extras?.est_fonctionnaire ?? false,
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
@@ -1163,7 +1166,8 @@ export class AdmissionService {
           lieu_obtention_diplome = ${ministere.valeurs.lieuObtention},
           bac_serie = ${ministere.valeurs.serieBac},
           bac_annee = ${ministere.valeurs.anneeBac},
-          handicap = ${ministere.valeurs.handicap}
+          handicap = ${ministere.valeurs.handicap},
+          est_fonctionnaire = ${dto.est_fonctionnaire === true}
         WHERE id_dossier = ${dossier.id_dossier}
       `;
 
@@ -1533,6 +1537,7 @@ export class AdmissionService {
       bac_serie: dossier.bac_serie,
       bac_annee: dossier.bac_annee,
       handicap: dossier.handicap,
+      est_fonctionnaire: dossier.est_fonctionnaire,
     };
     return Object.fromEntries(Object.entries(valeurs).filter(([, v]) => v !== null && v !== undefined && v !== ""));
   }

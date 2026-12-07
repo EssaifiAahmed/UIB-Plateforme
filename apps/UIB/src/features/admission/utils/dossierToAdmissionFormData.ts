@@ -45,6 +45,7 @@ export const dossierToAdmissionFormData = (
     prenomAr: personne?.prenom_ar || "",
     paysOrigine: dossier?.pays_origine || personne?.nationalite || seedData.paysOrigine || "Maroc",
     handicap: dossier?.handicap || "N",
+    fonctionnaire: dossier?.est_fonctionnaire ? "O" : "N",
 
     scholarshipRequested: Boolean(dossier?.demande_bourse),
     rsuDocumentUrl: dossier?.fich_rsu || "",

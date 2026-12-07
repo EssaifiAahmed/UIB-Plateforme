@@ -107,6 +107,7 @@ export const step3Schema = z.object({
   prenomAr: z.string().optional(),
   paysOrigine: z.string().min(1, "Pays d'origine requis"),
   handicap: z.string().min(1, "Indiquez votre situation de handicap"),
+  fonctionnaire: z.enum(["N", "O"], { message: "Indiquez si vous êtes fonctionnaire" }),
   cniDocument: z.any().optional(),
   cniDocumentUrl: z.string().optional(),
   profilePhoto: z.any().optional(),

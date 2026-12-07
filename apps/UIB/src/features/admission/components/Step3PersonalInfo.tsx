@@ -36,6 +36,7 @@ export const Step3PersonalInfo: React.FC = () => {
       phoneCountryCode: initialPhoneCountry?.code || "MA",
       paysOrigine: formData.paysOrigine || initialCountry?.name || PAYS_MAROC,
       handicap: formData.handicap || "N",
+      fonctionnaire: formData.fonctionnaire || "N",
     } as Step3Data,
   });
 
@@ -361,6 +362,14 @@ export const Step3PersonalInfo: React.FC = () => {
             </select>
             <p className="text-[10px] text-slate-400 font-semibold mt-1">Permet à l'université de prévoir un accompagnement adapté.</p>
             {errors.handicap && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.handicap.message}</p>}
+          </div>
+          <div>
+            <label htmlFor="fonctionnaire" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Êtes-vous fonctionnaire ? <span className="text-red-500">*</span></label>
+            <select id="fonctionnaire" {...register("fonctionnaire")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+              <option value="N">Non</option>
+              <option value="O">Oui, je suis fonctionnaire</option>
+            </select>
+            {errors.fonctionnaire && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.fonctionnaire.message}</p>}
           </div>
         </div>
       </div>

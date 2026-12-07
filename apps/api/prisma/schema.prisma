@@ -1161,8 +1161,9 @@ model DossierCandidature {
   bac_serie                String?  // code officiel de la série du bac
   bac_annee                Int?
   handicap                 String?  // N | A | M | V | AM | AV | MV | T | XX
+  est_fonctionnaire        Boolean  @default(false)
 
-  candidat         Candidat          @relation(fields: [candidat_id], references: [id_candidat])
+  candidat        Candidat          @relation(fields: [candidat_id], references: [id_candidat])
   campus           Campus            @relation(fields: [campus_id], references: [id_campus])
   ecole            Ecole             @relation(fields: [ecole_id], references: [id_ecole])
   voeux            VoeuCandidature[] // Remplacement de filiere_id par un tableau de voeux

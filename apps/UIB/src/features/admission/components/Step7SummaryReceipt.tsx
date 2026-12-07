@@ -113,6 +113,7 @@ export const Step7SummaryReceipt: React.FC = () => {
           mention_diplome_acces: formData.mentionDiplome || undefined,
           lieu_obtention_diplome: formData.lieuObtention || undefined,
           handicap: formData.handicap || undefined,
+          est_fonctionnaire: formData.fonctionnaire === "O",
           programChoices,
         };
 

@@ -131,6 +131,11 @@ export class SubmitDossierDto {
   @IsOptional()
   handicap?: string;
 
+  @ApiPropertyOptional({ example: false, description: "Le candidat est fonctionnaire" })
+  @IsBoolean()
+  @IsOptional()
+  est_fonctionnaire?: boolean;
+
   // Cursus Académique
   @ApiProperty({ example: "bac" })
   @IsString()
