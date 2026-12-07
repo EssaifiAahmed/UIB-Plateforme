@@ -27,6 +27,27 @@ Menu **Déclaration Ministère** (agent de scolarité, directeur pédagogique ; 
 
 L'export est possible même s'il reste des anomalies : le fichier contient alors un onglet **« Anomalies (à corriger) »**.
 
+### Saisie par l'étudiant à l'inscription en ligne
+
+Les informations du Ministère sont saisies **par le candidat lui-même**, dans le formulaire d'inscription du site UIB
+(`/inscription`), pour qu'un étudiant admis soit conforme sans intervention de la scolarité :
+
+| Page du formulaire | Champs ajoutés |
+|---|---|
+| Page 1 — Informations personnelles | Nom et prénom en arabe, pays d'origine (liste officielle), situation de handicap. CNE / Massar et nom en arabe obligatoires pour un candidat marocain. |
+| Page 2 — Choix de formation & cursus | Série du bac (143 séries officielles, groupées marocain / étranger), année du bac, diplôme d'accès (si Bac+2 / Bac+3), mention, lieu d'obtention (province ou « Province étrangère »). |
+
+Parcours des données :
+
+1. le site contrôle la saisie et affiche les erreurs champ par champ ;
+2. `POST /admissions/submit` refait les mêmes contrôles (`validerSaisieCandidat` dans `ministere.rules.ts`), refuse le
+   dossier avec la liste des erreurs, sinon enregistre les **valeurs officielles normalisées** dans `DossierCandidature`
+   (migration `20261207000000_add_candidature_ministere_fields`) et le nom arabe dans `Personne` ;
+3. le directeur pédagogique voit ces informations dans « Admissions & Dossiers » ;
+4. à l'admission, elles sont recopiées dans la fiche `Etudiant`, avec la 1re année d'inscription : l'étudiant apparaît
+   conforme dans la déclaration. Le formulaire **Compléter** reste disponible pour les étudiants inscrits avant cette
+   évolution ou pour corriger un dossier.
+
 ## 3. Architecture
 
 ```
@@ -96,12 +117,15 @@ La saisie est tolérante : accents et majuscules sont corrigés automatiquement 
 
 ## 7. Vérifications effectuées
 
-- **12 tests unitaires** des règles : `cd apps/api && npx jest src/modules/ministere`.
+- **15 tests unitaires** des règles (dont la saisie du candidat à l'inscription en ligne) : `cd apps/api && npx jest src/modules/ministere`.
 - Build de production API (`nest build`) et front (`tsc -b && vite build`), lint du front sans erreur sur les fichiers ajoutés.
 - Tests HTTP de bout en bout : 401 sans jeton, 400 pour une valeur hors nomenclature, 409 pour un code filière en
   double, 403 hors périmètre, import idempotent (le rejouer met à jour sans dupliquer), en-têtes exportés identiques au gabarit officiel.
 - Parcours navigateur automatisé (Playwright) sur une base neuve : correction d'une anomalie, export des diplômés,
   import du fichier exemple, aucune erreur dans la console.
+- Inscription en ligne de bout en bout (navigateur) : création du compte candidat, refus d'un nom arabe manquant et d'un
+  lieu hors nomenclature, envoi du dossier, admission par le directeur pédagogique, puis l'étudiant apparaît conforme
+  dans la déclaration (0 anomalie). Même parcours par l'API pour un candidat étranger (passeport, Massar « be »).
 
 ## 8. Limites connues et suites possibles
 
@@ -111,6 +135,7 @@ La saisie est tolérante : accents et majuscules sont corrigés automatiquement 
 - Des fichiers `pnpm-workspace.yaml` parasites (générés par pnpm et jamais complétés) se trouvent dans `apps/api`,
   `apps/UIB`, `apps/suptech-*` : lancer `pnpm` depuis ces dossiers échoue. Les scripts passent par
   `pnpm --filter` depuis la racine.
+- Un étudiant admis se connecte avec l'email de sa candidature : aucune adresse académique n'est créée à l'admission.
 - La colonne « Annexes » du gabarit renvoie à une nomenclature d'annexes non fournie : le champ est en texte libre.
 - Les étudiants créés par import reçoivent un compte au mot de passe aléatoire, connu de personne : ils choisissent le
   leur avec « Mot de passe oublié » (vérifié : le code OTP est bien généré). L'envoi de l'email suppose un SMTP configuré.

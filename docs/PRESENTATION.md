@@ -1,4 +1,4 @@
-# Présenter la « Déclaration Ministère » (≈ 10 minutes)
+# Présenter l'inscription en ligne des étudiants et la « Déclaration Ministère » (≈ 13 minutes)
 
 Ce document donne, pour chaque étape : **où cliquer**, **quoi faire**, et **le texte à dire** (en citation).
 Les libellés entre « » sont ceux affichés à l'écran.
@@ -8,14 +8,26 @@ Les libellés entre « » sont ceux affichés à l'écran.
 ## 0. Ce que j'ai réalisé (à connaître avant de présenter)
 
 **Ma partie : l'inscription.** L'ERP existait déjà (connexion, rôles, menus, tables Étudiant, Filière, Inscription,
-formulaire de candidature, délibérations, bourses). J'y ai ajouté **la déclaration des inscrits et des diplômés au
-Ministère, de la base de données jusqu'à l'interface**, et j'ai corrigé la page des inscriptions.
+formulaire de candidature en 3 pages, délibérations, bourses). J'y ai ajouté :
+
+1. **l'inscription en ligne complète** : le nouvel étudiant saisit lui-même, sur le site, toutes les informations
+   exigées par le Ministère ; elles sont contrôlées puis enregistrées dans la base ;
+2. **la déclaration des inscrits et des diplômés au Ministère**, qui se remplit toute seule à partir de ces informations
+   et signale les erreurs éventuelles ;
+3. la correction de la page des inscriptions.
+
+**Le parcours complet :** l'étudiant remplit le formulaire sur le site → dossier en base → le directeur pédagogique
+l'admet → la fiche étudiant est créée avec ces informations → il apparaît **conforme** dans la déclaration Ministère,
+sans aucune saisie de la scolarité.
 
 | Couche | Ce que j'ai fait |
 |---|---|
+| **Formulaire d'inscription en ligne (site UIB)** | Ajout des champs Ministère : nom et prénom **en arabe**, pays d'origine, situation de handicap (page 1) ; **série du bac** (143 séries officielles), année du bac, diplôme d'accès, mention, **lieu d'obtention** (page 2). Listes de recherche officielles, contrôles et messages d'erreur clairs ; CNE / Massar obligatoire seulement pour les marocains. Le récapitulatif et le reçu affichent ces informations. |
+| **Admission (API)** | Le dossier envoyé est **revérifié par le serveur** avec les règles du Ministère (refus avec la liste des erreurs) et les valeurs sont enregistrées au format officiel (ex. « très bien » → `tb`). À l'admission, elles sont **recopiées dans la fiche étudiant**, avec la 1re année d'inscription. 7 colonnes ajoutées à `DossierCandidature` (migration `20261207000000_add_candidature_ministere_fields`). |
+| **Espace directeur pédagogique** | Dans « Admissions & Dossiers », le dossier affiche les informations Ministère saisies par le candidat. |
 | **Base de données** | 12 colonnes ajoutées à `Etudiant` (pays d'origine, diplôme d'accès, spécialité, mention, lieu d'obtention, 1re année d'inscription, handicap, résident, fonctionnaire, mobilité, annexe, documents fournis), nom et prénom **en arabe** dans `Personne`, **code Ministère** et année d'accréditation dans `Filiere`. Migration `20261205000000_add_ministere_declaration_fields` : uniquement des ajouts. |
 | **Référentiels officiels** | Les Excel du Ministère (`docs/referentiels/`) convertis par `scripts/build-referentiels.py` : 249 pays, 83 provinces, 102 diplômes, 143 séries du bac, 69 filières accréditées, et les en-têtes exacts des 2 gabarits. |
-| **Backend (NestJS)** | Nouveau module `apps/api/src/modules/ministere/` : règles de conformité, contrôle, **export Excel**, **import Excel**, suggestion des codes filières, sécurité par école, **12 tests automatiques**. |
+| **Backend (NestJS)** | Nouveau module `apps/api/src/modules/ministere/` : règles de conformité, contrôle, **export Excel**, **import Excel**, suggestion des codes filières, sécurité par école, **15 tests automatiques**. |
 | **Interface (React)** | Nouvelle page **Déclaration Ministère** avec 4 onglets et le **formulaire « Compléter le dossier »**. Entrées de menu pour la scolarité et le directeur pédagogique. |
 | **Correction** | Page **Inscriptions Annuelles** : elle existait mais n'était dans aucun menu, restait bloquée en chargement et son total était faux. |
 | **Installation** | Base PostgreSQL dans Docker, installation et lancement en une commande, données de démonstration, documentation. |
@@ -33,8 +45,10 @@ d'inscription exigée par le Ministère :
 Les champs à nomenclature sont des **listes de recherche** : on tape quelques lettres, on choisit la valeur officielle.
 Une valeur qui n'existe pas est **refusée par le serveur** avec un message clair (la validation ne dépend pas que de l'écran).
 
-> Le **formulaire de candidature en ligne** (le candidat qui s'inscrit lui-même, module admission) existait déjà :
-> ce n'est pas ma partie.
+> Le **formulaire de candidature en ligne** existait déjà (identité, choix de formation, notes, pièces jointes) mais ne
+> demandait aucune information du Ministère : un étudiant admis restait non conforme. Je l'ai complété, du formulaire
+> jusqu'à la base de données. Ce formulaire « Compléter le dossier » sert désormais surtout aux étudiants déjà inscrits
+> avant cette évolution, ou à corriger un dossier.
 
 ---
 
@@ -46,11 +60,15 @@ Une valeur qui n'existe pas est **refusée par le serveur** avec un message clai
    powershell -ExecutionPolicy Bypass -File scripts\setup-local.ps1 -Reset   # données de démo propres
    powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1
    ```
-3. Dans le navigateur : <http://localhost:5180>, se connecter avec **`scolarite@uib.ma`** / **`password123`**.
-4. Garder ouverts : le dossier `docs\referentiels` (explorateur Windows) et le fichier `docs\demo\liste_des_etudiants_exemple.xlsx` à portée.
-5. Navigateur en plein écran (**F11**), zoom à 100 %.
+3. Le script ouvre 3 fenêtres (API, application interne, site). Dans le navigateur, ouvrir 2 onglets :
+   - onglet 1 : le site <http://localhost:5173/login-register> (toujours **localhost**, pas 127.0.0.1 : sinon « Network Error ») ;
+   - onglet 2 : l'ERP <http://localhost:5180>, se connecter avec **`dp.sante@uib.ma`** / **`password123`** (directeur pédagogique).
+4. Préparer un PDF et une photo (n'importe lesquels) à joindre au formulaire.
+5. Garder ouverts : le dossier `docs\referentiels` (explorateur Windows) et le fichier `docs\demo\liste_des_etudiants_exemple.xlsx` à portée.
+6. Navigateur en plein écran (**F11**), zoom à 100 %.
 
-> Après la démo, l'anomalie est corrigée et 2 étudiants sont importés : pour refaire la démo, relancer les 2 commandes ci-dessus.
+> Après la démo, un candidat a été admis, l'anomalie est corrigée et 2 étudiants sont importés : pour refaire la démo,
+> relancer les 2 commandes ci-dessus.
 
 ---
 
@@ -63,9 +81,68 @@ Une valeur qui n'existe pas est **refusée par le serveur** avec un message clai
 > « Chaque année, l'université doit déposer au Ministère la liste de ses étudiants inscrits et la liste de ses
 > diplômés, dans un fichier Excel au format imposé. Celui-ci a 25 colonnes, et chaque colonne suit une nomenclature
 > officielle : 249 pays, 83 provinces, 143 séries du bac, 69 filières accréditées. Jusqu'ici, l'ERP ne gérait pas ces
-> informations : la scolarité remplissait ce fichier à la main, et un fichier avec des erreurs est refusé. »
+> informations : la scolarité remplissait ce fichier à la main, et un fichier avec des erreurs est refusé.
+> Ma solution : c'est l'étudiant lui-même qui saisit ces informations au moment de son inscription en ligne, elles sont
+> contrôlées tout de suite, et la déclaration se remplit toute seule. »
 
-### Étape 2 — La page (30 s)
+### Étape 2 — Un nouvel étudiant s'inscrit sur le site (3 min) — onglet 1, le site
+
+**Où cliquer :** sur <http://localhost:5173/login-register>, créer un compte : nom `BENNANI`, prénom `Salma`, un email
+**jamais utilisé** (ex. `salma.demo1@example.com`), un téléphone, un mot de passe (ex. `Password123!`).
+
+**Action :** le code de vérification s'affiche dans le message en haut (« Code de test : … », car l'envoi d'email n'est
+pas configuré en local) → le saisir. Le formulaire d'inscription s'ouvre (« Page 1 : Informations Personnelles »).
+
+> « Je suis un nouveau bachelier : je crée mon compte, je confirme mon email avec un code, et j'arrive sur le formulaire
+> d'inscription. »
+
+**Page 1 — Action :** remplir CNE `R140000777`, date de naissance, sexe, téléphone, N° CIN (ex. `BK123456`), adresse,
+joindre la CIN (PDF) et la photo. **Laisser le nom en arabe vide**, cliquer **« Suivant »**.
+
+**Montrer :** le message rouge « Le nom en arabe est requis pour les candidats marocains ».
+
+> « Ici j'ai ajouté le bloc “Informations demandées par le Ministère”. Pour un candidat marocain, le nom en arabe et le
+> code Massar sont obligatoires : le formulaire le dit tout de suite, avec un message clair. »
+
+**Action :** nom en arabe `بناني`, prénom en arabe `سلمى` (le champ s'écrit de droite à gauche), « Pays d'origine » : taper
+`mar` → **« Maroc »**, « Situation de handicap » : « Aucun handicap ». **« Suivant »**.
+
+> « Le pays se choisit dans la liste officielle des 249 pays. Pour un candidat étranger, le CNE n'est pas demandé : le
+> Ministère utilise alors le code “be”. »
+
+**Page 2 — Action :** dans le cadre **« Baccalauréat et diplôme d'accès »** :
+« Série du baccalauréat » → **« Bac Sciences Physiques »** (groupe « Baccalauréat marocain »), année `2025`,
+mention **« Bien »**, « Lieu d'obtention du bac » : taper `Nulle part`. Remplir les notes (ex. 14,5 et 15,25), joindre le
+diplôme et le relevé du bac, choisir la formation (Campus 1 → école → Licence → **Licence Infirmier Polyvalent**),
+**« Suivant »**.
+
+**Montrer :** « Choisissez un lieu dans la liste proposée ».
+
+> « Chaque champ suit la nomenclature du Ministère : les 143 séries du bac sont regroupées en bac marocain et bac
+> étranger, et un lieu qui n'existe pas est refusé. »
+
+**Action :** « Lieu d'obtention » : taper `rab` → **« Préfecture: Rabat »**. **« Suivant »**, puis sur la page 3 (bourse)
+**« Suivant »** : l'écran **« Candidature Soumise ! »** s'affiche avec le reçu (nom en arabe, pays, bac, lieu).
+
+> « Le dossier est envoyé. Le serveur refait tous ces contrôles, donc on ne peut pas les contourner, et enregistre les
+> valeurs au format officiel dans la base de données. »
+
+### Étape 3 — Le directeur pédagogique admet l'étudiant (1 min) — onglet 2, l'ERP
+
+**Où cliquer :** menu de gauche → **« Admissions & Dossiers »** → cliquer sur le dossier de **BENNANI Salma**.
+
+**Montrer :** dans « Informations personnelles » : « Nom en arabe », « Pays d'origine », « Handicap » ; dans « Profil
+académique saisi » : « Série du bac », « Année du bac », « Mention », « Lieu d'obtention ».
+
+> « Le directeur pédagogique voit tout ce que l'étudiant a saisi. »
+
+**Action :** cliquer **« Admettre »**, puis **« Confirmer admission »**.
+
+> « À l'admission, la fiche étudiant est créée automatiquement, avec son code Apogée et ses informations Ministère. »
+
+**Action :** se déconnecter, puis se reconnecter avec **`scolarite@uib.ma`** / **`password123`**.
+
+### Étape 4 — La page (30 s)
 
 **Où cliquer :** menu de gauche → **« Declaration Ministere »**.
 
@@ -74,11 +151,15 @@ Une valeur qui n'existe pas est **refusée par le serveur** avec un message clai
 > « J'ai créé ce module dans l'espace scolarité. On choisit l'année universitaire, et on a quatre onglets : le contrôle
 > des inscrits, les diplômés, le rattachement des filières, et l'import. »
 
-### Étape 3 — Le contrôle de conformité (1 min 30) — onglet « Étudiants inscrits »
+### Étape 5 — Le contrôle de conformité (1 min 30) — onglet « Étudiants inscrits »
 
 **Montrer :** les 3 cartes « Inscrits à déclarer », « Lignes conformes » (avec le %), « À corriger » (en rouge : 1).
 
 > « Dès l'ouverture, chaque dossier est contrôlé avec les règles du Ministère. Ici, une ligne est à corriger. »
+
+**Montrer :** la ligne de **BENNANI Salma**, l'étudiante admise à l'étape 3 : conforme, situation « Nouveau ».
+
+> « L'étudiante qui vient de s'inscrire sur le site est déjà là, conforme : personne à la scolarité n'a rien saisi. »
 
 **Action :** cocher **« Seulement les lignes à corriger »** → la ligne de **Nadia Berrada** reste seule, avec
 l'anomalie « Lieu d'obtention du diplôme d'accès obligatoire ».
@@ -91,7 +172,7 @@ l'anomalie « Lieu d'obtention du diplôme d'accès obligatoire ».
 > d'inscription, la mention à partir de celle du bac, le taux de bourse à partir des bourses attribuées, et le code
 > “be” pour un étudiant étranger sans Massar. »
 
-### Étape 4 — Le formulaire : corriger en direct (1 min 30)
+### Étape 6 — Le formulaire : corriger en direct (1 min 30)
 
 **Où cliquer :** sur la ligne de Nadia, bouton **« Compléter »** → le formulaire s'ouvre.
 
@@ -114,14 +195,14 @@ le serveur refuse avec un message. Cliquer **« Annuler »**.
 
 > « Si on saisit une valeur hors nomenclature, le serveur la refuse : la règle est appliquée côté serveur, pas seulement à l'écran. »
 
-### Étape 5 — L'export officiel (1 min)
+### Étape 7 — L'export officiel (1 min)
 
 **Où cliquer :** bouton **« Exporter la liste des étudiants (.xlsx) »** → ouvrir le fichier téléchargé.
 
 > « L'export produit le fichier au format exact du Ministère : mêmes en-têtes, même ordre, prêt à déposer. S'il restait
 > des anomalies, le fichier contiendrait un onglet “Anomalies” pour les retrouver. »
 
-### Étape 6 — Les diplômés (45 s) — onglet « Diplômés »
+### Étape 8 — Les diplômés (45 s) — onglet « Diplômés »
 
 **Montrer :** **Amine Rochdi** apparaît. **Action :** **« Exporter la liste des diplômés (.xlsx) »**.
 
@@ -129,7 +210,7 @@ le serveur refuse avec un message. Cliquer **« Annuler »**.
 > validé ses semestres 5 et 6 de licence : il apparaît automatiquement, avec son nom en arabe et son année de
 > diplomation. Rien à saisir. »
 
-### Étape 7 — Les codes filières (45 s) — onglet « Codes filières »
+### Étape 9 — Les codes filières (45 s) — onglet « Codes filières »
 
 **Montrer :** la phrase « 2/2 filières rattachées » (les filières de l'école de l'agent), chaque filière avec son code
 (Licence Maintenance Médicale → 346322H, Licence Infirmier Polyvalent → 307932T),
@@ -138,7 +219,7 @@ la liste **« Suggestions »** et les boutons **« Rattacher »** / **« Détach
 > « Le Ministère identifie chaque filière par son code d'accréditation. Chaque filière de l'ERP y est rattachée ici.
 > Le système propose lui-même le bon code, en comparant l'intitulé, le type de diplôme, l'école et la ville du campus. »
 
-### Étape 8 — L'import Excel (1 min 30) — onglet « Import Excel »
+### Étape 10 — L'import Excel (1 min 30) — onglet « Import Excel »
 
 **Action :** dans **« Fichier .xlsx »**, choisir `docs\demo\liste_des_etudiants_exemple.xlsx`, puis **« Contrôler »**.
 
@@ -156,27 +237,28 @@ pays « Atlantide », niveau 8…).
 
 **Action :** revenir sur **« Étudiants inscrits »** : Salma El Amrani et Moussa Diop y sont, conformes.
 
-### Étape 9 — La page Inscriptions Annuelles (20 s)
+### Étape 11 — La page Inscriptions Annuelles (20 s)
 
 **Où cliquer :** menu de gauche → **« Inscriptions Annuelles »**.
 
 > « Cette page existait mais n'était accessible depuis aucun menu, restait bloquée en chargement et affichait un total
 > faux. Je l'ai corrigée et ajoutée au menu. »
 
-### Étape 10 — Qualité, sécurité, technique (1 min)
+### Étape 12 — Qualité, sécurité, technique (1 min)
 
-> « Côté technique : la base est en PostgreSQL avec Prisma, l'API en NestJS, l'interface en React. J'ai ajouté les champs
+> « Côté technique : la base est en PostgreSQL avec Prisma, l'API en NestJS, le site et l'ERP en React. J'ai ajouté les champs
 > du Ministère par une migration qui ne fait que des ajouts, donc sans impact sur les autres modules. Les règles du
-> Ministère sont isolées dans un fichier dédié et vérifiées par 12 tests automatiques, et les mêmes règles servent au
-> contrôle, à l'export et à l'import. Pour la sécurité, chaque agent ne voit et ne modifie que son école : un agent
+> Ministère sont isolées dans un fichier dédié et vérifiées par 15 tests automatiques, et les mêmes règles servent au
+> formulaire d'inscription en ligne, au contrôle, à l'export et à l'import. Pour la sécurité, chaque agent ne voit et ne modifie que son école : un agent
 > d'une autre école reçoit un refus. Enfin, tout s'installe en une commande grâce à Docker. »
 
 *(Optionnel)* ouvrir <http://localhost:3005> : la documentation de l'API (Swagger), section « ministere ».
 
 **Conclusion :**
 
-> « En résumé : ce qui se faisait à la main, avec un risque de refus, se fait maintenant en quelques clics, avec un
-> contrôle automatique et un fichier conforme au format officiel. »
+> « En résumé : l'étudiant saisit lui-même ses informations à l'inscription, elles sont contrôlées tout de suite, et ce
+> qui se faisait à la main, avec un risque de refus, se fait maintenant en quelques clics, avec un fichier conforme au
+> format officiel. »
 
 ---
 
@@ -184,20 +266,25 @@ pays « Atlantide », niveau 8…).
 
 | Question | Fichier à ouvrir |
 |---|---|
+| Le formulaire d'inscription en ligne ? | `apps/UIB/src/features/admission/components/Step3PersonalInfo.tsx` (page 1) et `Step5ProgramChoices.tsx` (page 2) ; listes officielles : `apps/UIB/src/features/admission/utils/referentielsMinistere.ts` |
+| Où arrive le dossier envoyé ? | `apps/api/src/modules/admission/admission.service.ts` (`submitDossier` : contrôle et enregistrement ; `ensureStudentForAdmittedDossier` : création de la fiche étudiant à l'admission) |
 | Où sont les règles du Ministère ? | `apps/api/src/modules/ministere/ministere.rules.ts` (+ tests : `ministere.rules.spec.ts`) |
-| Qu'as-tu ajouté en base ? | `apps/api/prisma/schema.prisma` (modèles `Etudiant`, `Personne`, `Filiere`) et la migration `apps/api/prisma/migrations/20261205000000_add_ministere_declaration_fields/` |
+| Qu'as-tu ajouté en base ? | `apps/api/prisma/schema.prisma` (modèles `Etudiant`, `Personne`, `Filiere`, `DossierCandidature`) et les migrations `20261205000000_add_ministere_declaration_fields` et `20261207000000_add_candidature_ministere_fields` |
 | Comment marche l'export / l'import ? | `apps/api/src/modules/ministere/ministere.service.ts` |
 | Les routes de l'API ? | `apps/api/src/modules/ministere/ministere.controller.ts` (ou Swagger) |
 | L'interface et le formulaire ? | `apps/app-interne/src/pages/scolarite/DeclarationMinistere.tsx` |
 | D'où viennent les listes officielles ? | `docs/referentiels/*.xlsx` → `scripts/build-referentiels.py` → `apps/api/src/modules/ministere/data/referentiels.json` |
 
-Lancer les tests devant le jury : `cd apps\api` puis `npx jest src/modules/ministere` → **12 passed**.
+Lancer les tests devant le jury : `cd apps\api` puis `npx jest src/modules/ministere` → **15 passed**.
 
 ## 4. Questions probables
 
 | Question | Réponse |
 |---|---|
-| Qu'as-tu fait exactement ? | La déclaration Ministère complète (base, API, interface, formulaire, export, import) et la correction de la page Inscriptions Annuelles. L'ERP et le formulaire de candidature existaient déjà. |
+| Qu'as-tu fait exactement ? | L'inscription en ligne complète (l'étudiant saisit sur le site toutes les informations du Ministère, contrôlées et enregistrées en base, recopiées dans sa fiche à l'admission), la déclaration Ministère (base, API, interface, formulaire, export, import) et la correction de la page Inscriptions Annuelles. L'ERP et la première version du formulaire de candidature existaient déjà. |
+| Comment un nouvel étudiant s'inscrit ? | Sur le site : création du compte (email + code de vérification), formulaire en 3 pages, envoi. Le directeur pédagogique étudie le dossier et l'admet : la fiche étudiant est créée avec son code Apogée, son inscription annuelle et ses informations Ministère. |
+| Et si l'étudiant se trompe ? | Le formulaire refuse la saisie avec un message clair, et le serveur refait les mêmes contrôles. Si une information manque malgré tout (ex. étudiant inscrit avant cette évolution), la déclaration l'affiche « à corriger » et la scolarité complète avec « Compléter ». |
+| Pourquoi le CNE n'est pas toujours obligatoire ? | Il n'existe que pour les bacheliers marocains. Un étudiant étranger donne son passeport, et la déclaration utilise le code « be » exigé par le Ministère. |
 | Les listes officielles sont en base ? | Non, dans un fichier de référence côté serveur, généré depuis les Excel du Ministère : ce sont des listes officielles en lecture seule. En base, on stocke seulement les valeurs choisies (ex. le code de chaque filière). |
 | Et si le Ministère change ses listes ? | On remplace les Excel dans `docs/referentiels`, puis `python scripts/build-referentiels.py`. Aucun code à modifier. |
 | Ça casse les autres modules ? | Non : uniquement des colonnes ajoutées, optionnelles ou avec une valeur par défaut, appliquées automatiquement au démarrage de l'API. |
