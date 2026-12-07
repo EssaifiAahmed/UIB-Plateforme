@@ -84,6 +84,53 @@ export class SubmitDossierDto {
   @IsOptional()
   nationalite?: string;
 
+  // Informations exigées par le Ministère (contrôlées avec les nomenclatures officielles)
+  @ApiPropertyOptional({ example: "رزوق" })
+  @IsString()
+  @IsOptional()
+  nom_ar?: string;
+
+  @ApiPropertyOptional({ example: "سلمى" })
+  @IsString()
+  @IsOptional()
+  prenom_ar?: string;
+
+  @ApiPropertyOptional({ example: "Maroc", description: "Pays d'origine (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  pays_origine?: string;
+
+  @ApiPropertyOptional({ example: "Baccalauréat", description: "Diplôme d'accès (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "3F33000001", description: "Code officiel de la série du bac" })
+  @IsString()
+  @IsOptional()
+  bac_serie?: string;
+
+  @ApiPropertyOptional({ example: 2025 })
+  @Type(() => Number)
+  @IsInt()
+  @IsOptional()
+  bac_annee?: number;
+
+  @ApiPropertyOptional({ example: "b", description: "Mention du diplôme d'accès : p, ab, b, tb, e, ns" })
+  @IsString()
+  @IsOptional()
+  mention_diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat", description: "Province d'obtention (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  lieu_obtention_diplome?: string;
+
+  @ApiPropertyOptional({ example: "N", description: "Handicap : N, A, M, V, AM, AV, MV, T, XX" })
+  @IsString()
+  @IsOptional()
+  handicap?: string;
+
   // Cursus Académique
   @ApiProperty({ example: "bac" })
   @IsString()

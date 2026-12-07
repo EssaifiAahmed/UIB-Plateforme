@@ -9,6 +9,7 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
+import { DIPLOME_BAC, formatAnneeUniversitaire, validerSaisieCandidat } from "../ministere/ministere.rules";
 
 @Injectable()
 export class AdmissionService {
@@ -830,8 +831,22 @@ export class AdmissionService {
       throw new BadRequestException("Le candidat doit avoir au moins 17 ans.");
     }
 
-    if (!normalizedCne) {
-      throw new BadRequestException("Le CNE / Code Massar est obligatoire.");
+    // Informations Ministère : contrôlées avec les nomenclatures officielles (CNE obligatoire pour un marocain).
+    const ministere = validerSaisieCandidat({
+      pays: dto.pays_origine,
+      massar: normalizedCne,
+      nomAr: dto.nom_ar,
+      prenomAr: dto.prenom_ar,
+      diplomeAcces: dto.diplomaType === "bac" ? DIPLOME_BAC : dto.diplome_acces,
+      specialite: dto.diplomaType === "bac+3" ? dto.bac3Field : dto.diplomaType === "bac+2" ? dto.bac2Field : "",
+      serieBac: dto.bac_serie,
+      anneeBac: dto.bac_annee,
+      mention: dto.mention_diplome_acces,
+      lieuObtention: dto.lieu_obtention_diplome,
+      handicap: dto.handicap,
+    });
+    if (ministere.anomalies.length) {
+      throw new BadRequestException(ministere.anomalies.map((a) => a.message));
     }
 
     if (documentType === "PASSPORT") {
@@ -1057,6 +1072,8 @@ export class AdmissionService {
           nationalite: dto.nationalite || null,
           date_naissance: dto.date_naissance ? new Date(dto.date_naissance) : null,
           photo_url: dto.photo_url || null,
+          nom_ar: ministere.valeurs.nomAr,
+          prenom_ar: ministere.valeurs.prenomAr,
         },
       });
 
@@ -1113,7 +1130,14 @@ export class AdmissionService {
           releve_notes_bac2_url = ${dto.releve_notes_bac2_url || null},
           diplome_bac3_url = ${dto.diplome_bac3_url || null},
           releve_notes_bac3_url = ${dto.releve_notes_bac3_url || null},
-          justificatif_bourse_url = ${dto.justificatif_bourse_url || null}
+          justificatif_bourse_url = ${dto.justificatif_bourse_url || null},
+          pays_origine = ${ministere.valeurs.pays},
+          diplome_acces = ${ministere.valeurs.diplomeAcces},
+          mention_diplome_acces = ${ministere.valeurs.mention},
+          lieu_obtention_diplome = ${ministere.valeurs.lieuObtention},
+          bac_serie = ${ministere.valeurs.serieBac},
+          bac_annee = ${ministere.valeurs.anneeBac},
+          handicap = ${ministere.valeurs.handicap}
         WHERE id_dossier = ${dossier.id_dossier}
       `;
 
@@ -1208,6 +1232,8 @@ export class AdmissionService {
                 sexe: true,
                 adresse: true,
                 photo_url: true,
+                nom_ar: true,
+                prenom_ar: true,
               },
             },
           },
@@ -1278,6 +1304,7 @@ export class AdmissionService {
           bac_note: dossier.note_bac_total ?? null,
           dernier_diplome: dossier.diploma_type ?? null,
           annee_reserve: targetYearNumber,
+          ...this.donneesMinistere(dossier),
         },
       });
     } else {
@@ -1289,6 +1316,7 @@ export class AdmissionService {
           bac_note: dossier.note_bac_total ?? etudiant.bac_note,
           dernier_diplome: dossier.diploma_type ?? etudiant.dernier_diplome,
           annee_reserve: targetYearNumber,
+          ...this.donneesMinistere(dossier),
         },
       });
     }
@@ -1308,6 +1336,13 @@ export class AdmissionService {
     ]);
 
     const niveau = this.resolveAdmissionLevel(niveaux, targetYearNumber, acceptedChoice.filiere);
+
+    if (annee && !etudiant.premiere_annee_inscription) {
+      etudiant = await tx.etudiant.update({
+        where: { id_etudiant: etudiant.id_etudiant },
+        data: { premiere_annee_inscription: formatAnneeUniversitaire(annee.libelle) },
+      });
+    }
 
     if (annee && niveau) {
       await this.ensureAdmissionSeatAvailable(tx, {
@@ -1458,6 +1493,22 @@ export class AdmissionService {
     if (reservedSeats >= maxCapacity) {
       throw new BadRequestException("La capacite de cette filiere et de ce niveau est deja atteinte.");
     }
+  }
+
+  /** Informations Ministère saisies à l'inscription en ligne, recopiées dans la fiche étudiant (seulement si renseignées). */
+  private donneesMinistere(dossier: any) {
+    const postBac = dossier.diploma_type === "bac+2" || dossier.diploma_type === "bac+3";
+    const valeurs = {
+      pays_origine: dossier.pays_origine,
+      diplome_acces: dossier.diplome_acces,
+      specialite_diplome_acces: postBac ? dossier.bac3_field || dossier.bac2_field : null,
+      mention_diplome_acces: dossier.mention_diplome_acces,
+      lieu_obtention_diplome: dossier.lieu_obtention_diplome,
+      bac_serie: dossier.bac_serie,
+      bac_annee: dossier.bac_annee,
+      handicap: dossier.handicap,
+    };
+    return Object.fromEntries(Object.entries(valeurs).filter(([, v]) => v !== null && v !== undefined && v !== ""));
   }
 
   private async generateApogeeCode(tx: any, dossierId: number) {
