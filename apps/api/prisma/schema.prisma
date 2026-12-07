@@ -42,6 +42,7 @@ model Campus {
   salles               Salle[]
   professeurs          Professeur[]
   accreditations       AccreditationFiliere[]
+  voeux                VoeuCandidature[]
 
   // Relation vers les candidatures
   dossiers_candidature DossierCandidature[]
@@ -1195,13 +1196,15 @@ model VoeuCandidature {
   id_voeu     Int                @id @default(autoincrement())
   dossier_id  Int
   filiere_id  Int
+  campus_id   Int?               // Campus demandé pour ce vœu
   ordre       Int                // Ex: 1 pour premier choix, 2 pour 2ème, 3 pour 3ème
   statut      StatutVoeu         @default(EN_ATTENTE)
 
   dossier     DossierCandidature @relation(fields: [dossier_id], references: [id_dossier], onDelete: Cascade)
   filiere     Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  campus      Campus?            @relation(fields: [campus_id], references: [id_campus])
 
-  @@unique([dossier_id, filiere_id]) // Un candidat ne peut pas choisir la même filière 2 fois dans un dossier
+  @@unique([dossier_id, campus_id, filiere_id]) // Pas deux fois la même filière sur le même campus
   @@unique([dossier_id, ordre])      // Un candidat ne peut pas avoir deux fois un voeu n°1
 }
 

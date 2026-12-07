@@ -107,6 +107,7 @@ export class FilieresService {
           _count: {
             select: { sections: true, inscriptions: true },
           },
+          accreditations: { select: { campus_id: true } },
         },
       }),
       this.prisma.filiere.count({ where: whereClause }),

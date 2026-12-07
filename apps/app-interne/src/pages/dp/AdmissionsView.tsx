@@ -307,7 +307,7 @@ const AdmissionsView: React.FC = () => {
                           <td className="px-4 py-3 text-gray-900">{voeu.filiere?.nom || '-'}</td>
                           <td className="px-4 py-3 text-gray-500">{voeu.filiere?.code || '-'}</td>
                           <td className="px-4 py-3 text-gray-500">{voeu.filiere?.departement?.ecole?.nom || selectedDossier.ecole?.nom || '-'}</td>
-                          <td className="px-4 py-3 text-gray-500">{selectedDossier.campus?.nom || '-'}</td>
+                          <td className="px-4 py-3 text-gray-500">{voeu.campus?.nom || selectedDossier.campus?.nom || '-'}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${getVoeuBadge(voeu.statut)}`}>
                               {voeu.id_voeu === selectedDossier.active_voeu?.id_voeu ? 'EN ATTENTE DE VOTRE DÉCISION' : voeu.statut}

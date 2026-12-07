@@ -17,6 +17,8 @@ type FormationOption = {
   code: string;
   schoolId: string;
   type: FormationType;
+  /** Campus où la filière est accréditée ("" = accréditation sans campus). */
+  campusAccredites: string[];
 };
 
 type CampusOption = {
@@ -29,6 +31,7 @@ type SchoolOption = {
   id: string;
   name: string;
   search: string;
+  campusIds: string[];
 };
 
 const sidiBennourFormationCodes = new Set([
@@ -122,6 +125,7 @@ export const Step5ProgramChoices: React.FC = () => {
           id: e.id_ecole.toString(),
           name: e.nom,
           search: normalizeLabel(e.nom),
+          campusIds: (e.campus || []).map((c: any) => String(c.campus_id)),
         })));
 
         setAllFormations(filieresRes.data.data.map((f: any) => ({
@@ -130,6 +134,7 @@ export const Step5ProgramChoices: React.FC = () => {
           code: f.code || "",
           type: f.type,
           schoolId: f.departement?.ecole?.id_ecole?.toString() || "",
+          campusAccredites: (f.accreditations || []).map((a: any) => (a.campus_id ? String(a.campus_id) : "")),
         })));
       } catch (err) {
         console.error("Erreur lors de la récupération des options d'admission", err);
@@ -212,7 +217,6 @@ export const Step5ProgramChoices: React.FC = () => {
   const noteRegionaleVal = useWatch({ control, name: "noteRegionale" });
   const noteNationaleVal = useWatch({ control, name: "noteNationale" });
   const programChoicesWatch = useWatch({ control, name: "programChoices" }) || [];
-  const selectedFormationIds = programChoicesWatch.map((choice) => choice?.formationId).filter(Boolean);
 
   const s1 = useWatch({ control, name: "notesS1" });
   const s2 = useWatch({ control, name: "notesS2" });
@@ -275,8 +279,16 @@ export const Step5ProgramChoices: React.FC = () => {
     const selectedSchool = schoolById.get(choice?.schoolId || "");
     if (!campus || !selectedSchool || !choice?.programType) return [];
     const expectedTypes = expectedFormationTypes(choice?.programType, diplomaType);
+    // Campus qui a ses propres accréditations : seules les filières accréditées sur ce campus
+    // (ou pas encore rattachées au Ministère) sont proposées.
+    const campusAccredite = allFormations.some((f) => f.campusAccredites.includes(campus.id));
     return allFormations.filter((formation) => {
       const sameSchool = formation.schoolId === choice.schoolId;
+
+      if (campusAccredite) {
+        const accreditee = !formation.campusAccredites.length || formation.campusAccredites.some((c) => c === campus.id || c === "");
+        return sameSchool && accreditee && (expectedTypes.length === 0 || expectedTypes.includes(formation.type));
+      }
 
       if (isSidiBennourCampus(campus)) {
         return Boolean(selectedSchool && isSanteSchool(selectedSchool) && sameSchool && isAllowedSidiBennourFormation(formation));
@@ -293,6 +305,10 @@ export const Step5ProgramChoices: React.FC = () => {
 
   const getFilteredSchools = (index: number) => {
     const campus = campusById.get(programChoicesWatch[index]?.campusId || "");
+
+    if (campus && schools.some((s) => s.campusIds.includes(campus.id))) {
+      return schools.filter((school) => school.campusIds.includes(campus.id));
+    }
 
     return schools.filter((school) => {
       if (isSidiBennourCampus(campus)) return isSanteSchool(school);
@@ -721,7 +737,7 @@ export const Step5ProgramChoices: React.FC = () => {
                       <select {...register(`programChoices.${index}.formationId` as const)} disabled={!choice?.campusId || !choice?.schoolId || !choice?.programType} className="w-full pl-8 pr-3 py-2 bg-white border border-slate-250 rounded-xl text-xs focus:border-[#00599C] outline-none transition-all disabled:bg-slate-100 disabled:text-slate-400">
                         <option value="">{choice?.campusId && choice?.schoolId && choice?.programType ? "Sélectionner" : "Choisissez le type"}</option>
                         {filteredFormations.map(f => (
-                          <option key={f.id} value={f.id} disabled={selectedFormationIds.includes(f.id) && choice?.formationId !== f.id}>
+                          <option key={f.id} value={f.id} disabled={choice?.formationId !== f.id && programChoicesWatch.some((c) => c?.formationId === f.id && c?.campusId === choice?.campusId)}>
                             {f.name}
                           </option>
                         ))}

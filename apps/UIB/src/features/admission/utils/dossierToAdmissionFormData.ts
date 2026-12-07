@@ -87,8 +87,8 @@ export const dossierToAdmissionFormData = (
 
     programChoices: (dossier?.voeux || []).map((voeu: any) => ({
       programType: programTypeFromFiliereType(voeu?.filiere?.type),
-      campusId: String(dossier?.campus_id || dossier?.campus?.id_campus || ""),
-      schoolId: String(dossier?.ecole_id || dossier?.ecole?.id_ecole || ""),
+      campusId: String(voeu?.campus_id || dossier?.campus_id || dossier?.campus?.id_campus || ""),
+      schoolId: String(voeu?.filiere?.departement?.ecole_id || dossier?.ecole_id || dossier?.ecole?.id_ecole || ""),
       formationId: String(voeu?.filiere_id || voeu?.filiere?.id_filiere || ""),
     })),
   };

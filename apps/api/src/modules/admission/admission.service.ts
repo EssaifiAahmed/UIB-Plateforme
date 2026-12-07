@@ -152,9 +152,15 @@ export class AdmissionService {
     return true;
   }
 
-  private async assertDossierCampusScope(dossier: { campus_id?: number | null }, ecoleId?: number, campusId?: number) {
+  /** Le dossier relève du campus du DP si lui-même ou l'un de ses vœux y est rattaché. */
+  private async assertDossierCampusScope(
+    dossier: { campus_id?: number | null; voeux?: { campus_id?: number | null }[] },
+    ecoleId?: number,
+    campusId?: number,
+  ) {
     const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
-    if (!this.campusMatchesFilter(dossier.campus_id, campusFilter)) {
+    const campusIds = [dossier.campus_id, ...(dossier.voeux ?? []).map((v) => v.campus_id)];
+    if (!campusIds.some((id) => this.campusMatchesFilter(id, campusFilter))) {
       throw new BadRequestException("Ce dossier n'appartient pas au campus associe a votre compte.");
     }
   }
@@ -319,6 +325,11 @@ export class AdmissionService {
   async findAll(page: number, limit: number, ecoleId?: number, campusId?: number) {
     const skip = (page - 1) * limit;
 
+    const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
+    // Campus du DP : il ne voit un dossier que si le vœu en cours est sur l'un de ses campus.
+    const campusIds =
+      typeof campusFilter === "number" ? [campusFilter] : campusFilter?.in?.length ? campusFilter.in.map(Number) : null;
+
     let dossierIds: number[] | null = null;
     if (ecoleId) {
       const rows = await this.prisma.$queryRaw<Array<{ dossier_id: number }>>`
@@ -328,6 +339,7 @@ export class AdmissionService {
         JOIN "Filiere" f ON v.filiere_id = f.id_filiere
         JOIN "Departement" d ON f.departement_id = d.id_departement
         WHERE d.ecole_id = ${ecoleId}
+          AND (${campusIds}::int[] IS NULL OR COALESCE(v.campus_id, dc.campus_id) = ANY(${campusIds}::int[]))
           AND (
             v.statut IN ('ADMIS', 'REFUSE')
             OR (
@@ -346,10 +358,8 @@ export class AdmissionService {
       dossierIds = rows.map(r => r.dossier_id);
     }
 
-    const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
-
     const whereClause = {
-      ...(campusFilter ? { campus_id: campusFilter } : {}),
+      ...(campusFilter ? { OR: [{ campus_id: campusFilter }, { voeux: { some: { campus_id: campusFilter } } }] } : {}),
       ...(dossierIds !== null ? { id_dossier: { in: dossierIds } } : {}),
     };
 
@@ -393,6 +403,7 @@ export class AdmissionService {
           voeux: {
             orderBy: { ordre: "asc" },
             include: {
+              campus: { select: { id_campus: true, nom: true, ville: true } },
               filiere: {
                 select: {
                   id_filiere: true,
@@ -661,8 +672,6 @@ export class AdmissionService {
       throw new NotFoundException(`Dossier #${id} introuvable`);
     }
 
-    await this.assertDossierCampusScope(dossier, ecoleId, campusId);
-
     if (["ADMIS", "REFUSE"].includes(dossier.statut)) {
       throw new BadRequestException("La décision de ce dossier est déjà définitive et ne peut plus être modifiée.");
     }
@@ -672,6 +681,9 @@ export class AdmissionService {
     if (!activeWish) {
       throw new BadRequestException("Aucun vœu en attente n'est disponible pour ce dossier.");
     }
+
+    // La décision porte sur le vœu en cours : c'est son campus qui compte.
+    await this.assertDossierCampusScope({ campus_id: activeWish.campus_id ?? dossier.campus_id }, ecoleId, campusId);
 
     if (ecoleId && activeWish.filiere.departement.ecole_id !== ecoleId) {
       throw new BadRequestException("Ce dossier n'est pas encore affecté à votre école.");
@@ -843,12 +855,12 @@ export class AdmissionService {
 
     const duplicateFormationIndex = programChoices.findIndex((choice, index) =>
       programChoices.some((otherChoice, otherIndex) =>
-        otherIndex < index && otherChoice.formationId === choice.formationId,
+        otherIndex < index && otherChoice.formationId === choice.formationId && otherChoice.campusId === choice.campusId,
       ),
     );
 
     if (duplicateFormationIndex !== -1) {
-      throw new BadRequestException("Vous avez sélectionné la même formation plusieurs fois. Chaque vœu doit contenir une formation différente.");
+      throw new BadRequestException("Vous avez sélectionné la même formation sur le même campus plusieurs fois. Chaque vœu doit être différent.");
     }
 
     const normalizedCin = dto.cin?.trim().toUpperCase();
@@ -1065,6 +1077,21 @@ export class AdmissionService {
         select: { id_ecole: true, nom: true },
       });
 
+      // Accréditations des filières choisies et campus qui en ont au moins une.
+      const accreditations = await tx.accreditationFiliere.findMany({
+        where: {
+          OR: [
+            { filiere_id: { in: programChoices.map((choice) => choice.formationId) } },
+            { campus_id: { in: programChoices.map((choice) => choice.campusId) } },
+          ],
+        },
+        select: { filiere_id: true, campus_id: true },
+      });
+      const ecolesDuCampus = await tx.ecoleCampus.findMany({
+        where: { campus_id: { in: programChoices.map((choice) => choice.campusId) } },
+        select: { ecole_id: true, campus_id: true },
+      });
+
       const filiereById = new Map(selectedFilieres.map((f) => [f.id_filiere, f]));
       const campusById = new Map(selectedCampuses.map((campus) => [campus.id_campus, campus]));
       const schoolById = new Map(selectedSchools.map((school) => [school.id_ecole, school]));
@@ -1105,11 +1132,34 @@ export class AdmissionService {
           throw new BadRequestException(`École du vœu #${programChoices.indexOf(choice) + 1} introuvable.`);
         }
 
-        if (this.isEssaouiraCampus(campusLabel) && !this.isSanteSchool(school.nom) && !this.isEnvironmentSchool(school.nom)) {
+        const numero = programChoices.indexOf(choice) + 1;
+        if (filiere.departement.ecole_id !== school.id_ecole) {
+          throw new BadRequestException(`La filière du vœu #${numero} n'appartient pas à l'école choisie.`);
+        }
+
+        const ecolesCampus = ecolesDuCampus.filter((ec) => ec.campus_id === campus.id_campus);
+        if (ecolesCampus.length && !ecolesCampus.some((ec) => ec.ecole_id === school.id_ecole)) {
+          throw new BadRequestException(`L'école du vœu #${numero} n'est pas présente à ${campus.ville}.`);
+        }
+
+        // Campus accrédité (Mohammedia, Essaouira) : la filière doit l'être sur ce campus.
+        // Une filière pas encore rattachée au Ministère reste ouverte (la déclaration la signalera).
+        const campusAccredite = accreditations.some((a) => a.campus_id === campus.id_campus);
+        const accsFiliere = accreditations.filter((a) => a.filiere_id === filiere.id_filiere);
+        if (
+          campusAccredite &&
+          accsFiliere.length &&
+          !accsFiliere.some((a) => a.campus_id === campus.id_campus || a.campus_id === null)
+        ) {
+          throw new BadRequestException(`La filière du vœu #${numero} n'est pas accréditée à ${campus.ville}.`);
+        }
+
+        if (!campusAccredite && this.isEssaouiraCampus(campusLabel) && !this.isSanteSchool(school.nom) && !this.isEnvironmentSchool(school.nom)) {
           throw new BadRequestException("Le campus Essaouira propose uniquement SupTech Santé et SupTech Environnement.");
         }
 
-        if (this.isSidiBennourCampus(campusLabel)) {
+        // Campus annexe sans accréditation propre : règle d'ouverture actuelle.
+        if (!campusAccredite && this.isSidiBennourCampus(campusLabel)) {
           if (!this.isSanteSchool(school.nom)) {
             throw new BadRequestException("Le campus Sidi Bennour propose uniquement SupTech Santé.");
           }
@@ -1214,6 +1264,7 @@ export class AdmissionService {
           data: {
             dossier_id: dossier.id_dossier,
             filiere_id: choice.formationId,
+            campus_id: choice.campusId,
             ordre: i + 1,
           },
         });
@@ -1365,7 +1416,7 @@ export class AdmissionService {
       etudiant = await tx.etudiant.create({
         data: {
           personne_id: personne.id_personne,
-          campus_id: dossier.campus_id,
+          campus_id: acceptedChoice.campus_id ?? dossier.campus_id,
           code_apogee: await this.generateApogeeCode(tx, dossier.id_dossier),
           code_massar: this.codeMassar(storedDossier?.cne),
           bac_note: dossier.note_bac_total ?? null,
@@ -1378,7 +1429,7 @@ export class AdmissionService {
       etudiant = await tx.etudiant.update({
         where: { id_etudiant: etudiant.id_etudiant },
         data: {
-          campus_id: dossier.campus_id,
+          campus_id: acceptedChoice.campus_id ?? dossier.campus_id,
           code_massar: this.codeMassar(storedDossier?.cne) || etudiant.code_massar,
           bac_note: dossier.note_bac_total ?? etudiant.bac_note,
           dernier_diplome: dossier.diploma_type ?? etudiant.dernier_diplome,
