@@ -506,6 +506,10 @@ export class AdmissionService {
         lieu_obtention_diplome: string | null;
         handicap: string | null;
         est_fonctionnaire: boolean;
+        annee_diplome_acces: number | null;
+        etablissement_diplome_acces: string | null;
+        bac_mention: string | null;
+        bac_province: string | null;
       }>>`
         SELECT
           id_dossier,
@@ -538,7 +542,11 @@ export class AdmissionService {
           mention_diplome_acces,
           lieu_obtention_diplome,
           handicap,
-          est_fonctionnaire
+          est_fonctionnaire,
+          annee_diplome_acces,
+          etablissement_diplome_acces,
+          bac_mention,
+          bac_province
         FROM "DossierCandidature"
       `
       : [];
@@ -604,6 +612,10 @@ export class AdmissionService {
         lieu_obtention_diplome: extras?.lieu_obtention_diplome || null,
         handicap: extras?.handicap || null,
         est_fonctionnaire: extras?.est_fonctionnaire ?? false,
+        annee_diplome_acces: extras?.annee_diplome_acces ?? null,
+        etablissement_diplome_acces: extras?.etablissement_diplome_acces || null,
+        bac_mention: extras?.bac_mention || null,
+        bac_province: extras?.bac_province || null,
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
@@ -887,6 +899,11 @@ export class AdmissionService {
       mention: dto.mention_diplome_acces,
       lieuObtention: dto.lieu_obtention_diplome,
       handicap: dto.handicap,
+      niveau: dto.diplomaType,
+      anneeDiplome: dto.annee_diplome_acces,
+      etablissementDiplome: dto.etablissement_diplome_acces,
+      mentionBac: dto.bac_mention,
+      provinceBac: dto.bac_province,
     });
     if (ministere.anomalies.length) {
       throw new BadRequestException(ministere.anomalies.map((a) => a.message));
@@ -1182,7 +1199,11 @@ export class AdmissionService {
           bac_serie = ${ministere.valeurs.serieBac},
           bac_annee = ${ministere.valeurs.anneeBac},
           handicap = ${ministere.valeurs.handicap},
-          est_fonctionnaire = ${dto.est_fonctionnaire === true}
+          est_fonctionnaire = ${dto.est_fonctionnaire === true},
+          annee_diplome_acces = ${ministere.valeurs.anneeDiplome},
+          etablissement_diplome_acces = ${ministere.valeurs.etablissementDiplome},
+          bac_mention = ${ministere.valeurs.mentionBac},
+          bac_province = ${ministere.valeurs.provinceBac}
         WHERE id_dossier = ${dossier.id_dossier}
       `;
 
@@ -1559,6 +1580,8 @@ export class AdmissionService {
       bac_annee: dossier.bac_annee,
       handicap: dossier.handicap,
       est_fonctionnaire: dossier.est_fonctionnaire,
+      // Mention du bac : celle du diplôme d'accès pour un bachelier, celle saisie à part pour un Bac+2/Bac+3.
+      bac_mention: postBac ? dossier.bac_mention : dossier.mention_diplome_acces,
     };
     return Object.fromEntries(Object.entries(valeurs).filter(([, v]) => v !== null && v !== undefined && v !== ""));
   }

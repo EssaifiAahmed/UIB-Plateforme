@@ -1163,6 +1163,10 @@ model DossierCandidature {
   bac_annee                Int?
   handicap                 String?  // N | A | M | V | AM | AV | MV | T | XX
   est_fonctionnaire        Boolean  @default(false)
+  annee_diplome_acces      Int?
+  etablissement_diplome_acces String?
+  bac_mention              String?  // candidat Bac+2/Bac+3 : mention du bac (p | ab | b | tb | e | ns)
+  bac_province             String?  // candidat Bac+2/Bac+3 : province d'obtention du bac
 
   candidat        Candidat          @relation(fields: [candidat_id], references: [id_candidat])
   campus           Campus            @relation(fields: [campus_id], references: [id_campus])

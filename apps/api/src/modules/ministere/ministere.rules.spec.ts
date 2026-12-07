@@ -108,7 +108,21 @@ describe("ministere.rules", () => {
       expect(valeurs).toEqual({
         pays: "Maroc", massar: "R130000001", nomAr: "رزوق", prenomAr: "سلمى", diplomeAcces: "Baccalauréat",
         serieBac: "3F33000001", anneeBac: 2025, mention: "tb", lieuObtention: "Préfecture: Rabat", handicap: "N",
+        anneeDiplome: null, etablissementDiplome: null, mentionBac: null, provinceBac: null,
       });
+    });
+
+    it("Bac+3 : diplôme du bon niveau, année, établissement, mention et province du bac", () => {
+      const bac3 = {
+        ...saisie(), anneeBac: "2021", niveau: "bac+3", diplomeAcces: "Licence professionnelle", specialite: "Biologie",
+        anneeDiplome: "2024", etablissementDiplome: "FST Mohammedia", mentionBac: "Bien", provinceBac: "préfecture: rabat",
+      };
+      const { valeurs, anomalies } = validerSaisieCandidat(bac3, REF);
+      expect(anomalies).toEqual([]);
+      expect(valeurs).toMatchObject({ anneeDiplome: 2024, etablissementDiplome: "FST Mohammedia", mentionBac: "b", provinceBac: "Préfecture: Rabat" });
+      expect(champsKo({ ...bac3, diplomeAcces: "Brevet de Technicien Supérieur" })).toEqual(["diplomeAcces"]); // niveau Bac+2
+      expect(champsKo({ ...bac3, anneeDiplome: "2020", etablissementDiplome: "", mentionBac: "", provinceBac: "Nulle part" }))
+        .toEqual(["anneeDiplome", "etablissementDiplome", "mentionBac", "provinceBac"]);
     });
 
     it("marocain : CNE et nom arabe obligatoires ; étranger : facultatifs", () => {

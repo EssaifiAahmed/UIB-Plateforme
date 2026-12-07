@@ -240,16 +240,25 @@ export function validerLigneDiplome(l: LigneDiplome, reference = new Date()): An
 
 // ── Inscription en ligne : informations Ministère saisies par le candidat ──
 
+export type NiveauCandidat = "bac" | "bac+2" | "bac+3";
+
 export interface SaisieCandidat {
   pays?: string | null; massar?: string | null; nomAr?: string | null; prenomAr?: string | null;
   diplomeAcces?: string | null; specialite?: string | null; serieBac?: string | null;
   anneeBac?: number | string | null; mention?: string | null; lieuObtention?: string | null; handicap?: string | null;
+  /** Candidat Bac+2 / Bac+3 : diplôme d'accès, son année et son établissement, mention et province du bac. */
+  niveau?: NiveauCandidat | string | null; anneeDiplome?: number | string | null; etablissementDiplome?: string | null;
+  mentionBac?: string | null; provinceBac?: string | null;
 }
 
 export interface CandidatNormalise {
   pays: string; massar: string | null; nomAr: string | null; prenomAr: string | null;
   diplomeAcces: string; serieBac: string; anneeBac: number; mention: string; lieuObtention: string; handicap: string;
+  anneeDiplome: number | null; etablissementDiplome: string | null; mentionBac: string | null; provinceBac: string | null;
 }
+
+/** Diplômes d'accès proposés à un candidat Bac+2 ou Bac+3. */
+export const DIPLOMES_PAR_NIVEAU: Record<string, string[]> = REFERENTIELS.diplomesParNiveau;
 
 const RE_ARABE_COMPLET = /^[؀-ۿ\s'-]+$/;
 
@@ -282,8 +291,11 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   if (prenomAr && !RE_ARABE_COMPLET.test(prenomAr)) err("prenomAr", "Le prénom en arabe doit être écrit en caractères arabes.");
 
   const diplomeAcces = trouverDiplome(s.diplomeAcces);
+  const postBac = s.niveau === "bac+2" || s.niveau === "bac+3";
   if (!t(s.diplomeAcces)) err("diplomeAcces", "Diplôme d'accès obligatoire.");
   else if (!diplomeAcces) err("diplomeAcces", `Diplôme « ${t(s.diplomeAcces)} » absent de la liste officielle.`);
+  else if (postBac && !DIPLOMES_PAR_NIVEAU[s.niveau as string]?.includes(diplomeAcces))
+    err("diplomeAcces", `« ${diplomeAcces} » n'est pas un diplôme de niveau ${s.niveau === "bac+2" ? "Bac+2" : "Bac+3"}.`);
   else if (diplomeAcces !== DIPLOME_BAC && !t(s.specialite)) err("specialite", "Spécialité du diplôme obligatoire pour un diplôme post-bac.");
 
   const serie = trouverSerieBac(s.serieBac);
@@ -306,12 +318,29 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   const handicap = t(s.handicap).toUpperCase() || "N";
   if (!(handicap in HANDICAPS)) err("handicap", "Situation de handicap invalide.");
 
+  // Candidat Bac+2 / Bac+3 : le diplôme d'accès n'est pas le bac, on garde aussi la mention et la province du bac.
+  let anneeDiplome: number | null = null;
+  let mentionBac: string | null = null;
+  let provinceBac: string | null = null;
+  const etablissementDiplome = postBac ? t(s.etablissementDiplome) || null : null;
+  if (postBac) {
+    anneeDiplome = Number(s.anneeDiplome);
+    if (!Number.isInteger(anneeDiplome) || anneeDiplome > reference.getFullYear() || (Number.isInteger(anneeBac) && anneeDiplome <= anneeBac))
+      err("anneeDiplome", "Année d'obtention du diplôme invalide (après le bac, au plus l'année en cours).");
+    if (!etablissementDiplome) err("etablissementDiplome", "Établissement d'obtention du diplôme obligatoire.");
+    mentionBac = normaliserMention(s.mentionBac);
+    if (!t(s.mentionBac) || !(mentionBac in MENTIONS)) err("mentionBac", "Mention du bac obligatoire.");
+    provinceBac = trouverProvince(s.provinceBac);
+    if (!provinceBac) err("provinceBac", "Province d'obtention du bac obligatoire (liste officielle).");
+  }
+
   return {
     anomalies,
     valeurs: {
       pays: pays ?? t(s.pays), massar, nomAr, prenomAr,
       diplomeAcces: diplomeAcces ?? t(s.diplomeAcces), serieBac: serie?.code ?? t(s.serieBac),
       anneeBac, mention, lieuObtention: lieu ?? t(s.lieuObtention), handicap,
+      anneeDiplome, etablissementDiplome, mentionBac, provinceBac,
     },
   };
 }

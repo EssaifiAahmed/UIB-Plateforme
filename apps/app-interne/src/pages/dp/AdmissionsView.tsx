@@ -328,6 +328,14 @@ const AdmissionsView: React.FC = () => {
                   <Info label="Année du bac" value={selectedDossier.bac_annee || '-'} />
                   <Info label="Mention" value={MENTIONS[selectedDossier.mention_diplome_acces] || selectedDossier.mention_diplome_acces || '-'} />
                   <Info label="Lieu d'obtention" value={selectedDossier.lieu_obtention_diplome || '-'} />
+                  {selectedDossier.diploma_type !== 'bac' && (
+                    <>
+                      <Info label="Année du diplôme" value={selectedDossier.annee_diplome_acces || '-'} />
+                      <Info label="Établissement" value={selectedDossier.etablissement_diplome_acces || '-'} />
+                      <Info label="Mention du bac" value={MENTIONS[selectedDossier.bac_mention] || selectedDossier.bac_mention || '-'} />
+                      <Info label="Province du bac" value={selectedDossier.bac_province || '-'} />
+                    </>
+                  )}
                   <Info label="Note régionale" value={score(selectedDossier.note_regionale)} />
                   <Info label="Note nationale" value={score(selectedDossier.note_nationale)} />
                   <Info label="Moyenne Bac" value={score(selectedDossier.note_bac_total)} />

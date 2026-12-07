@@ -95,6 +95,27 @@ export class SubmitDossierDto {
   @IsOptional()
   prenom_ar?: string;
 
+  @ApiPropertyOptional({ example: 2024, description: "Candidat Bac+2/Bac+3 : année d'obtention du diplôme d'accès" })
+  @Type(() => Number)
+  @IsInt()
+  @IsOptional()
+  annee_diplome_acces?: number;
+
+  @ApiPropertyOptional({ example: "EST Casablanca", description: "Candidat Bac+2/Bac+3 : établissement d'obtention" })
+  @IsString()
+  @IsOptional()
+  etablissement_diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "b", description: "Candidat Bac+2/Bac+3 : mention du bac" })
+  @IsString()
+  @IsOptional()
+  bac_mention?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat", description: "Candidat Bac+2/Bac+3 : province d'obtention du bac" })
+  @IsString()
+  @IsOptional()
+  bac_province?: string;
+
   @ApiPropertyOptional({ example: "Maroc", description: "Pays d'origine (liste officielle)" })
   @IsString()
   @IsOptional()

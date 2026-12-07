@@ -7,6 +7,8 @@ export type ReferentielsMinistere = {
   provinces: string[];
   diplomes: string[];
   seriesBac: { code: string; libelle: string; type: "Marocain" | "Etranger" }[];
+  /** Diplômes d'accès proposés à un candidat Bac+2 ou Bac+3. */
+  diplomesParNiveau: Record<string, string[]>;
 };
 
 export const PAYS_MAROC = "Maroc";

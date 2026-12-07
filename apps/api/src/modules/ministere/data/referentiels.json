@@ -1343,6 +1343,41 @@
    "type": "Etranger"
   }
  ],
+ "diplomesParNiveau": {
+  "bac+2": [
+   "Diplôme d’Etudes Universitaire en Sciences et Techniques",
+   "Brevet de Technicien Supérieur",
+   "Diplôme des études universitaires générales",
+   "Diplôme des études générales dans les sciences et techniques",
+   "Ancien Diplôme universitaire de technologie",
+   "Diplôme des études universitaires professionnelles",
+   "Brevet de technicien spécialisé",
+   "Attestation d'admissibilité au CNC",
+   "Diplôme de technicien spécialisé",
+   "Classes Préparatoires aux Grandes Ecoles",
+   "Diplôme des Etudes Préparatoires en Commerce et Gestion",
+   "Diplôme universitaire de technologie",
+   "Diplôme des études Préparatoires en sciences de l'ingénieur",
+   "2 années Préparatoires en Ingénierie",
+   "Ancien Années Préparatoires",
+   "2 Années Préparatoires au Cycle Ingénieur"
+  ],
+  "bac+3": [
+   "Licence des études fondamentales",
+   "Ancien Licence en sciences et techniques",
+   "Licence professionnelle",
+   "Licence en éducation",
+   "Bachelor",
+   "Licence",
+   "Bac + 3 ans",
+   "Bac + 3 ans (S5/S6)",
+   "Licence professionnelle (S5/S6)",
+   "3 ans après Bac",
+   "3 ans après Bac(fondamental)",
+   "3 ans après Bac (professionnel)",
+   "Licence CNPN 2023"
+  ]
+ },
  "filieresAccreditees": [
   {
    "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",

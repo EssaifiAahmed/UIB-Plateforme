@@ -114,6 +114,10 @@ export const Step7SummaryReceipt: React.FC = () => {
           lieu_obtention_diplome: formData.lieuObtention || undefined,
           handicap: formData.handicap || undefined,
           est_fonctionnaire: formData.fonctionnaire === "O",
+          annee_diplome_acces: formData.anneeDiplome ? parseInt(formData.anneeDiplome, 10) : undefined,
+          etablissement_diplome_acces: formData.etablissementDiplome || undefined,
+          bac_mention: formData.mentionBac || undefined,
+          bac_province: formData.provinceBac || undefined,
           programChoices,
         };
 
@@ -324,7 +328,7 @@ export const Step7SummaryReceipt: React.FC = () => {
                 <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{formData.noteBacTotal} / 20</span></p>
                 <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{formData.lieuObtention}</span></p>
                 {(formData.diplomaType === "bac+2" || formData.diplomaType === "bac+3") && (
-                  <p className="text-slate-600 font-medium">Parcours Post-Bac : <span className="font-medium text-slate-850">Semestres Universitaires validés</span></p>
+                  <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{formData.diplomeAcces} ({formData.anneeDiplome}), {formData.etablissementDiplome}</span></p>
                 )}
               </div>
             </div>

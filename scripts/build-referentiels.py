@@ -32,6 +32,25 @@ def entetes_xlsx(name):
     return [c for c in next(ws.iter_rows(values_only=True))]
 
 
+# Diplômes d'accès proposés selon le niveau du candidat (classement manuel de la nomenclature).
+DIPLOMES_PAR_NIVEAU = {
+    "bac+2": [
+        "Diplôme d’Etudes Universitaire en Sciences et Techniques", "Brevet de Technicien Supérieur",
+        "Diplôme des études universitaires générales", "Diplôme des études générales dans les sciences et techniques",
+        "Ancien Diplôme universitaire de technologie", "Diplôme des études universitaires professionnelles",
+        "Brevet de technicien spécialisé", "Attestation d'admissibilité au CNC", "Diplôme de technicien spécialisé",
+        "Classes Préparatoires aux Grandes Ecoles", "Diplôme des Etudes Préparatoires en Commerce et Gestion",
+        "Diplôme universitaire de technologie", "Diplôme des études Préparatoires en sciences de l'ingénieur",
+        "2 années Préparatoires en Ingénierie", "Ancien Années Préparatoires", "2 Années Préparatoires au Cycle Ingénieur",
+    ],
+    "bac+3": [
+        "Licence des études fondamentales", "Ancien Licence en sciences et techniques", "Licence professionnelle",
+        "Licence en éducation", "Bachelor", "Licence", "Bac + 3 ans", "Bac + 3 ans (S5/S6)",
+        "Licence professionnelle (S5/S6)", "3 ans après Bac", "3 ans après Bac(fondamental)",
+        "3 ans après Bac (professionnel)", "Licence CNPN 2023",
+    ],
+}
+
 data = {
     # En-têtes exacts des gabarits officiels (reproduits à l'identique à l'export)
     "gabarits": {
@@ -45,6 +64,10 @@ data = {
         {"code": clean(r[0]), "libelle": clean(r[1]), "libelleAr": clean(r[2]), "type": clean(r[3])}
         for r in rows("series_bac.xlsx")
     ],
+    "diplomesParNiveau": {
+        niveau: [d for d in noms if d in set(unique(clean(r[0]) for r in rows("diplomes.xlsx")))]
+        for niveau, noms in DIPLOMES_PAR_NIVEAU.items()
+    },
     "filieresAccreditees": [
         {"etablissement": clean(r[0]), "diplome": clean(r[1]), "code": clean(r[2]), "filiere": clean(r[3]),
          "dureeAnnees": int(r[4]), "anneeAccreditation": int(r[5])}

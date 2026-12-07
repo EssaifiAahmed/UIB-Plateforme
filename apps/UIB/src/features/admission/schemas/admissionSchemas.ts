@@ -216,6 +216,11 @@ export const step5Schema = z.object({
   diplomeAcces: z.string().optional(),
   mentionDiplome: z.string().min(1, "Mention requise"),
   lieuObtention: z.string().min(1, "Lieu d'obtention requis"),
+  // Candidat Bac+2 / Bac+3 : diplôme d'accès (année, établissement) et bac (mention, province)
+  anneeDiplome: z.string().optional(),
+  etablissementDiplome: z.string().optional(),
+  mentionBac: z.string().optional(),
+  provinceBac: z.string().optional(),
   bac2DiplomaType: z.string().optional(),
   bac2Field: z.string().optional(),
   bac3DiplomaType: z.string().optional(),
@@ -259,26 +264,35 @@ export const step5Schema = z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Année entre 1950 et ${new Date().getFullYear()}`, path: ["bacAnnee"] });
   }
 
-  if (data.diplomaType !== "bac" && !data.diplomeAcces?.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Intitulé officiel du diplôme requis", path: ["diplomeAcces"] });
+  if (data.diplomaType !== "bac") {
+    if (!data.diplomeAcces?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Diplôme obtenu requis", path: ["diplomeAcces"] });
+    }
+    const anneeDiplome = Number(data.anneeDiplome);
+    if (!Number.isInteger(anneeDiplome) || anneeDiplome > new Date().getFullYear() || (Number.isInteger(anneeBac) && anneeDiplome <= anneeBac)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Année d'obtention requise (après le bac)", path: ["anneeDiplome"] });
+    }
+    if (!data.etablissementDiplome?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Établissement d'obtention requis", path: ["etablissementDiplome"] });
+    }
+    if (!data.mentionBac) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Mention du bac requise", path: ["mentionBac"] });
+    }
+    if (!data.provinceBac?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Province d'obtention du bac requise", path: ["provinceBac"] });
+    }
   }
 
   if (data.diplomaType === "bac+2") {
-    if (!data.bac2DiplomaType) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Type de diplôme Bac+2 requis", path: ["bac2DiplomaType"] });
-    }
     if (!data.bac2Field?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Filière du diplôme Bac+2 requise", path: ["bac2Field"] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Spécialité du diplôme requise", path: ["bac2Field"] });
     }
     requirePdfWithin(data.releveNotesBac2, data.releveNotesBac2Url, "Le releve Bac+2", ctx, ["releveNotesBac2"]);
   }
 
   if (data.diplomaType === "bac+3") {
-    if (!data.bac3DiplomaType) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Type de diplôme Bac+3 requis", path: ["bac3DiplomaType"] });
-    }
     if (!data.bac3Field?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Filière du diplôme Bac+3 requise", path: ["bac3Field"] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Spécialité du diplôme requise", path: ["bac3Field"] });
     }
     requirePdfWithin(data.releveNotesBac3, data.releveNotesBac3Url, "Le releve Bac+3", ctx, ["releveNotesBac3"]);
   }
