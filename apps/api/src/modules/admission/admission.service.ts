@@ -379,6 +379,7 @@ export class AdmissionService {
                   photo_url: true,
                   nom_ar: true,
                   prenom_ar: true,
+                  lieu_naissance: true,
                 },
               },
             },
@@ -854,12 +855,23 @@ export class AdmissionService {
       throw new BadRequestException("La date de naissance est obligatoire.");
     }
 
+    // Âge accepté par le Ministère : entre 14 et 70 ans.
     const birthDate = new Date(dto.date_naissance);
-    const minBirthDate = new Date();
-    minBirthDate.setFullYear(minBirthDate.getFullYear() - 17);
+    const today = new Date();
+    const maxBirthDate = new Date(today.getFullYear() - 14, today.getMonth(), today.getDate());
+    const minBirthDate = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate());
 
-    if (Number.isNaN(birthDate.getTime()) || birthDate > minBirthDate) {
-      throw new BadRequestException("Le candidat doit avoir au moins 17 ans.");
+    if (Number.isNaN(birthDate.getTime()) || birthDate > maxBirthDate || birthDate < minBirthDate) {
+      throw new BadRequestException("L'âge du candidat doit être compris entre 14 et 70 ans.");
+    }
+
+    const normalizedSexe = dto.sexe?.trim().toUpperCase();
+    if (normalizedSexe !== "F" && normalizedSexe !== "M") {
+      throw new BadRequestException("Le sexe doit être F (féminin) ou M (masculin), comme l'exige le Ministère.");
+    }
+
+    if (!dto.lieu_naissance?.trim()) {
+      throw new BadRequestException("Le lieu de naissance est obligatoire.");
     }
 
     // Informations Ministère : contrôlées avec les nomenclatures officielles (CNE obligatoire pour un marocain).
@@ -1099,7 +1111,8 @@ export class AdmissionService {
           passeport: documentType === "PASSPORT" ? normalizedPassport || null : null,
           telephone: normalizedPhone || null,
           adresse: dto.adresse || null,
-          sexe: dto.sexe || null,
+          sexe: normalizedSexe,
+          lieu_naissance: dto.lieu_naissance?.trim() || null,
           nationalite: dto.nationalite || null,
           date_naissance: dto.date_naissance ? new Date(dto.date_naissance) : null,
           photo_url: dto.photo_url || null,
@@ -1266,6 +1279,7 @@ export class AdmissionService {
                 photo_url: true,
                 nom_ar: true,
                 prenom_ar: true,
+                lieu_naissance: true,
               },
             },
           },

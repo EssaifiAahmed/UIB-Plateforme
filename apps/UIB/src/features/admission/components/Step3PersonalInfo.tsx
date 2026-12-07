@@ -18,10 +18,13 @@ export const Step3PersonalInfo: React.FC = () => {
   const initialCountry = findCountryByName(formData.nationality) || defaultCountry;
   const initialPhoneCountry = findCountryByCode(formData.phoneCountryCode) || findCountryByPhone(formData.phone) || defaultCountry;
   const [selectedPhoneCountry, setSelectedPhoneCountry] = useState(initialPhoneCountry);
-  const maxBirthDate = useMemo(() => {
-    const date = new Date();
-    date.setFullYear(date.getFullYear() - 17);
-    return date.toISOString().slice(0, 10);
+  const [minBirthDate, maxBirthDate] = useMemo(() => {
+    const ilYa = (ans: number) => {
+      const date = new Date();
+      date.setFullYear(date.getFullYear() - ans);
+      return date.toISOString().slice(0, 10);
+    };
+    return [ilYa(70), ilYa(14)];
   }, []);
   const { refs, erreur: erreurReferentiels } = useReferentielsMinistere();
   const { register, handleSubmit, watch, control, setValue, getValues, setError, formState: { errors } } = useForm<Step3Data>({
@@ -31,6 +34,8 @@ export const Step3PersonalInfo: React.FC = () => {
       nom: formData.nom || "",
       prenom: formData.prenom || "",
       documentType: formData.documentType || "CNI",
+      gender: formData.gender === "F" || formData.gender === "M" ? formData.gender : undefined,
+      lieuNaissance: formData.lieuNaissance || "",
       nationality: initialCountry?.name || "Maroc",
       phone: getNationalPhoneValue(formData.phone, initialPhoneCountry),
       phoneCountryCode: initialPhoneCountry?.code || "MA",
@@ -73,6 +78,12 @@ export const Step3PersonalInfo: React.FC = () => {
     return () => subscription.unsubscribe();
   }, [watch, updateFormData]);
 
+  // CNIE pour un candidat marocain, passeport sinon (règle du Ministère).
+  useEffect(() => {
+    if (!paysOrigine) return;
+    setValue("documentType", paysOrigine === PAYS_MAROC ? "CNI" : "PASSPORT");
+  }, [paysOrigine, setValue]);
+
   useEffect(() => {
     if (!selectedPhoneCountry) return;
     setValue("phoneCountryCode", selectedPhoneCountry.code, { shouldValidate: true, shouldDirty: true });
@@ -95,6 +106,7 @@ export const Step3PersonalInfo: React.FC = () => {
       updateFormData({
         ...cleanData,
         identityDocumentNumber: cleanData.identityDocumentNumber.trim().toUpperCase(),
+        lieuNaissance: cleanData.lieuNaissance.trim(),
         cne: cleanData.bacEtranger ? "be" : cleanData.cne?.trim().toUpperCase() || "",
         nomAr: cleanData.nomAr?.trim() || "",
         prenomAr: cleanData.prenomAr?.trim() || "",
@@ -164,17 +176,28 @@ export const Step3PersonalInfo: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Date de naissance</label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
               <Calendar size={16} />
             </span>
-            <input type="date" max={maxBirthDate} {...register("birthDate")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+            <input type="date" min={minBirthDate} max={maxBirthDate} {...register("birthDate")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
           </div>
-          <p className="text-[10px] text-slate-400 font-semibold mt-1">Âge minimum requis : 17 ans.</p>
+          <p className="text-[10px] text-slate-400 font-semibold mt-1">Entre 14 et 70 ans.</p>
           {errors.birthDate && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.birthDate.message}</p>}
+        </div>
+
+        <div>
+          <label htmlFor="lieuNaissance" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Lieu de naissance</label>
+          <div className="relative">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <MapPin size={16} />
+            </span>
+            <input id="lieuNaissance" {...register("lieuNaissance")} placeholder="Ex : Casablanca" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+          </div>
+          {errors.lieuNaissance && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.lieuNaissance.message}</p>}
         </div>
 
         <div>
@@ -242,7 +265,6 @@ export const Step3PersonalInfo: React.FC = () => {
             <option value="">Sélectionner</option>
             <option value="M">Masculin</option>
             <option value="F">Féminin</option>
-            <option value="AUTRE">Autre</option>
           </select>
           {errors.gender && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.gender.message}</p>}
         </div>

@@ -179,7 +179,7 @@ export class PrismaService
     const statements = [
       `ALTER TABLE "Filiere" ADD COLUMN IF NOT EXISTS "code_ministere" TEXT, ADD COLUMN IF NOT EXISTS "annee_accreditation" INTEGER`,
       `CREATE UNIQUE INDEX IF NOT EXISTS "Filiere_code_ministere_key" ON "Filiere"("code_ministere")`,
-      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "nom_ar" TEXT, ADD COLUMN IF NOT EXISTS "prenom_ar" TEXT`,
+      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "nom_ar" TEXT, ADD COLUMN IF NOT EXISTS "prenom_ar" TEXT, ADD COLUMN IF NOT EXISTS "lieu_naissance" TEXT`,
       `ALTER TABLE "Etudiant"
         ADD COLUMN IF NOT EXISTS "pays_origine" TEXT,
         ADD COLUMN IF NOT EXISTS "diplome_acces" TEXT,

@@ -94,8 +94,10 @@ export const step3Schema = z.object({
   nom: z.string().min(2, "Le nom est requis").regex(personNameRegex, "Le nom ne doit pas contenir de chiffres"),
   prenom: z.string().min(2, "Le prénom est requis").regex(personNameRegex, "Le prénom ne doit pas contenir de chiffres"),
   birthDate: z.string().min(1, "Date de naissance requise"),
+  lieuNaissance: z.string().trim().min(2, "Lieu de naissance requis"),
   nationality: z.string().min(1, "Nationalité requise"),
-  gender: z.enum(["M", "F", "AUTRE"]),
+  // Le Ministère n'accepte que F ou M.
+  gender: z.enum(["M", "F"], { message: "Sélectionnez Féminin ou Masculin" }),
   address: z.string().min(5, "Adresse requise"),
   phone: z.string().min(4, "Téléphone requis"),
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
@@ -117,10 +119,12 @@ export const step3Schema = z.object({
 }).superRefine((data, ctx) => {
   const birthDate = new Date(data.birthDate);
   const today = new Date();
-  const minBirthDate = new Date(today.getFullYear() - 17, today.getMonth(), today.getDate());
+  // Âge accepté par le Ministère : entre 14 et 70 ans.
+  const maxBirthDate = new Date(today.getFullYear() - 14, today.getMonth(), today.getDate());
+  const minBirthDate = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate());
 
-  if (Number.isNaN(birthDate.getTime()) || birthDate > minBirthDate) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Le candidat doit avoir au moins 17 ans", path: ["birthDate"] });
+  if (Number.isNaN(birthDate.getTime()) || birthDate > maxBirthDate || birthDate < minBirthDate) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "L'âge du candidat doit être compris entre 14 et 70 ans", path: ["birthDate"] });
   }
 
   if (!isValidPhoneForCountry(data.phone, data.phoneCountryCode)) {

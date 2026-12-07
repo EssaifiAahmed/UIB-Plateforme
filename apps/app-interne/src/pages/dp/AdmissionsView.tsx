@@ -273,6 +273,7 @@ const AdmissionsView: React.FC = () => {
                   <Info label="Prénom" value={selectedDossier.personne?.prenom || '-'} />
                   <Info label="CNE / Code Massar" value={selectedDossier.cne || '-'} />
                   <Info label="Date naissance" value={formatDate(selectedDossier.personne?.date_naissance) || '-'} />
+                  <Info label="Lieu de naissance" value={selectedDossier.personne?.lieu_naissance || '-'} />
                   <Info label="Nationalité" value={selectedDossier.personne?.nationalite || '-'} />
                   <Info label="Sexe" value={selectedDossier.personne?.sexe || '-'} />
                   <Info label="Téléphone" value={selectedDossier.personne?.telephone || '-'} />

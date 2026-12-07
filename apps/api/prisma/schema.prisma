@@ -223,6 +223,7 @@ model Personne {
   cin              String?                @unique
   passeport        String?                @unique
   date_naissance   DateTime?              @db.Date
+  lieu_naissance   String?
   nationalite      String?
   sexe             String?
   adresse          String?

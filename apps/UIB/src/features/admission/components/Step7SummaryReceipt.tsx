@@ -70,9 +70,9 @@ export const Step7SummaryReceipt: React.FC = () => {
           cne: formData.cne || undefined,
           telephone: formData.phone || "",
           date_naissance: formData.birthDate || "",
-          lieu_naissance: formData.nationality || "",
           adresse: formData.address || "",
           sexe: formData.gender || "M",
+          lieu_naissance: formData.lieuNaissance || undefined,
           nationalite: formData.nationality || "",
           photo_url: formData.profilePhotoUrl || undefined,
           diplomaType: formData.diplomaType || "bac",
@@ -309,6 +309,7 @@ export const Step7SummaryReceipt: React.FC = () => {
               <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{formData.nationality}</span></p>
               <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{formData.paysOrigine}</span></p>
               <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{formData.birthDate}</span></p>
+              <p className="text-slate-600 font-medium">Lieu de Naissance : <span className="font-medium text-slate-850">{formData.lieuNaissance}</span></p>
             </div>
           </div>
 
