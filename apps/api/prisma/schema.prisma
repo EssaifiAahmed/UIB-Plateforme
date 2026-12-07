@@ -41,6 +41,7 @@ model Campus {
   etudiants            Etudiant[]
   salles               Salle[]
   professeurs          Professeur[]
+  accreditations       AccreditationFiliere[]
 
   // Relation vers les candidatures
   dossiers_candidature DossierCandidature[]
@@ -112,6 +113,7 @@ model Filiere {
   // Déclaration Ministère : code filière accrédité (nomenclature officielle)
   code_ministere       String?                @unique
   annee_accreditation  Int?
+  accreditations       AccreditationFiliere[]
   emplois              CalendrierAcademique[]
   chefs                ChefFiliere[]
   coordinateurs        CoordinateurFiliere[]
@@ -130,6 +132,19 @@ model Filiere {
   voeux_candidats      VoeuCandidature[]
 
   @@index([departement_id])
+}
+
+/// Code filière accrédité par le Ministère, pour un campus (un par campus et par renouvellement).
+model AccreditationFiliere {
+  id_accreditation    Int     @id @default(autoincrement())
+  filiere_id          Int
+  campus_id           Int?
+  code_ministere      String  @unique
+  annee_accreditation Int
+  filiere             Filiere @relation(fields: [filiere_id], references: [id_filiere], onDelete: Cascade)
+  campus              Campus? @relation(fields: [campus_id], references: [id_campus])
+
+  @@index([filiere_id, campus_id])
 }
 
 model NiveauEtude {

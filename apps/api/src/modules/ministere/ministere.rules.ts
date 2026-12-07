@@ -178,7 +178,7 @@ function validerIdentite(l: Pick<LigneEtudiant, "massar" | "cnie" | "passeport" 
     if (ans < 14 || ans > 70) err("dateNaissance", `Âge calculé ${ans} ans : doit être entre 14 et 70 ans.`);
   }
 
-  if (!l.codeFiliere) err("codeFiliere", "Code filière obligatoire (filière non rattachée à un code accrédité).");
+  if (!l.codeFiliere) err("codeFiliere", "Code filière obligatoire (filière non rattachée à un code accrédité pour ce campus).");
   else if (!trouverFiliereAccreditee(l.codeFiliere)) err("codeFiliere", `Code filière « ${l.codeFiliere} » absent des filières accréditées.`);
 
   if (!anneeUnivValide(l.premiereAnnee)) err("premiereAnnee", "1ère année d'inscription obligatoire au format AAAA/AAAA+1.");
@@ -346,6 +346,26 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
 }
 
 // ── Rattachement filière locale → code accrédité ────────────────
+
+/** Ville du campus d'un établissement accrédité : Essaouira si son nom le dit, sinon Mohammedia (siège). */
+export const villeEtablissement = (etablissement: string) => (fold(etablissement).includes("essaouira") ? "Essaouira" : "Mohammedia");
+
+/**
+ * Code filière à déclarer pour un étudiant : l'accréditation la plus récente de son campus
+ * (une accréditation sans campus vaut pour tous). Sans aucune accréditation : le code principal.
+ * Filière accréditée seulement sur un autre campus : "" (anomalie à corriger).
+ */
+export function codeFilierePourCampus(
+  accreditations: { code_ministere: string; campus_id: number | null; annee_accreditation: number }[],
+  campusId: number | null | undefined,
+  codePrincipal: string | null,
+): string {
+  if (!accreditations.length) return codePrincipal ?? "";
+  const valables = accreditations
+    .filter((a) => a.campus_id === null || a.campus_id === campusId)
+    .sort((a, b) => b.annee_accreditation - a.annee_accreditation);
+  return valables[0]?.code_ministere ?? "";
+}
 
 const TYPE_DIPLOME: Record<string, string[]> = {
   LICENCE: ["bac + 3 ans", "licence"],

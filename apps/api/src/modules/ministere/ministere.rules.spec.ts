@@ -1,6 +1,6 @@
 import {
   DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
-  massarDeclare, normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
+  codeFilierePourCampus, massarDeclare, normaliserSexe, villeEtablissement, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
   validerLigneDiplome, validerLigneEtudiant, validerSaisieCandidat,
 } from "./ministere.rules";
 
@@ -93,6 +93,20 @@ describe("ministere.rules", () => {
     expect(mohammedia.code).toBe("346322H");
     const [cyber] = suggererCodesFiliere({ nom: "Licence Cybersécurité", type: "LICENCE", ecole: "Ecole Suptech Informatique" });
     expect(cyber.code).toBe("303358P");
+  });
+
+  it("code filière : celui du campus de l'étudiant, le plus récent", () => {
+    const accs = [
+      { code_ministere: "346322H", campus_id: 1, annee_accreditation: 2023 }, // Maintenance médicale, Mohammedia
+      { code_ministere: "363879Y", campus_id: 2, annee_accreditation: 2024 }, // même filière, Essaouira
+      { code_ministere: "999999Z", campus_id: 1, annee_accreditation: 2026 }, // renouvellement Mohammedia
+    ];
+    expect(codeFilierePourCampus(accs, 2, "999999Z")).toBe("363879Y");
+    expect(codeFilierePourCampus(accs, 1, "999999Z")).toBe("999999Z");
+    expect(codeFilierePourCampus(accs.slice(0, 1), 2, "346322H")).toBe(""); // pas accréditée à Essaouira
+    expect(codeFilierePourCampus([], 2, "346322H")).toBe("346322H"); // ancien rattachement sans campus
+    expect(villeEtablissement("Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira")).toBe("Essaouira");
+    expect(villeEtablissement("Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE")).toBe("Mohammedia");
   });
 
   describe("inscription en ligne : saisie du candidat", () => {

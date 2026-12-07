@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res,
+  BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res,
   UploadedFile, UseGuards, UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -51,6 +51,14 @@ export class MinistereController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   setCodeFiliere(@Param("id", ParseIntPipe) id: number, @Body() dto: SetCodeFiliereDto, @Req() req: any) {
     return this.service.setCodeFiliere(id, dto.code_ministere, perimetre(req, {}));
+  }
+
+  @Delete("filieres/:id/codes/:code")
+  @Roles("SUPER_ADMIN", "AGENT_SCOLARITE", "DIRECTEUR_PEDAGOGIQUE")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiOperation({ summary: "Retirer un code accrédité d'une filière (ex. accréditation d'un campus expirée)" })
+  retirerCodeFiliere(@Param("id", ParseIntPipe) id: number, @Param("code") code: string, @Req() req: any) {
+    return this.service.retirerCodeFiliere(id, code, perimetre(req, {}));
   }
 
   @Get("etudiants")

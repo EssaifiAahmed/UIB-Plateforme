@@ -178,6 +178,15 @@ export class PrismaService
   private async ensureMinistereColumns() {
     const statements = [
       `ALTER TYPE "TypeFiliere" ADD VALUE IF NOT EXISTS 'DOCTORAT'`,
+      `CREATE TABLE IF NOT EXISTS "AccreditationFiliere" (
+  "id_accreditation" SERIAL PRIMARY KEY,
+  "filiere_id" INTEGER NOT NULL REFERENCES "Filiere"("id_filiere") ON DELETE CASCADE ON UPDATE CASCADE,
+  "campus_id" INTEGER REFERENCES "Campus"("id_campus") ON DELETE SET NULL ON UPDATE CASCADE,
+  "code_ministere" TEXT NOT NULL,
+  "annee_accreditation" INTEGER NOT NULL
+)`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "AccreditationFiliere_code_ministere_key" ON "AccreditationFiliere"("code_ministere")`,
+      `CREATE INDEX IF NOT EXISTS "AccreditationFiliere_filiere_id_campus_id_idx" ON "AccreditationFiliere"("filiere_id", "campus_id")`,
       `ALTER TABLE "Filiere" ADD COLUMN IF NOT EXISTS "code_ministere" TEXT, ADD COLUMN IF NOT EXISTS "annee_accreditation" INTEGER`,
       `CREATE UNIQUE INDEX IF NOT EXISTS "Filiere_code_ministere_key" ON "Filiere"("code_ministere")`,
       `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "nom_ar" TEXT, ADD COLUMN IF NOT EXISTS "prenom_ar" TEXT, ADD COLUMN IF NOT EXISTS "lieu_naissance" TEXT`,

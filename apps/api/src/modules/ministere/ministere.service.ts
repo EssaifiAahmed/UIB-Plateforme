@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -12,7 +12,7 @@ import { UpdateDossierMinistereDto } from "./dto/ministere.dto";
 import {
   Anomalie, DIPLOME_BAC, DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, LigneDiplome,
   LigneEtudiant, MASSAR_HORS_SYSTEME, PAYS_MAROC, REFERENTIELS, massarDeclare, formatAnneeUniversitaire, formatDateJJMMAAAA, normaliserMention,
-  normaliserSexe, ouiNon, parseDateJJMMAAAA, suggererCodesFiliere, trouverDiplome, trouverFiliereAccreditee,
+  codeFilierePourCampus, normaliserSexe, ouiNon, parseDateJJMMAAAA, suggererCodesFiliere, villeEtablissement, trouverDiplome, trouverFiliereAccreditee,
   trouverPays, trouverProvince, trouverSerieBac, validerLigneDiplome, validerLigneEtudiant,
 } from "./ministere.rules";
 
@@ -35,14 +35,28 @@ const INCLUDE_ETUDIANT = {
 } satisfies Prisma.EtudiantInclude;
 
 type EtudiantComplet = Prisma.EtudiantGetPayload<{ include: typeof INCLUDE_ETUDIANT }>;
+type FiliereAccreditations = Prisma.FiliereGetPayload<{ include: { accreditations: true } }>;
 
 const texte = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
 
 @Injectable()
-export class MinistereService {
+export class MinistereService implements OnModuleInit {
   private readonly logger = new Logger(MinistereService.name);
 
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Reprise : un code rattaché avant les accréditations par campus devient une accréditation. */
+  async onModuleInit() {
+    try {
+      const filieres = await this.prisma.filiere.findMany({
+        where: { code_ministere: { not: null }, accreditations: { none: {} } },
+        select: { id_filiere: true, code_ministere: true },
+      });
+      for (const f of filieres) await this.ajouterAccreditation(f.id_filiere, f.code_ministere!);
+    } catch (e) {
+      this.logger.warn(`Reprise des codes filières impossible : ${(e as Error).message}`);
+    }
+  }
 
   referentiels() {
     return REFERENTIELS;
@@ -77,10 +91,14 @@ export class MinistereService {
           ...(p.campusId && { campus: { some: { campus_id: p.campusId } } }),
         },
       },
-      include: { departement: { include: { ecole: true, campus: { include: { campus: true } } } } },
+      include: {
+        departement: { include: { ecole: true, campus: { include: { campus: true } } } },
+        accreditations: { include: { campus: true }, orderBy: { annee_accreditation: "desc" } },
+      },
       orderBy: { nom: "asc" },
     });
     const campusAgent = p.campusId ? await this.prisma.campus.findUnique({ where: { id_campus: p.campusId } }) : null;
+    const utilises = new Set((await this.prisma.accreditationFiliere.findMany({ select: { code_ministere: true } })).map((a) => a.code_ministere));
     return filieres.map((f) => {
       const ecole = f.departement.ecole.nom;
       const ville =
@@ -94,28 +112,75 @@ export class MinistereService {
         ecole,
         code_ministere: f.code_ministere,
         filiere_accreditee: f.code_ministere ? trouverFiliereAccreditee(f.code_ministere) : null,
-        suggestions: f.code_ministere ? [] : suggererCodesFiliere({ nom: f.nom, type: f.type, ecole, ville }),
+        // Tous les codes de la filière : un par campus et par renouvellement.
+        accreditations: f.accreditations.map((a) => ({
+          code: a.code_ministere,
+          campus: a.campus?.ville ?? null,
+          annee: a.annee_accreditation,
+          filiere: trouverFiliereAccreditee(a.code_ministere)?.filiere ?? null,
+        })),
+        // Codes encore libres les plus proches (ex. le code d'un autre campus pour la même formation).
+        suggestions: suggererCodesFiliere({ nom: f.nom, type: f.type, ecole, ville }, 6).filter((s) => !utilises.has(s.code)).slice(0, 3),
       };
     });
   }
 
-  async setCodeFiliere(id: number, code: string | null, p: Perimetre) {
+  /** Ajoute un code accrédité à une filière, sur le campus de l'établissement accrédité. */
+  private async ajouterAccreditation(filiereId: number, code: string) {
+    const accreditee = trouverFiliereAccreditee(code);
+    if (!accreditee) throw new BadRequestException(`Code « ${code} » absent des filières accréditées.`);
+    const ville = villeEtablissement(accreditee.etablissement);
+    const campus = await this.prisma.campus.findFirst({ where: { ville: { contains: ville, mode: "insensitive" } } });
+    const existant = await this.prisma.accreditationFiliere.findUnique({ where: { code_ministere: accreditee.code } });
+    if (existant && existant.filiere_id !== filiereId)
+      throw new ConflictException(`Le code ${accreditee.code} est déjà rattaché à une autre filière.`);
+    await this.prisma.accreditationFiliere.upsert({
+      where: { code_ministere: accreditee.code },
+      update: { campus_id: campus?.id_campus ?? null, annee_accreditation: accreditee.anneeAccreditation },
+      create: {
+        filiere_id: filiereId, code_ministere: accreditee.code,
+        campus_id: campus?.id_campus ?? null, annee_accreditation: accreditee.anneeAccreditation,
+      },
+    });
+    await this.majCodePrincipal(filiereId);
+  }
+
+  /** Code principal de la filière (affichage, compatibilité) = son accréditation la plus récente. */
+  private async majCodePrincipal(filiereId: number) {
+    const recente = await this.prisma.accreditationFiliere.findFirst({
+      where: { filiere_id: filiereId },
+      orderBy: { annee_accreditation: "desc" },
+    });
+    await this.prisma.filiere.update({
+      where: { id_filiere: filiereId },
+      data: { code_ministere: recente?.code_ministere ?? null, annee_accreditation: recente?.annee_accreditation ?? null },
+    });
+  }
+
+  private async filiereDuPerimetre(id: number, p: Perimetre) {
     const filiere = await this.prisma.filiere.findUnique({ where: { id_filiere: id }, include: { departement: true } });
     if (!filiere) throw new NotFoundException(`Filière #${id} introuvable.`);
     if (p.ecoleId && filiere.departement.ecole_id !== p.ecoleId) throw new ForbiddenException("Filière hors de votre école.");
+    return filiere;
+  }
 
-    const accreditee = code ? trouverFiliereAccreditee(code) : null;
-    if (code && !accreditee) throw new BadRequestException(`Code « ${code} » absent des filières accréditées.`);
-    try {
-      return await this.prisma.filiere.update({
-        where: { id_filiere: id },
-        data: { code_ministere: accreditee?.code ?? null, annee_accreditation: accreditee?.anneeAccreditation ?? null },
-      });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
-        throw new ConflictException(`Le code ${code} est déjà rattaché à une autre filière.`);
-      throw e;
+  async retirerCodeFiliere(id: number, code: string, p: Perimetre) {
+    await this.filiereDuPerimetre(id, p);
+    const { count } = await this.prisma.accreditationFiliere.deleteMany({ where: { filiere_id: id, code_ministere: code.toUpperCase() } });
+    if (!count) throw new NotFoundException(`Le code ${code} n'est pas rattaché à cette filière.`);
+    await this.majCodePrincipal(id);
+    return this.prisma.filiere.findUnique({ where: { id_filiere: id }, include: { accreditations: true } });
+  }
+
+  /** Rattache un code accrédité (ajouté aux codes de la filière) ; null retire tous ses codes. */
+  async setCodeFiliere(id: number, code: string | null, p: Perimetre) {
+    await this.filiereDuPerimetre(id, p);
+    if (code) await this.ajouterAccreditation(id, code);
+    else {
+      await this.prisma.accreditationFiliere.deleteMany({ where: { filiere_id: id } });
+      await this.majCodePrincipal(id);
     }
+    return this.prisma.filiere.findUnique({ where: { id_filiere: id }, include: { accreditations: true } });
   }
 
   // ── Liste des étudiants ─────────────────────────────────────
@@ -123,7 +188,7 @@ export class MinistereService {
   /** Construit la ligne Ministère à partir des données de l'ERP (avec valeurs dérivées par défaut). */
   private ligneEtudiant(
     e: EtudiantComplet,
-    ins: { filiere: { code_ministere: string | null }; niveau: { code: string; nom: string }; est_redoublant: boolean },
+    ins: { filiere: FiliereAccreditations; niveau: { code: string; nom: string }; est_redoublant: boolean },
     annee: { id_annee: number; date_debut: Date },
   ): LigneEtudiant {
     const p = e.personne;
@@ -143,7 +208,7 @@ export class MinistereService {
       sexe: normaliserSexe(p.sexe),
       dateNaissance: formatDateJJMMAAAA(p.date_naissance),
       pays,
-      codeFiliere: texte(ins.filiere.code_ministere),
+      codeFiliere: codeFilierePourCampus(ins.filiere.accreditations, e.campus_id, ins.filiere.code_ministere),
       niveau: String(extractLevelNumberFromNiveau(ins.niveau) || ""),
       // Promu si une inscription antérieure existe dans l'ERP ou si la 1re inscription déclarée est plus ancienne.
       situation: ins.est_redoublant
@@ -183,7 +248,7 @@ export class MinistereService {
     const annee = await this.annee(anneeId);
     const inscriptions = await this.prisma.inscriptionAnnuelle.findMany({
       where: this.filtreInscriptions(annee.id_annee, p),
-      include: { etudiant: { include: INCLUDE_ETUDIANT }, filiere: true, niveau: true },
+      include: { etudiant: { include: INCLUDE_ETUDIANT }, filiere: { include: { accreditations: true } }, niveau: true },
       orderBy: [{ filiere: { nom: "asc" } }, { etudiant: { personne: { nom: "asc" } } }],
     });
     const reference = new Date();
@@ -218,7 +283,7 @@ export class MinistereService {
         },
       },
       include: {
-        deliberation: { include: { filiere: true, niveau: true } },
+        deliberation: { include: { filiere: { include: { accreditations: true } }, niveau: true } },
         etudiant: { include: INCLUDE_ETUDIANT },
       },
     });
@@ -249,7 +314,9 @@ export class MinistereService {
         sexe: normaliserSexe(e.personne.sexe),
         dateNaissance: formatDateJJMMAAAA(e.personne.date_naissance),
         pays,
-        codeFiliere: texte(deliberation.filiere.code_ministere),
+        codeFiliere: codeFilierePourCampus(
+          deliberation.filiere.accreditations, deliberation.campus_id ?? e.campus_id, deliberation.filiere.code_ministere,
+        ),
         premiereAnnee:
           e.premiere_annee_inscription || (historique[0] ? formatAnneeUniversitaire(historique[0].annee.libelle) : ""),
         anneeDiplomation: formatAnneeUniversitaire(annee.libelle),
@@ -473,8 +540,11 @@ export class MinistereService {
 
     const filieres = await this.prisma.filiere.findMany({
       where: { code_ministere: { not: null }, ...(opts.ecoleId && { departement: { ecole_id: opts.ecoleId } }) },
+      include: { accreditations: true },
     });
-    const parCode = new Map(filieres.map((f) => [f.code_ministere!.toUpperCase(), f]));
+    const parCode = new Map(
+      filieres.flatMap((f) => [f.code_ministere!, ...f.accreditations.map((a) => a.code_ministere)].map((c) => [c.toUpperCase(), f] as const)),
+    );
     const niveaux = new Map((await this.prisma.niveauEtude.findMany()).map((n) => [n.code, n]));
 
     const lignes = await this.lireFichier(buffer);

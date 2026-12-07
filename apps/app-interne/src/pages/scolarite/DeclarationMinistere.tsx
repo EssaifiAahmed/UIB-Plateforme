@@ -23,6 +23,7 @@ type Referentiels = {
 type FiliereLocale = {
   id_filiere: number; nom: string; code: string; type: string; ecole: string;
   code_ministere: string | null; filiere_accreditee: FiliereAccreditee | null;
+  accreditations: { code: string; campus: string | null; annee: number; filiere: string | null }[];
   suggestions: (FiliereAccreditee & { score: number })[];
 };
 type ResultatImport = {
@@ -455,16 +456,16 @@ const OngletFilieres: React.FC<{ refs: Referentiels; onErreur: (m: string) => vo
     api.getMinistereFilieres()
       .then((l: FiliereLocale[]) => {
         setFilieres(l);
-        setChoix(Object.fromEntries(l.map((f) => [f.id_filiere, f.code_ministere || f.suggestions[0]?.code || ''])));
+        setChoix(Object.fromEntries(l.map((f) => [f.id_filiere, f.suggestions[0]?.code || ''])));
       })
       .catch((e: Error) => onErreur(e.message));
   }, [onErreur]);
   useEffect(charger, [charger]);
 
-  const enregistrer = async (f: FiliereLocale, code: string | null) => {
+  const enregistrer = async (f: FiliereLocale, code: string, retirer = false) => {
     setEnCours(f.id_filiere);
     try {
-      await api.setMinistereCodeFiliere(f.id_filiere, code);
+      await (retirer ? api.retirerMinistereCodeFiliere(f.id_filiere, code) : api.setMinistereCodeFiliere(f.id_filiere, code));
       charger();
     } catch (e) {
       onErreur((e as Error).message);
@@ -487,7 +488,8 @@ const OngletFilieres: React.FC<{ refs: Referentiels; onErreur: (m: string) => vo
       <p className="text-sm text-slate-600">
         Chaque filière de l'ERP doit être rattachée à son <strong>code filière accrédité</strong> (nomenclature du Ministère) pour
         apparaître correctement dans les déclarations. <strong>{rattachees}/{filieres.length}</strong> filières rattachées.
-        Les propositions sont classées par pertinence (intitulé, type de diplôme, école, campus).
+        Une filière ouverte sur deux campus a <strong>un code par campus</strong> : la déclaration utilise celui du campus de
+        l'étudiant. Les propositions sont classées par pertinence (intitulé, type de diplôme, école, campus).
       </p>
       <section className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
         {filieres.map((f) => (
@@ -495,10 +497,19 @@ const OngletFilieres: React.FC<{ refs: Referentiels; onErreur: (m: string) => vo
             <div>
               <p className="font-semibold text-slate-900">{f.nom}</p>
               <p className="text-xs text-slate-500">{f.ecole} · {f.type} · {f.code}</p>
-              {f.filiere_accreditee ? (
-                <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {f.code_ministere} — {f.filiere_accreditee.filiere} ({f.filiere_accreditee.anneeAccreditation})
-                </p>
+              {f.accreditations.length ? (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {f.accreditations.map((a) => (
+                    <span key={a.code} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"
+                      title={a.filiere ?? undefined}>
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {a.code} · {a.campus ?? 'tous campus'} · {a.annee}
+                      <button className="ml-0.5 rounded-full p-0.5 hover:bg-emerald-100 disabled:opacity-50" disabled={enCours === f.id_filiere}
+                        aria-label={`Retirer le code ${a.code}`} onClick={() => enregistrer(f, a.code, true)}>
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               ) : (
                 <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
                   <AlertTriangle className="h-3.5 w-3.5" /> Non rattachée
@@ -522,13 +533,11 @@ const OngletFilieres: React.FC<{ refs: Referentiels; onErreur: (m: string) => vo
               ))}
             </select>
             <div className="flex gap-2">
-              <button className={btnPrimaire} disabled={enCours === f.id_filiere || !choix[f.id_filiere] || choix[f.id_filiere] === f.code_ministere}
+              <button className={btnPrimaire}
+                disabled={enCours === f.id_filiere || !choix[f.id_filiere] || f.accreditations.some((a) => a.code === choix[f.id_filiere])}
                 onClick={() => enregistrer(f, choix[f.id_filiere])}>
                 {enCours === f.id_filiere ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} Rattacher
               </button>
-              {f.code_ministere && (
-                <button className={btnSecondaire} disabled={enCours === f.id_filiere} onClick={() => enregistrer(f, null)}>Détacher</button>
-              )}
             </div>
           </div>
         ))}

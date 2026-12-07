@@ -1536,6 +1536,14 @@ export const api = {
     if (!res.ok) throw new Error(await getErrorMessage(res, 'Rattachement impossible'));
     return res.json();
   },
+  async retirerMinistereCodeFiliere(filiereId: number, code: string) {
+    const res = await fetch(`${API_URL}/ministere/filieres/${filiereId}/codes/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Retrait impossible'));
+    return res.json();
+  },
   async getMinistereDossier(etudiantId: number) {
     const res = await fetch(`${API_URL}/ministere/etudiants/${etudiantId}/dossier`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error(await getErrorMessage(res, 'Dossier introuvable'));
