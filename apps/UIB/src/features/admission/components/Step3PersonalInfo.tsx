@@ -44,6 +44,7 @@ export const Step3PersonalInfo: React.FC = () => {
   const selectedDocumentType = useWatch({ control, name: "documentType" });
   const paysOrigine = useWatch({ control, name: "paysOrigine" });
   const marocain = paysOrigine === PAYS_MAROC;
+  const bacEtranger = useWatch({ control, name: "bacEtranger" });
   const selectedCountry = findCountryByName(selectedNationality) || defaultCountry;
   const filteredCountries = useMemo(() => {
     const query = normalizeCountrySearch(countrySearch);
@@ -94,7 +95,7 @@ export const Step3PersonalInfo: React.FC = () => {
       updateFormData({
         ...cleanData,
         identityDocumentNumber: cleanData.identityDocumentNumber.trim().toUpperCase(),
-        cne: cleanData.cne?.trim().toUpperCase() || "",
+        cne: cleanData.bacEtranger ? "be" : cleanData.cne?.trim().toUpperCase() || "",
         nomAr: cleanData.nomAr?.trim() || "",
         prenomAr: cleanData.prenomAr?.trim() || "",
         paysOrigine: pays || cleanData.paysOrigine,
@@ -149,11 +150,15 @@ export const Step3PersonalInfo: React.FC = () => {
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <FileText size={16} />
               </span>
-              <input {...register("cne")} maxLength={10} placeholder="Ex: R130000000" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+              <input {...register("cne")} disabled={bacEtranger} maxLength={10} placeholder={bacEtranger ? "be" : "Ex: R130000000"} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase disabled:opacity-60" />
             </div>
             <p className="text-[10px] text-slate-400 font-semibold mt-1">
-              {marocain ? "Une lettre suivie de 9 chiffres, ou 10 chiffres." : "Facultatif si vous n'avez pas été scolarisé(e) au Maroc."}
+              {bacEtranger ? "Pas de code Massar : « be » sera déclaré au Ministère." : marocain ? "Une lettre suivie de 9 chiffres, ou 10 chiffres." : "Facultatif si vous n'avez pas été scolarisé(e) au Maroc."}
             </p>
+            <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+              <input type="checkbox" {...register("bacEtranger")} className="h-4 w-4 accent-[#00599C]" />
+              Baccalauréat obtenu hors du système marocain
+            </label>
             {errors.cne && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cne.message}</p>}
           </div>
         </div>

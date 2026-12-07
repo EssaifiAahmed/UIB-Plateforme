@@ -1,6 +1,6 @@
 import {
   DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
-  normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
+  massarDeclare, normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
   validerLigneDiplome, validerLigneEtudiant, validerSaisieCandidat,
 } from "./ministere.rules";
 
@@ -115,6 +115,20 @@ describe("ministere.rules", () => {
       expect(champsKo({ ...saisie(), massar: "", nomAr: "", prenomAr: "" })).toEqual(["massar", "nomAr", "prenomAr"]);
       expect(champsKo({ ...saisie(), pays: "Sénégal", massar: "", nomAr: "", prenomAr: "", serieBac: "E3", lieuObtention: "Province étrangère" })).toEqual([]);
       expect(champsKo({ ...saisie(), massar: "12345", nomAr: "Razzoug" })).toEqual(["massar", "nomAr"]);
+    });
+
+    it("bac étranger : « be » accepté pour un marocain, avec une série étrangère", () => {
+      const { valeurs, anomalies } = validerSaisieCandidat({ ...saisie(), massar: "BE", serieBac: "E3", lieuObtention: "Province étrangère" }, REF);
+      expect(anomalies).toEqual([]);
+      expect(valeurs.massar).toBe("be");
+      expect(champsKo({ ...saisie(), massar: "be" })).toEqual(["serieBac"]); // série marocaine incohérente
+    });
+
+    it("Massar déclaré : code saisi, sinon « be » pour un étranger ou un bac étranger", () => {
+      expect(massarDeclare("R130000001", "Maroc", "3F33000001")).toBe("R130000001");
+      expect(massarDeclare(null, "Sénégal", null)).toBe("be");
+      expect(massarDeclare(null, "Maroc", "E3")).toBe("be");
+      expect(massarDeclare(null, "Maroc", "3F33000001")).toBe("");
     });
 
     it("refuse les valeurs hors nomenclature et les incohérences", () => {

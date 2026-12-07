@@ -434,7 +434,7 @@ export const Step5ProgramChoices: React.FC = () => {
             <label htmlFor="bacSerie" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Série du baccalauréat <span className="text-red-500">*</span></label>
             <select id="bacSerie" {...register("bacSerie")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
               <option value="">{refs ? "Sélectionner votre série" : "Chargement des séries officielles…"}</option>
-              {(["Marocain", "Etranger"] as const).map((type) => (
+              {(formData.bacEtranger ? (["Etranger"] as const) : (["Marocain", "Etranger"] as const)).map((type) => (
                 <optgroup key={type} label={type === "Marocain" ? "Baccalauréat marocain" : "Baccalauréat étranger"}>
                   {refs?.seriesBac.filter((x) => x.type === type).map((x) => (
                     <option key={x.code} value={x.code}>{x.libelle}</option>

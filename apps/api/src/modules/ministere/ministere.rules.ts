@@ -17,6 +17,15 @@ export const SITUATIONS = { N: "Nouveau inscrit", R: "Redoublant", P: "Promu" } 
 export const PAYS_MAROC = "Maroc";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 export const DIPLOME_BAC = "Baccalauréat";
+export const MASSAR_HORS_SYSTEME = "be";
+
+/** Massar à déclarer : le code saisi, sinon « be » si l'étudiant vient d'un autre pays ou a un bac étranger. */
+export function massarDeclare(codeMassar: string | null | undefined, pays: string, serieBac: string | null | undefined): string {
+  const code = String(codeMassar ?? "").trim();
+  if (code) return code;
+  const bacEtranger = trouverSerieBac(serieBac)?.type === "Etranger";
+  return (pays && pays !== PAYS_MAROC) || bacEtranger ? MASSAR_HORS_SYSTEME : "";
+}
 
 /** En-têtes exacts des gabarits officiels, dans l'ordre (extraits des fichiers du Ministère). */
 export const ETUDIANT_HEADERS: string[] = REFERENTIELS.gabarits.etudiants;
@@ -259,9 +268,11 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   else if (!pays) err("pays", `Pays « ${t(s.pays)} » absent de la liste officielle.`);
   const marocain = pays === PAYS_MAROC;
 
-  const massar = t(s.massar).toUpperCase() || null;
-  if (marocain && !massar) err("massar", "Le CNE / Code Massar est obligatoire pour les candidats marocains.");
-  else if (massar && !RE_MASSAR.test(massar)) err("massar", "CNE / Code Massar invalide : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres.");
+  // « be » = baccalauréat hors système éducatif marocain (pas de code Massar).
+  const massar = t(s.massar).toLowerCase() === MASSAR_HORS_SYSTEME ? MASSAR_HORS_SYSTEME : t(s.massar).toUpperCase() || null;
+  if (marocain && !massar) err("massar", "Le CNE / Code Massar est obligatoire pour les candidats marocains (« be » pour un bac étranger).");
+  else if (massar && massar !== MASSAR_HORS_SYSTEME && !RE_MASSAR.test(massar))
+    err("massar", "CNE / Code Massar invalide : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres.");
 
   const nomAr = t(s.nomAr) || null;
   const prenomAr = t(s.prenomAr) || null;
@@ -278,6 +289,8 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   const serie = trouverSerieBac(s.serieBac);
   if (!t(s.serieBac)) err("serieBac", "Série du baccalauréat obligatoire.");
   else if (!serie) err("serieBac", `Série du bac « ${t(s.serieBac)} » absente de la liste officielle.`);
+  else if (massar === MASSAR_HORS_SYSTEME && serie.type !== "Etranger")
+    err("serieBac", "Bac étranger déclaré : choisissez une série du baccalauréat étranger.");
 
   const anneeBac = Number(s.anneeBac);
   if (!Number.isInteger(anneeBac) || anneeBac < 1950 || anneeBac > reference.getFullYear())

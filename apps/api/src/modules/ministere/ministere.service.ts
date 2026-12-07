@@ -11,7 +11,7 @@ import { autoAssignSections } from "../../common/auto-section-assignment";
 import { UpdateDossierMinistereDto } from "./dto/ministere.dto";
 import {
   Anomalie, DIPLOME_BAC, DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, LigneDiplome,
-  LigneEtudiant, PAYS_MAROC, REFERENTIELS, formatAnneeUniversitaire, formatDateJJMMAAAA, normaliserMention,
+  LigneEtudiant, MASSAR_HORS_SYSTEME, PAYS_MAROC, REFERENTIELS, massarDeclare, formatAnneeUniversitaire, formatDateJJMMAAAA, normaliserMention,
   normaliserSexe, ouiNon, parseDateJJMMAAAA, suggererCodesFiliere, trouverDiplome, trouverFiliereAccreditee,
   trouverPays, trouverProvince, trouverSerieBac, validerLigneDiplome, validerLigneEtudiant,
 } from "./ministere.rules";
@@ -135,7 +135,7 @@ export class MinistereService {
     const bourse = e.bourses.find((b) => b.annee_id === annee.id_annee && b.decision === "ATTRIBUEE");
 
     return {
-      massar: texte(e.code_massar) || (pays && pays !== PAYS_MAROC ? "be" : ""),
+      massar: massarDeclare(e.code_massar, pays, e.bac_serie),
       cnie: texte(p.cin),
       passeport: texte(p.passeport),
       nom: texte(p.nom),
@@ -239,7 +239,7 @@ export class MinistereService {
       const historique = [...e.inscriptions].sort((a, b) => +a.annee.date_debut - +b.annee.date_debut);
       const pays = this.paysOrigine(e);
       const ligne: LigneDiplome = {
-        massar: texte(e.code_massar) || (pays && pays !== PAYS_MAROC ? "be" : ""),
+        massar: massarDeclare(e.code_massar, pays, e.bac_serie),
         cnie: texte(e.personne.cin),
         passeport: texte(e.personne.passeport),
         nom: texte(e.personne.nom),
@@ -359,7 +359,10 @@ export class MinistereService {
           ...(diplome !== undefined && { diplome_acces: diplome }),
           ...(lieu !== undefined && { lieu_obtention_diplome: lieu }),
           ...(serie !== undefined && { bac_serie: serie?.code ?? null }),
-          ...(code_massar !== undefined && { code_massar: code_massar?.toUpperCase() ?? null }),
+          // « be » n'est pas un code : il est déduit à la déclaration (pays ou bac étranger).
+          ...(code_massar !== undefined && {
+            code_massar: !code_massar || code_massar.toLowerCase() === MASSAR_HORS_SYSTEME ? null : code_massar.toUpperCase(),
+          }),
           personne: {
             update: {
               ...(nom_ar !== undefined && { nom_ar }),

@@ -9,7 +9,7 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
-import { DIPLOME_BAC, formatAnneeUniversitaire, validerSaisieCandidat } from "../ministere/ministere.rules";
+import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, validerSaisieCandidat } from "../ministere/ministere.rules";
 
 @Injectable()
 export class AdmissionService {
@@ -840,7 +840,9 @@ export class AdmissionService {
 
     const normalizedCin = dto.cin?.trim().toUpperCase();
     const normalizedPassport = dto.passeport?.trim().toUpperCase();
-    const normalizedCne = dto.cne?.trim().toUpperCase();
+    const rawCne = dto.cne?.trim() || "";
+    // « be » : bac hors système marocain, pas de code Massar.
+    const normalizedCne = rawCne.toLowerCase() === MASSAR_HORS_SYSTEME ? MASSAR_HORS_SYSTEME : rawCne.toUpperCase();
     const normalizedPhone = dto.telephone?.replace(/\s/g, "");
     const normalizedRsuDocumentUrl = dto.fich_rsu?.trim();
     const documentType = dto.documentType || "CNI";
@@ -991,7 +993,7 @@ export class AdmissionService {
       }
     }
 
-    if (normalizedCne) {
+    if (normalizedCne && normalizedCne !== MASSAR_HORS_SYSTEME) {
       const existingMassarOwner = await this.prisma.etudiant.findUnique({
         where: { code_massar: normalizedCne },
         select: { personne_id: true },
@@ -1330,7 +1332,7 @@ export class AdmissionService {
           personne_id: personne.id_personne,
           campus_id: dossier.campus_id,
           code_apogee: await this.generateApogeeCode(tx, dossier.id_dossier),
-          code_massar: storedDossier?.cne || null,
+          code_massar: this.codeMassar(storedDossier?.cne),
           bac_note: dossier.note_bac_total ?? null,
           dernier_diplome: dossier.diploma_type ?? null,
           annee_reserve: targetYearNumber,
@@ -1342,7 +1344,7 @@ export class AdmissionService {
         where: { id_etudiant: etudiant.id_etudiant },
         data: {
           campus_id: dossier.campus_id,
-          code_massar: storedDossier?.cne || etudiant.code_massar,
+          code_massar: this.codeMassar(storedDossier?.cne) || etudiant.code_massar,
           bac_note: dossier.note_bac_total ?? etudiant.bac_note,
           dernier_diplome: dossier.diploma_type ?? etudiant.dernier_diplome,
           annee_reserve: targetYearNumber,
@@ -1523,6 +1525,11 @@ export class AdmissionService {
     if (reservedSeats >= maxCapacity) {
       throw new BadRequestException("La capacite de cette filiere et de ce niveau est deja atteinte.");
     }
+  }
+
+  /** « be » n'est pas un code Massar (unique) : la déclaration le déduit du pays ou de la série du bac. */
+  private codeMassar(cne?: string | null) {
+    return cne && cne.toLowerCase() !== MASSAR_HORS_SYSTEME ? cne : null;
   }
 
   /** Informations Ministère saisies à l'inscription en ligne, recopiées dans la fiche étudiant (seulement si renseignées). */

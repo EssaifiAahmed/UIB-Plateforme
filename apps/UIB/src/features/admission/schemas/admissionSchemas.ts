@@ -102,6 +102,8 @@ export const step3Schema = z.object({
   documentType: z.enum(["CNI", "PASSPORT"]),
   identityDocumentNumber: z.string().min(5, "Numéro de document requis"),
   cne: z.string().max(10, "CNE/MASSAR limité à 10 caractères").optional(),
+  // Bac hors système éducatif marocain : pas de code Massar, « be » pour le Ministère.
+  bacEtranger: z.boolean().optional(),
   // Informations exigées par le Ministère
   nomAr: z.string().optional(),
   prenomAr: z.string().optional(),
@@ -127,8 +129,10 @@ export const step3Schema = z.object({
 
   const marocain = data.paysOrigine === "Maroc";
   const cne = data.cne?.trim().toUpperCase() || "";
-  if (marocain && !cne) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis pour les candidats marocains", path: ["cne"] });
+  if (data.bacEtranger) {
+    // « be » : rien à contrôler.
+  } else if (marocain && !cne) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis pour les candidats marocains (cochez « bac étranger » sinon)", path: ["cne"] });
   } else if (cne && !massarRegex.test(cne)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format attendu : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres", path: ["cne"] });
   }
