@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { HANDICAPS, MENTIONS } from './ministereLibelles';
 
 // ── Types renvoyés par /api/ministere ──────────────────────────
 type Anomalie = { champ: string; message: string };
@@ -45,11 +46,6 @@ const CHAMPS: Record<string, string> = {
   mention: 'Mention', lieuObtention: "Lieu d'obtention", premiereAnnee: '1re inscription', handicap: 'Handicap',
   resident: 'Résident', fonctionnaire: 'Fonctionnaire', bourse: 'Bourse', mobilite: 'Mobilité',
   nomAr: 'Nom arabe', prenomAr: 'Prénom arabe', anneeDiplomation: 'Diplomation', ligne: 'Ligne',
-};
-const MENTIONS = { p: 'Passable', ab: 'Assez bien', b: 'Bien', tb: 'Très bien', e: 'Excellent', ns: 'Non spécifié' };
-const HANDICAPS = {
-  N: 'Aucun', A: 'Auditif', M: 'Moteur', V: 'Visuel', AM: 'Auditif moteur', AV: 'Auditif visuel',
-  MV: 'Moteur visuel', T: 'Auditif moteur visuel', XX: 'Autre',
 };
 /** Champs envoyés au PATCH (le reste du dossier est en lecture seule). */
 const CHAMPS_EDITABLES = [

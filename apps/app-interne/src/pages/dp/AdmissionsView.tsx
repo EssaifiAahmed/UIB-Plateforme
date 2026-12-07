@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { API_URL, api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { HANDICAPS, MENTIONS } from '../scolarite/ministereLibelles';
 
 type PendingDecision = {
   statut: 'ADMIS' | 'REFUSE' | 'EN_ETUDE';
@@ -279,7 +280,7 @@ const AdmissionsView: React.FC = () => {
                   <Info label="N° document" value={documentNumberOf(selectedDossier)} />
                   <Info label="Nom en arabe" value={[selectedDossier.personne?.nom_ar, selectedDossier.personne?.prenom_ar].filter(Boolean).join(' ') || '-'} />
                   <Info label="Pays d'origine" value={selectedDossier.pays_origine || '-'} />
-                  <Info label="Handicap" value={selectedDossier.handicap || '-'} />
+                  <Info label="Handicap" value={HANDICAPS[selectedDossier.handicap] || selectedDossier.handicap || '-'} />
                   <Info label="Adresse" value={selectedDossier.personne?.adresse || '-'} wide />
                 </div>
               </StepCard>
@@ -323,7 +324,7 @@ const AdmissionsView: React.FC = () => {
                   <Info label="Diplôme d'accès" value={selectedDossier.diplome_acces || '-'} />
                   <Info label="Série du bac" value={selectedDossier.bac_type || selectedDossier.bac_serie || '-'} />
                   <Info label="Année du bac" value={selectedDossier.bac_annee || '-'} />
-                  <Info label="Mention" value={selectedDossier.mention_diplome_acces || '-'} />
+                  <Info label="Mention" value={MENTIONS[selectedDossier.mention_diplome_acces] || selectedDossier.mention_diplome_acces || '-'} />
                   <Info label="Lieu d'obtention" value={selectedDossier.lieu_obtention_diplome || '-'} />
                   <Info label="Note régionale" value={score(selectedDossier.note_regionale)} />
                   <Info label="Note nationale" value={score(selectedDossier.note_nationale)} />

@@ -496,6 +496,14 @@ export class AdmissionService {
         releve_notes_bac2_url: string | null;
         diplome_bac3_url: string | null;
         releve_notes_bac3_url: string | null;
+        bac_type: string | null;
+        bac_serie: string | null;
+        bac_annee: number | null;
+        pays_origine: string | null;
+        diplome_acces: string | null;
+        mention_diplome_acces: string | null;
+        lieu_obtention_diplome: string | null;
+        handicap: string | null;
       }>>`
         SELECT
           id_dossier,
@@ -519,7 +527,15 @@ export class AdmissionService {
           diplome_bac2_url,
           releve_notes_bac2_url,
           diplome_bac3_url,
-          releve_notes_bac3_url
+          releve_notes_bac3_url,
+          bac_type,
+          bac_serie,
+          bac_annee,
+          pays_origine,
+          diplome_acces,
+          mention_diplome_acces,
+          lieu_obtention_diplome,
+          handicap
         FROM "DossierCandidature"
       `
       : [];
@@ -576,6 +592,14 @@ export class AdmissionService {
         notes_s4: extras?.notes_s4 ? Number(extras.notes_s4) : null,
         notes_s5: extras?.notes_s5 ? Number(extras.notes_s5) : null,
         notes_s6: extras?.notes_s6 ? Number(extras.notes_s6) : null,
+        bac_type: extras?.bac_type || null,
+        bac_serie: extras?.bac_serie || null,
+        bac_annee: extras?.bac_annee ?? null,
+        pays_origine: extras?.pays_origine || null,
+        diplome_acces: extras?.diplome_acces || null,
+        mention_diplome_acces: extras?.mention_diplome_acces || null,
+        lieu_obtention_diplome: extras?.lieu_obtention_diplome || null,
+        handicap: extras?.handicap || null,
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
