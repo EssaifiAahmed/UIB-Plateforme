@@ -229,6 +229,80 @@ export function validerLigneDiplome(l: LigneDiplome, reference = new Date()): An
   return a;
 }
 
+// ── Inscription en ligne : informations Ministère saisies par le candidat ──
+
+export interface SaisieCandidat {
+  pays?: string | null; massar?: string | null; nomAr?: string | null; prenomAr?: string | null;
+  diplomeAcces?: string | null; specialite?: string | null; serieBac?: string | null;
+  anneeBac?: number | string | null; mention?: string | null; lieuObtention?: string | null; handicap?: string | null;
+}
+
+export interface CandidatNormalise {
+  pays: string; massar: string | null; nomAr: string | null; prenomAr: string | null;
+  diplomeAcces: string; serieBac: string; anneeBac: number; mention: string; lieuObtention: string; handicap: string;
+}
+
+const RE_ARABE_COMPLET = /^[؀-ۿ\s'-]+$/;
+
+/**
+ * Contrôle la saisie du candidat avec les nomenclatures officielles et renvoie les valeurs
+ * normalisées (libellés et codes officiels) à enregistrer : un candidat admis est ainsi
+ * directement conforme dans la déclaration Ministère.
+ */
+export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date()): { valeurs: CandidatNormalise; anomalies: Anomalie[] } {
+  const anomalies: Anomalie[] = [];
+  const err = (champ: string, message: string) => anomalies.push({ champ, message });
+  const t = (v: unknown) => String(v ?? "").trim();
+
+  const pays = trouverPays(s.pays);
+  if (!t(s.pays)) err("pays", "Pays d'origine obligatoire.");
+  else if (!pays) err("pays", `Pays « ${t(s.pays)} » absent de la liste officielle.`);
+  const marocain = pays === PAYS_MAROC;
+
+  const massar = t(s.massar).toUpperCase() || null;
+  if (marocain && !massar) err("massar", "Le CNE / Code Massar est obligatoire pour les candidats marocains.");
+  else if (massar && !RE_MASSAR.test(massar)) err("massar", "CNE / Code Massar invalide : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres.");
+
+  const nomAr = t(s.nomAr) || null;
+  const prenomAr = t(s.prenomAr) || null;
+  if (marocain && !nomAr) err("nomAr", "Le nom en arabe est obligatoire pour les candidats marocains.");
+  if (nomAr && !RE_ARABE_COMPLET.test(nomAr)) err("nomAr", "Le nom en arabe doit être écrit en caractères arabes.");
+  if (marocain && !prenomAr) err("prenomAr", "Le prénom en arabe est obligatoire pour les candidats marocains.");
+  if (prenomAr && !RE_ARABE_COMPLET.test(prenomAr)) err("prenomAr", "Le prénom en arabe doit être écrit en caractères arabes.");
+
+  const diplomeAcces = trouverDiplome(s.diplomeAcces);
+  if (!t(s.diplomeAcces)) err("diplomeAcces", "Diplôme d'accès obligatoire.");
+  else if (!diplomeAcces) err("diplomeAcces", `Diplôme « ${t(s.diplomeAcces)} » absent de la liste officielle.`);
+  else if (diplomeAcces !== DIPLOME_BAC && !t(s.specialite)) err("specialite", "Spécialité du diplôme obligatoire pour un diplôme post-bac.");
+
+  const serie = trouverSerieBac(s.serieBac);
+  if (!t(s.serieBac)) err("serieBac", "Série du baccalauréat obligatoire.");
+  else if (!serie) err("serieBac", `Série du bac « ${t(s.serieBac)} » absente de la liste officielle.`);
+
+  const anneeBac = Number(s.anneeBac);
+  if (!Number.isInteger(anneeBac) || anneeBac < 1950 || anneeBac > reference.getFullYear())
+    err("anneeBac", `Année d'obtention du bac invalide (entre 1950 et ${reference.getFullYear()}).`);
+
+  const mention = normaliserMention(s.mention);
+  if (!(mention in MENTIONS)) err("mention", "Mention invalide.");
+
+  const lieu = trouverProvince(s.lieuObtention);
+  if (!t(s.lieuObtention)) err("lieuObtention", "Lieu d'obtention du diplôme obligatoire.");
+  else if (!lieu) err("lieuObtention", `Lieu « ${t(s.lieuObtention)} » absent de la liste officielle des provinces.`);
+
+  const handicap = t(s.handicap).toUpperCase() || "N";
+  if (!(handicap in HANDICAPS)) err("handicap", "Situation de handicap invalide.");
+
+  return {
+    anomalies,
+    valeurs: {
+      pays: pays ?? t(s.pays), massar, nomAr, prenomAr,
+      diplomeAcces: diplomeAcces ?? t(s.diplomeAcces), serieBac: serie?.code ?? t(s.serieBac),
+      anneeBac, mention, lieuObtention: lieu ?? t(s.lieuObtention), handicap,
+    },
+  };
+}
+
 // ── Rattachement filière locale → code accrédité ────────────────
 
 const TYPE_DIPLOME: Record<string, string[]> = {

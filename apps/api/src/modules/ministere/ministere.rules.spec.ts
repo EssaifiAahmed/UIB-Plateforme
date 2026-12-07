@@ -1,7 +1,7 @@
 import {
   DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
   normaliserSexe, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
-  validerLigneDiplome, validerLigneEtudiant,
+  validerLigneDiplome, validerLigneEtudiant, validerSaisieCandidat,
 } from "./ministere.rules";
 
 const REF = new Date(Date.UTC(2026, 11, 5));
@@ -93,5 +93,33 @@ describe("ministere.rules", () => {
     expect(mohammedia.code).toBe("346322H");
     const [cyber] = suggererCodesFiliere({ nom: "Licence Cybersécurité", type: "LICENCE", ecole: "Ecole Suptech Informatique" });
     expect(cyber.code).toBe("303358P");
+  });
+
+  describe("inscription en ligne : saisie du candidat", () => {
+    const saisie = () => ({
+      pays: "maroc", massar: "r130000001", nomAr: "رزوق", prenomAr: "سلمى", diplomeAcces: "baccalaureat",
+      specialite: "", serieBac: "3f33000001", anneeBac: "2025", mention: "Très bien", lieuObtention: "préfecture: rabat", handicap: "",
+    });
+    const champsKo = (s: Parameters<typeof validerSaisieCandidat>[0]) => validerSaisieCandidat(s, REF).anomalies.map((a) => a.champ);
+
+    it("normalise une saisie correcte vers les valeurs officielles", () => {
+      const { valeurs, anomalies } = validerSaisieCandidat(saisie(), REF);
+      expect(anomalies).toEqual([]);
+      expect(valeurs).toEqual({
+        pays: "Maroc", massar: "R130000001", nomAr: "رزوق", prenomAr: "سلمى", diplomeAcces: "Baccalauréat",
+        serieBac: "3F33000001", anneeBac: 2025, mention: "tb", lieuObtention: "Préfecture: Rabat", handicap: "N",
+      });
+    });
+
+    it("marocain : CNE et nom arabe obligatoires ; étranger : facultatifs", () => {
+      expect(champsKo({ ...saisie(), massar: "", nomAr: "", prenomAr: "" })).toEqual(["massar", "nomAr", "prenomAr"]);
+      expect(champsKo({ ...saisie(), pays: "Sénégal", massar: "", nomAr: "", prenomAr: "", serieBac: "E3", lieuObtention: "Province étrangère" })).toEqual([]);
+      expect(champsKo({ ...saisie(), massar: "12345", nomAr: "Razzoug" })).toEqual(["massar", "nomAr"]);
+    });
+
+    it("refuse les valeurs hors nomenclature et les incohérences", () => {
+      expect(champsKo({ pays: "Atlantide", serieBac: "ZZ", anneeBac: "2030", lieuObtention: "Nulle part", diplomeAcces: "Licence", specialite: "", handicap: "Q" }))
+        .toEqual(["pays", "specialite", "serieBac", "anneeBac", "lieuObtention", "handicap"]);
+    });
   });
 });
