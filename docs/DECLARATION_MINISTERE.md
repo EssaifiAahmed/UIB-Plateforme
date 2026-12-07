@@ -22,7 +22,7 @@ Menu **Déclaration Ministère** (agent de scolarité, directeur pédagogique ; 
 |---|---|
 | **Étudiants inscrits** | Contrôle ligne par ligne de l'année choisie : synthèse (conformes / à corriger), anomalies expliquées par champ, recherche et filtre. Bouton **Compléter** pour corriger un dossier. **Export Excel** au format officiel. |
 | **Diplômés** | Même chose pour les diplômés de l'année. |
-| **Codes filières** | Rattache chaque filière de l'ERP à son code accrédité, avec suggestions automatiques. |
+| **Codes filières** | Rattache chaque filière de l'ERP à ses codes accrédités (**un code par campus** : Mohammedia, Essaouira), avec suggestions automatiques. Un code se retire d'un clic. |
 | **Import Excel** | Charge un fichier « Liste des étudiants » : **contrôle à blanc**, puis import (création ou mise à jour des étudiants, inscription, affectation de section). |
 
 L'export est possible même s'il reste des anomalies : le fichier contient alors un onglet **« Anomalies (à corriger) »**.
@@ -34,8 +34,8 @@ Les informations du Ministère sont saisies **par le candidat lui-même**, dans 
 
 | Page du formulaire | Champs ajoutés |
 |---|---|
-| Page 1 — Informations personnelles | Nom et prénom en arabe, pays d'origine (liste officielle), situation de handicap, fonctionnaire (oui / non). CNE / Massar et nom en arabe obligatoires pour un candidat marocain. |
-| Page 2 — Choix de formation & cursus | Série du bac (143 séries officielles, groupées marocain / étranger), année du bac, diplôme d'accès (si Bac+2 / Bac+3), mention, lieu d'obtention (province ou « Province étrangère »). |
+| Page 1 — Informations personnelles | Nom et prénom en arabe, lieu de naissance, sexe F / M (âge de 14 à 70 ans), pays d'origine (liste officielle), situation de handicap, fonctionnaire (oui / non). La pièce d'identité suit le pays (CNIE pour le Maroc, passeport sinon). CNE / Massar et nom en arabe obligatoires pour un candidat marocain ; case « Baccalauréat obtenu hors du système marocain » : Massar déclaré `be`. |
+| Page 2 — Choix de formation & cursus | Série du bac (143 séries officielles, groupées marocain / étranger ; seulement les séries étrangères pour un bac étranger), année du bac, mention, lieu d'obtention (province ou « Province étrangère »). Candidat Bac+2 / Bac+3 : diplôme obtenu (liste officielle de son niveau), spécialité, année, établissement, mention et province du bac. **Vœux** : chaque vœu a son campus ; seules les écoles du campus et les filières accréditées sur ce campus sont proposées. |
 
 Parcours des données :
 
@@ -47,6 +47,27 @@ Parcours des données :
 4. à l'admission, elles sont recopiées dans la fiche `Etudiant`, avec la 1re année d'inscription : l'étudiant apparaît
    conforme dans la déclaration. Le formulaire **Compléter** reste disponible pour les étudiants inscrits avant cette
    évolution ou pour corriger un dossier.
+
+Le candidat retrouve à tout moment son **reçu de pré-inscription** depuis le suivi de candidature (« Mon reçu (PDF) »,
+page `/recu-candidature`), à imprimer ou enregistrer en PDF : il est reconstruit depuis le dossier enregistré.
+
+### Filières accréditées et campus
+
+Les 69 filières accréditées sont réparties sur deux campus (11 à Essaouira, 58 à Mohammedia) : une même formation
+ouverte sur les deux campus a **un code par campus**. La table `AccreditationFiliere` (filière, campus, code, année)
+les enregistre ; `Filiere.code_ministere` garde le code le plus récent.
+
+- **Déclaration** : chaque étudiant est déclaré avec le code de **son** campus. Une filière accréditée seulement sur
+  un autre campus est signalée en anomalie.
+- **Inscription en ligne** : le serveur refuse un vœu dont l'école n'est pas sur le campus, dont la filière n'appartient
+  pas à l'école ou n'est pas accréditée sur ce campus. Un campus sans accréditation propre (annexe) garde ses règles
+  d'ouverture. Le directeur pédagogique ne voit et ne décide un dossier que si le vœu en cours est sur son campus ;
+  l'étudiant admis est rattaché au campus du vœu retenu.
+- **Mise en place** : `node scripts/sync-filieres-accreditees.js` (`--dry-run` pour simuler) rattache chaque code
+  accrédité à la filière existante de même école, type et intitulé, sinon crée la filière (à compléter ensuite par le
+  directeur pédagogique), crée la Faculté des Métiers de la Santé si elle manque et relie écoles et départements à
+  leurs campus. Il n'efface rien et peut être relancé à chaque mise à jour du référentiel ; `setup-local.ps1` le lance.
+- Nouveau type de filière **Doctorat** (3 ans, niveaux D1 à D3).
 
 ## 3. Architecture
 
@@ -81,6 +102,17 @@ Choix de conception :
 | `Personne` | `nom_ar`, `prenom_ar` |
 | `Etudiant` | `pays_origine`, `diplome_acces`, `specialite_diplome_acces`, `mention_diplome_acces`, `lieu_obtention_diplome`, `premiere_annee_inscription`, `handicap` (défaut `N`), `est_resident`, `est_fonctionnaire`, `est_en_mobilite`, `annexe_affectation`, `documents_fournis` |
 
+Migrations suivantes (toutes additives) :
+
+| Migration | Ajout |
+|---|---|
+| `20261207000000_add_candidature_ministere_fields` | Informations Ministère du candidat dans `DossierCandidature` |
+| `20261207020000_add_personne_lieu_naissance` | `Personne.lieu_naissance` |
+| `20261207030000_add_candidature_diplome_post_bac` | `DossierCandidature` : `annee_diplome_acces`, `etablissement_diplome_acces`, `bac_mention`, `bac_province` |
+| `20261207040000_add_filiere_doctorat` | valeur `DOCTORAT` du type de filière |
+| `20261207050000_add_accreditation_filiere` | table `AccreditationFiliere` |
+| `20261207060000_add_voeu_campus` | `VoeuCandidature.campus_id` (repris du dossier pour les vœux existants) ; unicité (dossier, campus, filière) |
+
 Uniquement des ajouts de colonnes, toutes optionnelles ou avec une valeur par défaut, donc **sans impact sur les
 autres modules**. Comme pour les migrations précédentes du projet, les mêmes `ADD COLUMN IF NOT EXISTS` sont appliqués
 au démarrage de l'API (`PrismaService.ensureMinistereColumns`) : la base partagée se met à jour toute seule.
@@ -90,7 +122,7 @@ au démarrage de l'API (`PrismaService.ensureMinistereColumns`) : la base partag
 | Méthode | Route | Rôles |
 |---|---|---|
 | GET | `/referentiels` | public (données officielles, sans donnée personnelle) |
-| GET | `/filieres` · PATCH `/filieres/:id` | lecture : scolarité, DP, super admin, président · écriture : scolarité, DP, super admin |
+| GET | `/filieres` · PATCH `/filieres/:id` · DELETE `/filieres/:id/codes/:code` | lecture : scolarité, DP, super admin, président · écriture : scolarité, DP, super admin |
 | GET | `/etudiants` · `/diplomes` | scolarité, DP, super admin, président |
 | GET | `/etudiants/export` · `/diplomes/export` | idem — fichier `.xlsx` |
 | GET · PATCH | `/etudiants/:id/dossier` | lecture : idem · écriture : scolarité, super admin |
@@ -117,7 +149,7 @@ La saisie est tolérante : accents et majuscules sont corrigés automatiquement 
 
 ## 7. Vérifications effectuées
 
-- **15 tests unitaires** des règles (dont la saisie du candidat à l'inscription en ligne) : `cd apps/api && npx jest src/modules/ministere`.
+- **19 tests unitaires** des règles (dont la saisie du candidat à l'inscription en ligne) : `cd apps/api && npx jest src/modules/ministere`.
 - Build de production API (`nest build`) et front (`tsc -b && vite build`), lint du front sans erreur sur les fichiers ajoutés.
 - Tests HTTP de bout en bout : 401 sans jeton, 400 pour une valeur hors nomenclature, 409 pour un code filière en
   double, 403 hors périmètre, import idempotent (le rejouer met à jour sans dupliquer), en-têtes exportés identiques au gabarit officiel.
@@ -126,6 +158,10 @@ La saisie est tolérante : accents et majuscules sont corrigés automatiquement 
 - Inscription en ligne de bout en bout (navigateur) : création du compte candidat, refus d'un nom arabe manquant et d'un
   lieu hors nomenclature, envoi du dossier, admission par le directeur pédagogique, puis l'étudiant apparaît conforme
   dans la déclaration (0 anomalie). Même parcours par l'API pour un candidat étranger (passeport, Massar « be »).
+- Vœux par campus (navigateur) : à Essaouira, seules les 4 licences Santé accréditées sur ce campus sont proposées ; la
+  même filière peut être demandée à Essaouira et à Mohammedia. Le serveur refuse une filière non accréditée sur le
+  campus, une filière d'une autre école et un vœu en double. Le directeur pédagogique de Mohammedia ne voit pas un
+  dossier dont le vœu en cours est à Essaouira. Le reçu, ouvert depuis le suivi, s'imprime sur une page.
 
 ## 8. Limites connues et suites possibles
 

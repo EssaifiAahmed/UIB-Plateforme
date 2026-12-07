@@ -43,7 +43,8 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-local.ps1
 ```
 
 Le script fait tout, dans l'ordre : vérification des prérequis → base PostgreSQL (Docker) → fichiers `.env`
-→ `pnpm install` → clients Prisma → schéma de la base → données de démonstration.
+→ `pnpm install` → clients Prisma → schéma de la base → données de démonstration → les 69 filières accréditées
+(`scripts/sync-filieres-accreditees.js`).
 Il est **relançable sans risque**. Pour repartir d'une base vierge (avant une présentation par exemple) :
 
 ```powershell
