@@ -352,6 +352,7 @@ const TYPE_DIPLOME: Record<string, string[]> = {
   MASTER: ["2 ans apres un diplome", "master"],
   CYCLE_INGENIEUR: ["5 ans apres baccalaureat", "ingenieur"],
   PREPA: ["preparatoires"],
+  DOCTORAT: ["doctorat"],
 };
 const MOTS_ECOLE: Record<string, string[]> = {
   sante: ["sante", "biomedical"],

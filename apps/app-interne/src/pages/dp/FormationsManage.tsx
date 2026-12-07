@@ -8,7 +8,7 @@ import { detectAcademicYear } from '../../lib/academicYear';
 type Element = { id: number; nom: string; code: string; module_id: number; poids?: number; };
 type Semestre = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 type Module = { id: number; nom: string; code: string; elements: Element[]; semestre?: Semestre; };
-type FiliereCycle = 'Prepa' | 'Licence' | 'Master' | 'Cycle';
+type FiliereCycle = 'Prepa' | 'Licence' | 'Master' | 'Cycle' | 'Doctorat';
 type Filiere = { 
   id: number; 
   nom: string; 
@@ -27,17 +27,19 @@ type Filiere = {
 };
 type FilterType = 'Tous' | FiliereCycle;
 
-const CYCLE_CONFIG: Record<FiliereCycle, { label: string; dbType: 'PREPA' | 'LICENCE' | 'MASTER' | 'CYCLE_INGENIEUR'; duration: number; semesters: Semestre[] }> = {
+const CYCLE_CONFIG: Record<FiliereCycle, { label: string; dbType: 'PREPA' | 'LICENCE' | 'MASTER' | 'CYCLE_INGENIEUR' | 'DOCTORAT'; duration: number; semesters: Semestre[] }> = {
   Prepa: { label: 'Classes préparatoires', dbType: 'PREPA', duration: 2, semesters: ['S1', 'S2', 'S3', 'S4'] },
   Licence: { label: 'Licence', dbType: 'LICENCE', duration: 3, semesters: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'] },
   Master: { label: 'Master', dbType: 'MASTER', duration: 2, semesters: ['S1', 'S2', 'S3', 'S4'] },
   Cycle: { label: 'Ingénierie', dbType: 'CYCLE_INGENIEUR', duration: 3, semesters: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'] },
+  Doctorat: { label: 'Doctorat', dbType: 'DOCTORAT', duration: 3, semesters: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'] },
 };
 
 const cycleFromDb = (type: string): FiliereCycle => {
   if (type === 'PREPA') return 'Prepa';
   if (type === 'MASTER' || type === 'Master') return 'Master';
   if (type === 'CYCLE_INGENIEUR' || type === 'Cycle' || type === 'CYCLE') return 'Cycle';
+  if (type === 'DOCTORAT') return 'Doctorat';
   return 'Licence';
 };
 
@@ -572,7 +574,7 @@ const FormationsManage: React.FC = () => {
 
       {/* Filters */}
       <div className="flex gap-2">
-        {(['Tous', 'Prepa', 'Licence', 'Cycle', 'Master'] as FilterType[]).map(type => (
+        {(['Tous', 'Prepa', 'Licence', 'Cycle', 'Master', 'Doctorat'] as FilterType[]).map(type => (
           <button key={type} onClick={() => setFilterType(type)} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${filterType === type ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}>
             {type === 'Tous' ? 'Tous' : CYCLE_CONFIG[type].label}
           </button>
@@ -783,6 +785,7 @@ const FormationsManage: React.FC = () => {
                       <option value="Licence">Licence - 3 ans</option>
                       <option value="Cycle">Ingénierie - 3 ans</option>
                       <option value="Master">Master - 2 ans</option>
+                      <option value="Doctorat">Doctorat - 3 ans</option>
                     </select>
                   </div>
                 </div>

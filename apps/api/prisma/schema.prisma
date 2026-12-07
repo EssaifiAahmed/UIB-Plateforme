@@ -1210,6 +1210,7 @@ enum TypeFiliere {
   LICENCE
   MASTER
   CYCLE_INGENIEUR
+  DOCTORAT
 }
 
 enum TypePeriode {
