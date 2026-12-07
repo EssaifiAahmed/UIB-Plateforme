@@ -34,7 +34,7 @@ Les informations du Ministère sont saisies **par le candidat lui-même**, dans 
 
 | Page du formulaire | Champs ajoutés |
 |---|---|
-| Page 1 — Informations personnelles | Nom et prénom en arabe, pays d'origine (liste officielle), situation de handicap. CNE / Massar et nom en arabe obligatoires pour un candidat marocain. |
+| Page 1 — Informations personnelles | Nom et prénom en arabe, pays d'origine (liste officielle), situation de handicap, fonctionnaire (oui / non). CNE / Massar et nom en arabe obligatoires pour un candidat marocain. |
 | Page 2 — Choix de formation & cursus | Série du bac (143 séries officielles, groupées marocain / étranger), année du bac, diplôme d'accès (si Bac+2 / Bac+3), mention, lieu d'obtention (province ou « Province étrangère »). |
 
 Parcours des données :

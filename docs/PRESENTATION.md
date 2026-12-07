@@ -22,7 +22,7 @@ sans aucune saisie de la scolarité.
 
 | Couche | Ce que j'ai fait |
 |---|---|
-| **Formulaire d'inscription en ligne (site UIB)** | Ajout des champs Ministère : nom et prénom **en arabe**, pays d'origine, situation de handicap (page 1) ; **série du bac** (143 séries officielles), année du bac, diplôme d'accès, mention, **lieu d'obtention** (page 2). Listes de recherche officielles, contrôles et messages d'erreur clairs ; CNE / Massar obligatoire seulement pour les marocains. Le récapitulatif et le reçu affichent ces informations. |
+| **Formulaire d'inscription en ligne (site UIB)** | Ajout des champs Ministère : nom et prénom **en arabe**, pays d'origine, situation de handicap, fonctionnaire ou non (page 1) ; **série du bac** (143 séries officielles), année du bac, diplôme d'accès, mention, **lieu d'obtention** (page 2). Listes de recherche officielles, contrôles et messages d'erreur clairs ; CNE / Massar obligatoire seulement pour les marocains. Le récapitulatif et le reçu affichent ces informations. |
 | **Admission (API)** | Le dossier envoyé est **revérifié par le serveur** avec les règles du Ministère (refus avec la liste des erreurs) et les valeurs sont enregistrées au format officiel (ex. « très bien » → `tb`). À l'admission, elles sont **recopiées dans la fiche étudiant**, avec la 1re année d'inscription. 7 colonnes ajoutées à `DossierCandidature` (migration `20261207000000_add_candidature_ministere_fields`). |
 | **Espace directeur pédagogique** | Dans « Admissions & Dossiers », le dossier affiche les informations Ministère saisies par le candidat. |
 | **Base de données** | 12 colonnes ajoutées à `Etudiant` (pays d'origine, diplôme d'accès, spécialité, mention, lieu d'obtention, 1re année d'inscription, handicap, résident, fonctionnaire, mobilité, annexe, documents fournis), nom et prénom **en arabe** dans `Personne`, **code Ministère** et année d'accréditation dans `Filiere`. Migration `20261205000000_add_ministere_declaration_fields` : uniquement des ajouts. |
@@ -105,7 +105,7 @@ joindre la CIN (PDF) et la photo. **Laisser le nom en arabe vide**, cliquer **«
 > code Massar sont obligatoires : le formulaire le dit tout de suite, avec un message clair. »
 
 **Action :** nom en arabe `بناني`, prénom en arabe `سلمى` (le champ s'écrit de droite à gauche), « Pays d'origine » : taper
-`mar` → **« Maroc »**, « Situation de handicap » : « Aucun handicap ». **« Suivant »**.
+`mar` → **« Maroc »**, « Situation de handicap » : « Aucun handicap », « Êtes-vous fonctionnaire ? » : « Non ». **« Suivant »**.
 
 > « Le pays se choisit dans la liste officielle des 249 pays. Pour un candidat étranger, le CNE n'est pas demandé : le
 > Ministère utilise alors le code “be”. »
@@ -131,7 +131,7 @@ diplôme et le relevé du bac, choisir la formation (Campus 1 → école → Lic
 
 **Où cliquer :** menu de gauche → **« Admissions & Dossiers »** → cliquer sur le dossier de **BENNANI Salma**.
 
-**Montrer :** dans « Informations personnelles » : « Nom en arabe », « Pays d'origine », « Handicap » ; dans « Profil
+**Montrer :** dans « Informations personnelles » : « Nom en arabe », « Pays d'origine », « Handicap », « Fonctionnaire » ; dans « Profil
 académique saisi » : « Série du bac », « Année du bac », « Mention », « Lieu d'obtention ».
 
 > « Le directeur pédagogique voit tout ce que l'étudiant a saisi. »
@@ -284,6 +284,8 @@ Lancer les tests devant le jury : `cd apps\api` puis `npx jest src/modules/minis
 | Qu'as-tu fait exactement ? | L'inscription en ligne complète (l'étudiant saisit sur le site toutes les informations du Ministère, contrôlées et enregistrées en base, recopiées dans sa fiche à l'admission), la déclaration Ministère (base, API, interface, formulaire, export, import) et la correction de la page Inscriptions Annuelles. L'ERP et la première version du formulaire de candidature existaient déjà. |
 | Comment un nouvel étudiant s'inscrit ? | Sur le site : création du compte (email + code de vérification), formulaire en 3 pages, envoi. Le directeur pédagogique étudie le dossier et l'admet : la fiche étudiant est créée avec son code Apogée, son inscription annuelle et ses informations Ministère. |
 | Et si l'étudiant se trompe ? | Le formulaire refuse la saisie avec un message clair, et le serveur refait les mêmes contrôles. Si une information manque malgré tout (ex. étudiant inscrit avant cette évolution), la déclaration l'affiche « à corriger » et la scolarité complète avec « Compléter ». |
+| Qui remplit les 25 colonnes du fichier Ministère ? | **L'étudiant** au formulaire : identité (Massar/CNE, CIN ou passeport, nom, prénom, sexe, date de naissance, pays), diplôme d'accès, série et année du bac, spécialité, mention, lieu d'obtention, handicap, fonctionnaire. **L'ERP**, automatiquement : code filière (rattaché une fois pour toutes par la scolarité), niveau, situation N/R/P, 1re année d'inscription, pourcentage de bourse. **Par défaut « Non »**, modifiable par la scolarité avec « Compléter » : résident (cité universitaire) et mobilité, décidés par l'école après l'admission ; documents fournis et annexe sont facultatifs. |
+| Qui accepte l'inscription ? | Le **directeur pédagogique** de l'école, dans « Admissions & Dossiers » (il décide aussi de la bourse). La scolarité ne valide pas les inscriptions : elle contrôle la déclaration, corrige si besoin et dépose le fichier au Ministère. |
 | Pourquoi le CNE n'est pas toujours obligatoire ? | Il n'existe que pour les bacheliers marocains. Un étudiant étranger donne son passeport, et la déclaration utilise le code « be » exigé par le Ministère. |
 | Les listes officielles sont en base ? | Non, dans un fichier de référence côté serveur, généré depuis les Excel du Ministère : ce sont des listes officielles en lecture seule. En base, on stocke seulement les valeurs choisies (ex. le code de chaque filière). |
 | Et si le Ministère change ses listes ? | On remplace les Excel dans `docs/referentiels`, puis `python scripts/build-referentiels.py`. Aucun code à modifier. |
