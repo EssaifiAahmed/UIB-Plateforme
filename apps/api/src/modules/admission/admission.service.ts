@@ -1359,7 +1359,8 @@ export class AdmissionService {
         voeux: {
           orderBy: { ordre: "asc" },
           include: {
-            filiere: true,
+            filiere: { include: { departement: { include: { ecole: { select: { id_ecole: true, nom: true } } } } } },
+            campus: { select: { id_campus: true, nom: true, ville: true } },
           },
         },
         campus: true,

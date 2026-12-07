@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import uibLogo from "@/assets/uib-logo.png";
 import { useNavigate } from "react-router-dom";
 import { deleteAdmissionDraft } from "../utils/admissionDraftApi";
+import { dossierToAdmissionFormData } from "../utils/dossierToAdmissionFormData";
 
 const parseChoiceId = (...values: any[]) => {
   for (const value of values) {
@@ -25,7 +26,8 @@ const normalizeProgramChoices = (choices: any[] = []) =>
     formationId: parseChoiceId(choice.formationId, choice.filiereId, choice.filiere_id, choice.id_filiere, choice.formation?.id_filiere, choice.filiere?.id_filiere),
   }));
 
-export const Step7SummaryReceipt: React.FC = () => {
+/** consultation : affiche seulement le reçu du dossier déjà envoyé, sans jamais soumettre. */
+export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ consultation = false }) => {
   const { formData, pendingSubmission, clearPendingSubmission, setStep } = useAdmissionStore();
   const navigate = useNavigate();
   const [loading, setLoading] = useState<boolean>(true);
@@ -38,12 +40,13 @@ export const Step7SummaryReceipt: React.FC = () => {
         setLoading(true);
         setError(null);
 
-        if (!pendingSubmission) {
+        if (consultation || !pendingSubmission) {
           const existingDossier = await erpApi.get("/admissions/my-dossier");
           if (existingDossier.data) {
             setSubmittedDossier(existingDossier.data);
             return;
           }
+          if (consultation) throw new Error("Aucune candidature envoyée pour le moment.");
         }
 
         const programChoices = normalizeProgramChoices(formData.programChoices || []);
@@ -137,7 +140,7 @@ export const Step7SummaryReceipt: React.FC = () => {
     };
 
     loadOrSubmitDossier();
-  }, [clearPendingSubmission, formData, pendingSubmission]);
+  }, [clearPendingSubmission, consultation, formData, pendingSubmission]);
 
   const handlePrint = () => {
     window.print();
@@ -186,6 +189,8 @@ export const Step7SummaryReceipt: React.FC = () => {
     );
   }
 
+  // Le reçu reflète le dossier enregistré (consultable plus tard depuis le suivi de candidature).
+  const recu = submittedDossier ? { ...formData, ...dossierToAdmissionFormData(submittedDossier, consultation ? {} : formData) } : formData;
   const receiptNumber = submittedDossier ? `UIB-${submittedDossier.id_dossier}-${new Date().getFullYear()}` : `UIB-TEMP-${Math.floor(1000 + Math.random() * 9000)}`;
   const formattedDate = new Date(submittedDossier?.date_soumission || new Date()).toLocaleDateString("fr-FR", {
     day: "numeric",
@@ -302,18 +307,18 @@ export const Step7SummaryReceipt: React.FC = () => {
               1. Informations Personnelles
             </h4>
             <div className="space-y-2">
-              <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{formData.nom} {formData.prenom}</span></p>
-              <p className="text-slate-600 font-medium">{formData.documentType === "PASSPORT" ? "Passeport" : "CNI"} : <span className="font-medium text-slate-850">{formData.identityDocumentNumber}</span></p>
-              {(formData.nomAr || formData.prenomAr) && (
-                <p className="text-slate-600 font-medium">Nom en arabe : <span dir="rtl" className="font-semibold text-slate-800">{formData.nomAr} {formData.prenomAr}</span></p>
+              <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{recu.nom} {recu.prenom}</span></p>
+              <p className="text-slate-600 font-medium">{recu.documentType === "PASSPORT" ? "Passeport" : "CNI"} : <span className="font-medium text-slate-850">{recu.identityDocumentNumber}</span></p>
+              {(recu.nomAr || recu.prenomAr) && (
+                <p className="text-slate-600 font-medium">Nom en arabe : <span dir="rtl" className="font-semibold text-slate-800">{recu.nomAr} {recu.prenomAr}</span></p>
               )}
-              <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{formData.cne || "—"}</span></p>
-              <p className="text-slate-600 font-medium">Téléphone : <span className="font-medium text-slate-850">{formData.phone}</span></p>
-              <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{formData.email}</span></p>
-              <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{formData.nationality}</span></p>
-              <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{formData.paysOrigine}</span></p>
-              <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{formData.birthDate}</span></p>
-              <p className="text-slate-600 font-medium">Lieu de Naissance : <span className="font-medium text-slate-850">{formData.lieuNaissance}</span></p>
+              <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{recu.cne || "—"}</span></p>
+              <p className="text-slate-600 font-medium">Téléphone : <span className="font-medium text-slate-850">{recu.phone}</span></p>
+              <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{recu.email}</span></p>
+              <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{recu.nationality}</span></p>
+              <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{recu.paysOrigine}</span></p>
+              <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{recu.birthDate}</span></p>
+              <p className="text-slate-600 font-medium">Lieu de Naissance : <span className="font-medium text-slate-850">{recu.lieuNaissance}</span></p>
             </div>
           </div>
 
@@ -323,12 +328,12 @@ export const Step7SummaryReceipt: React.FC = () => {
                 2. Profil Académique
               </h4>
               <div className="space-y-2">
-                <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{formData.diplomaType}</span></p>
-                <p className="text-slate-600 font-medium">Baccalauréat : <span className="font-semibold text-slate-800">{formData.bacType} ({formData.bacAnnee})</span></p>
-                <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{formData.noteBacTotal} / 20</span></p>
-                <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{formData.lieuObtention}</span></p>
-                {(formData.diplomaType === "bac+2" || formData.diplomaType === "bac+3") && (
-                  <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{formData.diplomeAcces} ({formData.anneeDiplome}), {formData.etablissementDiplome}</span></p>
+                <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{recu.diplomaType}</span></p>
+                <p className="text-slate-600 font-medium">Baccalauréat : <span className="font-semibold text-slate-800">{recu.bacType} ({recu.bacAnnee})</span></p>
+                <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{recu.noteBacTotal} / 20</span></p>
+                <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{recu.lieuObtention}</span></p>
+                {(recu.diplomaType === "bac+2" || recu.diplomaType === "bac+3") && (
+                  <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{recu.diplomeAcces} ({recu.anneeDiplome}), {recu.etablissementDiplome}</span></p>
                 )}
               </div>
             </div>
@@ -339,13 +344,13 @@ export const Step7SummaryReceipt: React.FC = () => {
               </h4>
               <div>
                 <p className="text-slate-600 font-medium">Demande de Bourse :
-                  <span className={`ml-2 px-2 py-0.5 rounded text-xs font-semibold uppercase ${formData.scholarshipRequested ? "bg-green-100/70 text-green-800" : "bg-slate-200 text-slate-600"}`}>
-                    {formData.scholarshipRequested ? "Oui" : "Non"}
+                  <span className={`ml-2 px-2 py-0.5 rounded text-xs font-semibold uppercase ${recu.scholarshipRequested ? "bg-green-100/70 text-green-800" : "bg-slate-200 text-slate-600"}`}>
+                    {recu.scholarshipRequested ? "Oui" : "Non"}
                   </span>
                 </p>
-                {formData.scholarshipRequested && (
+                {recu.scholarshipRequested && (
                   <p className="text-slate-600 font-medium mt-2">
-                    Document RSU : <span className="font-medium text-slate-850">{formData.rsuDocumentUrl ? "Fourni" : "Non fourni"}</span>
+                    Document RSU : <span className="font-medium text-slate-850">{recu.rsuDocumentUrl ? "Fourni" : "Non fourni"}</span>
                   </p>
                 )}
               </div>
@@ -373,8 +378,8 @@ export const Step7SummaryReceipt: React.FC = () => {
                     <tr key={idx} className="border-b border-slate-200 font-medium text-slate-700">
                       <td className="py-3 font-semibold text-[#00599C]">Choix {idx + 1}</td>
                       <td className="py-3 font-semibold text-slate-900">{voeu.filiere?.nom}</td>
-                      <td className="py-3">{submittedDossier.ecole?.nom}</td>
-                      <td className="py-3 font-semibold">{submittedDossier.campus?.nom}</td>
+                      <td className="py-3">{voeu.filiere?.departement?.ecole?.nom || submittedDossier.ecole?.nom}</td>
+                      <td className="py-3 font-semibold">{voeu.campus?.nom || submittedDossier.campus?.nom}</td>
                     </tr>
                   ))
                 ) : (

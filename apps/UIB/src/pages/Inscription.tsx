@@ -81,12 +81,12 @@ export default function InscriptionPage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50">
-            <Header />
-            <main className="py-20">
+        <div className="min-h-screen bg-slate-50 print:min-h-0">
+            <div className="no-print"><Header /></div>
+            <main className="py-20 print:p-0">
                 <AdmissionWizard />
             </main>
-            <Footer />
+            <div className="no-print"><Footer /></div>
         </div>
     );
 }

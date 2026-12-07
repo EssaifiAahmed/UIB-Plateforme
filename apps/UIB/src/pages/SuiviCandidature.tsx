@@ -3,7 +3,7 @@ import Footer from "@/reusable_sections/Footer";
 import { erpApi } from "@/lib/erpApi";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, Clock3, FileText, PencilLine, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Clock3, FileText, PencilLine, Printer, XCircle } from "lucide-react";
 
 const dossierStatusLabels: Record<string, string> = {
   SOUMIS: "Dossier soumis",
@@ -127,6 +127,13 @@ export default function SuiviCandidature() {
                         Soumis le {new Date(dossier.date_soumission).toLocaleDateString("fr-FR")}
                       </p>
                     )}
+                    <Link
+                      to="/recu-candidature"
+                      className="mt-3 mr-2 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Mon reçu (PDF)
+                    </Link>
                     {!isAdmitted ? (
                       <Link
                         to="/inscription"
