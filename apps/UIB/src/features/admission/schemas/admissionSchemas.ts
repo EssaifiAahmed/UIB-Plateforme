@@ -6,6 +6,9 @@ export const MAX_PROGRAM_CHOICES = 5;
 const personNameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/;
 const cniMoroccoRegex = /^[A-Z]{1,2}\d{4,8}$/;
 const icaoPassportRegex = /^[A-Z0-9]{6,9}$/;
+// Règles du Ministère (identiques à celles de l'ERP) : Massar = lettre + 9 chiffres, CNE = 10 chiffres.
+const massarRegex = /^([A-Z]\d{9}|\d{10})$/;
+const arabicNameRegex = /^[؀-ۿ\s'-]+$/;
 
 const firstBrowserFile = (value: unknown): File | null => {
   if (!value || typeof File === "undefined") return null;
@@ -98,7 +101,12 @@ export const step3Schema = z.object({
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
   documentType: z.enum(["CNI", "PASSPORT"]),
   identityDocumentNumber: z.string().min(5, "Numéro de document requis"),
-  cne: z.string().min(8, "CNE/MASSAR requis").max(15, "CNE/MASSAR limité à 15 caractères").regex(/^[A-Z0-9]+$/i, "CNE/MASSAR doit contenir uniquement lettres et chiffres"),
+  cne: z.string().max(10, "CNE/MASSAR limité à 10 caractères").optional(),
+  // Informations exigées par le Ministère
+  nomAr: z.string().optional(),
+  prenomAr: z.string().optional(),
+  paysOrigine: z.string().min(1, "Pays d'origine requis"),
+  handicap: z.string().min(1, "Indiquez votre situation de handicap"),
   cniDocument: z.any().optional(),
   cniDocumentUrl: z.string().optional(),
   profilePhoto: z.any().optional(),
@@ -114,6 +122,23 @@ export const step3Schema = z.object({
 
   if (!isValidPhoneForCountry(data.phone, data.phoneCountryCode)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Numéro de téléphone invalide pour l'indicatif sélectionné", path: ["phone"] });
+  }
+
+  const marocain = data.paysOrigine === "Maroc";
+  const cne = data.cne?.trim().toUpperCase() || "";
+  if (marocain && !cne) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis pour les candidats marocains", path: ["cne"] });
+  } else if (cne && !massarRegex.test(cne)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format attendu : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres", path: ["cne"] });
+  }
+
+  for (const [champ, libelle] of [["nomAr", "Le nom"], ["prenomAr", "Le prénom"]] as const) {
+    const valeur = data[champ]?.trim() || "";
+    if (marocain && !valeur) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${libelle} en arabe est requis pour les candidats marocains`, path: [champ] });
+    } else if (valeur && !arabicNameRegex.test(valeur)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${libelle} doit être écrit en caractères arabes`, path: [champ] });
+    }
   }
 
   const documentNumber = data.identityDocumentNumber.trim().toUpperCase();
@@ -176,6 +201,12 @@ export const step5Schema = z.object({
   diplomaType: z.enum(["bac", "bac+2", "bac+3"]),
   bacType: z.string().optional(),
   bacTypeOther: z.string().optional(),
+  // Informations exigées par le Ministère (codes et libellés officiels)
+  bacSerie: z.string().min(1, "Série du baccalauréat requise"),
+  bacAnnee: z.string().min(1, "Année d'obtention du bac requise"),
+  diplomeAcces: z.string().optional(),
+  mentionDiplome: z.string().min(1, "Mention requise"),
+  lieuObtention: z.string().min(1, "Lieu d'obtention requis"),
   bac2DiplomaType: z.string().optional(),
   bac2Field: z.string().optional(),
   bac3DiplomaType: z.string().optional(),
@@ -214,13 +245,13 @@ export const step5Schema = z.object({
   validateRequiredNote(data.noteNationale, "Note nationale", ctx, ["noteNationale"]);
   validateRequiredNote(data.noteBacTotal, "Note totale du Bac", ctx, ["noteBacTotal"]);
 
-  if (data.diplomaType === "bac") {
-    if (!data.bacType) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Type de baccalauréat requis", path: ["bacType"] });
-    }
-    if (data.bacType === "AUTRE" && !data.bacTypeOther?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Précisez le type de baccalauréat", path: ["bacTypeOther"] });
-    }
+  const anneeBac = Number(data.bacAnnee);
+  if (data.bacAnnee && (!Number.isInteger(anneeBac) || anneeBac < 1950 || anneeBac > new Date().getFullYear())) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Année entre 1950 et ${new Date().getFullYear()}`, path: ["bacAnnee"] });
+  }
+
+  if (data.diplomaType !== "bac" && !data.diplomeAcces?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Intitulé officiel du diplôme requis", path: ["diplomeAcces"] });
   }
 
   if (data.diplomaType === "bac+2") {

@@ -6,6 +6,7 @@ import { useAdmissionStore } from "../store/useAdmissionStore";
 import { User, Calendar, Flag, Phone, MapPin, CreditCard, FileText, ArrowRight, Camera, ChevronDown, Search } from "lucide-react";
 import { uploadAdmissionFile } from "../utils/uploadAdmissionFile";
 import { buildInternationalPhone, countryOptions, defaultCountry, findCountryByCode, findCountryByName, findCountryByPhone, getNationalPhoneValue, normalizeCountrySearch } from "../utils/countries";
+import { HANDICAPS, PAYS_MAROC, useReferentielsMinistere, valeurOfficielle } from "../utils/referentielsMinistere";
 
 export const Step3PersonalInfo: React.FC = () => {
   const { updateFormData, nextStep, formData } = useAdmissionStore();
@@ -22,7 +23,8 @@ export const Step3PersonalInfo: React.FC = () => {
     date.setFullYear(date.getFullYear() - 17);
     return date.toISOString().slice(0, 10);
   }, []);
-  const { register, handleSubmit, watch, control, setValue, formState: { errors } } = useForm<Step3Data>({
+  const { refs, erreur: erreurReferentiels } = useReferentielsMinistere();
+  const { register, handleSubmit, watch, control, setValue, getValues, setError, formState: { errors } } = useForm<Step3Data>({
     resolver: zodResolver(step3Schema),
     defaultValues: {
       ...formData,
@@ -32,11 +34,15 @@ export const Step3PersonalInfo: React.FC = () => {
       nationality: initialCountry?.name || "Maroc",
       phone: getNationalPhoneValue(formData.phone, initialPhoneCountry),
       phoneCountryCode: initialPhoneCountry?.code || "MA",
+      paysOrigine: formData.paysOrigine || initialCountry?.name || PAYS_MAROC,
+      handicap: formData.handicap || "N",
     } as Step3Data,
   });
 
   const selectedNationality = useWatch({ control, name: "nationality" });
   const selectedDocumentType = useWatch({ control, name: "documentType" });
+  const paysOrigine = useWatch({ control, name: "paysOrigine" });
+  const marocain = paysOrigine === PAYS_MAROC;
   const selectedCountry = findCountryByName(selectedNationality) || defaultCountry;
   const filteredCountries = useMemo(() => {
     const query = normalizeCountrySearch(countrySearch);
@@ -71,6 +77,12 @@ export const Step3PersonalInfo: React.FC = () => {
   }, [selectedPhoneCountry, setValue]);
 
   const onSubmit = async (data: Step3Data) => {
+    // Le pays d'origine doit figurer dans la liste officielle du Ministère.
+    const pays = valeurOfficielle(refs?.pays, data.paysOrigine);
+    if (refs && !pays) {
+      setError("paysOrigine", { message: "Choisissez un pays dans la liste proposée" });
+      return;
+    }
     setIsUploading(true);
     try {
       const { cniDocument, profilePhoto, ...cleanData } = data as Step3Data & { cniDocument?: unknown; profilePhoto?: unknown };
@@ -81,6 +93,10 @@ export const Step3PersonalInfo: React.FC = () => {
       updateFormData({
         ...cleanData,
         identityDocumentNumber: cleanData.identityDocumentNumber.trim().toUpperCase(),
+        cne: cleanData.cne?.trim().toUpperCase() || "",
+        nomAr: cleanData.nomAr?.trim() || "",
+        prenomAr: cleanData.prenomAr?.trim() || "",
+        paysOrigine: pays || cleanData.paysOrigine,
         phone: buildInternationalPhone(cleanData.phone, selectedPhoneCountry?.dialCode),
         ...(cniDocumentUrl ? { cniDocumentUrl } : {}),
         ...(profilePhotoUrl ? { profilePhotoUrl } : {}),
@@ -127,13 +143,16 @@ export const Step3PersonalInfo: React.FC = () => {
         {/* CNE seul dans la colonne de droite */}
         <div className="space-y-4">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CNE / Code MASSAR</label>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CNE / Code MASSAR {marocain && <span className="text-red-500">*</span>}</label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <FileText size={16} />
               </span>
-              <input {...register("cne")} maxLength={15} placeholder="Ex: K123456789" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+              <input {...register("cne")} maxLength={10} placeholder="Ex: R130000000" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
             </div>
+            <p className="text-[10px] text-slate-400 font-semibold mt-1">
+              {marocain ? "Une lettre suivie de 9 chiffres, ou 10 chiffres." : "Facultatif si vous n'avez pas été scolarisé(e) au Maroc."}
+            </p>
             {errors.cne && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cne.message}</p>}
           </div>
         </div>
@@ -188,6 +207,10 @@ export const Step3PersonalInfo: React.FC = () => {
                       key={country.code}
                       type="button"
                       onClick={() => {
+                        const paysActuel = getValues("paysOrigine");
+                        if (!paysActuel || paysActuel === getValues("nationality")) {
+                          setValue("paysOrigine", country.name, { shouldValidate: true, shouldDirty: true });
+                        }
                         setValue("nationality", country.name, { shouldValidate: true, shouldDirty: true });
                         setCountryMenuOpen(false);
                         setCountrySearch("");
@@ -300,6 +323,46 @@ export const Step3PersonalInfo: React.FC = () => {
             <input {...register("identityDocumentNumber")} placeholder={selectedDocumentType === "PASSPORT" ? "Ex: AB1234567" : "Ex: AB123456"} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
           </div>
           {errors.identityDocumentNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.identityDocumentNumber.message}</p>}
+      </div>
+
+      <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-4">
+        <div>
+          <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest">Informations demandées par le Ministère</h3>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Elles figurent dans la déclaration officielle des inscrits. Les listes sont celles du Ministère de l'Enseignement Supérieur.
+          </p>
+          {erreurReferentiels && (
+            <p className="text-amber-700 text-[11px] font-semibold mt-2">Listes officielles momentanément indisponibles : vos saisies seront vérifiées à l'envoi du dossier.</p>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom en arabe {marocain && <span className="text-red-500">*</span>}</label>
+            <input {...register("nomAr")} dir="rtl" lang="ar" placeholder="الاسم العائلي" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right" />
+            {errors.nomAr && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nomAr.message}</p>}
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Prénom en arabe {marocain && <span className="text-red-500">*</span>}</label>
+            <input {...register("prenomAr")} dir="rtl" lang="ar" placeholder="الاسم الشخصي" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right" />
+            {errors.prenomAr && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.prenomAr.message}</p>}
+          </div>
+          <div>
+            <label htmlFor="paysOrigine" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Pays d'origine <span className="text-red-500">*</span></label>
+            <input id="paysOrigine" {...register("paysOrigine")} list="liste-pays-officiels" autoComplete="off" placeholder="Tapez pour chercher (ex. Maroc)" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+            <datalist id="liste-pays-officiels">
+              {refs?.pays.map((pays) => <option key={pays} value={pays} />)}
+            </datalist>
+            {errors.paysOrigine && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.paysOrigine.message}</p>}
+          </div>
+          <div>
+            <label htmlFor="handicap" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Situation de handicap <span className="text-red-500">*</span></label>
+            <select id="handicap" {...register("handicap")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+              {Object.entries(HANDICAPS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
+            </select>
+            <p className="text-[10px] text-slate-400 font-semibold mt-1">Permet à l'université de prévoir un accompagnement adapté.</p>
+            {errors.handicap && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.handicap.message}</p>}
+          </div>
+        </div>
       </div>
 
       <div>

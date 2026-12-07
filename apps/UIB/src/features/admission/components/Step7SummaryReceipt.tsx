@@ -103,6 +103,16 @@ export const Step7SummaryReceipt: React.FC = () => {
           diplome_bac3_url: formData.diplomeBac3Url || undefined,
           releve_notes_bac3_url: formData.releveNotesBac3Url || undefined,
           justificatif_bourse_url: formData.scholarshipRequested ? formData.financialJustificationUrl || undefined : undefined,
+          // Informations exigées par le Ministère (contrôlées par l'ERP avec les nomenclatures officielles)
+          nom_ar: formData.nomAr || undefined,
+          prenom_ar: formData.prenomAr || undefined,
+          pays_origine: formData.paysOrigine || undefined,
+          diplome_acces: formData.diplomeAcces || undefined,
+          bac_serie: formData.bacSerie || undefined,
+          bac_annee: formData.bacAnnee ? parseInt(formData.bacAnnee, 10) : undefined,
+          mention_diplome_acces: formData.mentionDiplome || undefined,
+          lieu_obtention_diplome: formData.lieuObtention || undefined,
+          handicap: formData.handicap || undefined,
           programChoices,
         };
 
@@ -289,10 +299,14 @@ export const Step7SummaryReceipt: React.FC = () => {
             <div className="space-y-2">
               <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{formData.nom} {formData.prenom}</span></p>
               <p className="text-slate-600 font-medium">{formData.documentType === "PASSPORT" ? "Passeport" : "CNI"} : <span className="font-medium text-slate-850">{formData.identityDocumentNumber}</span></p>
-              <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{formData.cne}</span></p>
+              {(formData.nomAr || formData.prenomAr) && (
+                <p className="text-slate-600 font-medium">Nom en arabe : <span dir="rtl" className="font-semibold text-slate-800">{formData.nomAr} {formData.prenomAr}</span></p>
+              )}
+              <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{formData.cne || "—"}</span></p>
               <p className="text-slate-600 font-medium">Téléphone : <span className="font-medium text-slate-850">{formData.phone}</span></p>
               <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{formData.email}</span></p>
               <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{formData.nationality}</span></p>
+              <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{formData.paysOrigine}</span></p>
               <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{formData.birthDate}</span></p>
             </div>
           </div>
@@ -304,7 +318,9 @@ export const Step7SummaryReceipt: React.FC = () => {
               </h4>
               <div className="space-y-2">
                 <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{formData.diplomaType}</span></p>
+                <p className="text-slate-600 font-medium">Baccalauréat : <span className="font-semibold text-slate-800">{formData.bacType} ({formData.bacAnnee})</span></p>
                 <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{formData.noteBacTotal} / 20</span></p>
+                <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{formData.lieuObtention}</span></p>
                 {(formData.diplomaType === "bac+2" || formData.diplomaType === "bac+3") && (
                   <p className="text-slate-600 font-medium">Parcours Post-Bac : <span className="font-medium text-slate-850">Semestres Universitaires validés</span></p>
                 )}
