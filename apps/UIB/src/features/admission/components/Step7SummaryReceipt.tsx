@@ -353,7 +353,6 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
                 {(recu.noteRegionale || recu.noteNationale) && (
                   <p className="text-slate-600 font-medium">Notes du bac : <span className="font-medium text-slate-850">régionale {recu.noteRegionale || "—"} · nationale {recu.noteNationale || "—"}</span></p>
                 )}
-                <p className="text-slate-600 font-medium">Moyenne Baccalauréat : <span className="font-semibold text-slate-800">{recu.noteBacTotal} / 20</span></p>
                 {recu.diplomaType === "bac" ? (
                   <p className="text-slate-600 font-medium">Mention du bac : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionDiplome || ""] || "—"}</span></p>
                 ) : (

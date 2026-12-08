@@ -218,14 +218,6 @@ export const Step5ProgramChoices: React.FC = () => {
   const noteNationaleVal = useWatch({ control, name: "noteNationale" });
   const programChoicesWatch = useWatch({ control, name: "programChoices" }) || [];
 
-  const s1 = useWatch({ control, name: "notesS1" });
-  const s2 = useWatch({ control, name: "notesS2" });
-  const s3 = useWatch({ control, name: "notesS3" });
-  const s4 = useWatch({ control, name: "notesS4" });
-  const s5 = useWatch({ control, name: "notesS5" });
-  const s6 = useWatch({ control, name: "notesS6" });
-
-  const [moyenneDiplome, setMoyenneDiplome] = useState<string>("");
   const allowedProgramTypes = useMemo(() => getAllowedProgramTypes(diplomaType), [diplomaType]);
   const campusById = useMemo(() => new Map(campuses.map((campus) => [campus.id, campus])), [campuses]);
   const schoolById = useMemo(() => new Map(schools.map((school) => [school.id, school])), [schools]);
@@ -258,20 +250,6 @@ export const Step5ProgramChoices: React.FC = () => {
       }
     });
   }, [allowedProgramTypes, programChoicesWatch, setValue]);
-
-  useEffect(() => {
-    const semesters = [s1, s2, s3, s4];
-    if (diplomaType === "bac+3") {
-      semesters.push(s5, s6);
-    }
-    const floatVals = semesters.map(v => parseFloat(v || "")).filter(v => !isNaN(v));
-    if (floatVals.length === semesters.length) {
-      const avg = floatVals.reduce((acc, curr) => acc + curr, 0) / semesters.length;
-      setMoyenneDiplome(avg.toFixed(2));
-    } else {
-      setMoyenneDiplome("");
-    }
-  }, [s1, s2, s3, s4, s5, s6, diplomaType]);
 
   const getFilteredFormations = (index: number) => {
     const choice = programChoicesWatch[index];
@@ -514,7 +492,7 @@ export const Step5ProgramChoices: React.FC = () => {
           <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">Saisie des notes</h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Note régionale</label>
             <input type="number" min="0" max="20" step="0.01" {...register("noteRegionale")} placeholder="00.00" className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
@@ -525,11 +503,8 @@ export const Step5ProgramChoices: React.FC = () => {
             <input type="number" min="0" max="20" step="0.01" {...register("noteNationale")} placeholder="00.00" className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
             {errors.noteNationale && <p className="text-red-500 text-[9px] mt-1">{errors.noteNationale.message}</p>}
           </div>
-          <div>
-            <label className="block text-[10px] font-bold text-[#00599C] uppercase mb-1">Moyenne Bac totale</label>
-            <input readOnly {...register("noteBacTotal")} className="w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-black text-[#00599C] cursor-not-allowed outline-none" />
-            {errors.noteBacTotal && <p className="text-red-500 text-[9px] mt-1">{errors.noteBacTotal.message}</p>}
-          </div>
+          {/* Moyenne du bac calculée et envoyée au dossier, mais non affichée au candidat. */}
+          <input type="hidden" {...register("noteBacTotal")} />
         </div>
 
         {(diplomaType === "bac+2" || diplomaType === "bac+3") && (
@@ -555,13 +530,6 @@ export const Step5ProgramChoices: React.FC = () => {
                 ))}
               </div>
             )}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-              <div>
-                <label className="block text-[10px] font-bold text-[#00599C] uppercase mb-1">Moyenne du diplôme</label>
-                <input readOnly value={moyenneDiplome} className="w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-black text-[#00599C] cursor-not-allowed outline-none" />
-              </div>
-            </div>
           </div>
         )}
       </div>
