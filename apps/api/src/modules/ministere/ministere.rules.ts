@@ -25,16 +25,12 @@ export const PAYS_MAROC = "Maroc";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 export const DIPLOME_BAC = "Baccalauréat";
 export const MASSAR_HORS_SYSTEME = "be";
-/** Candidats algériens : titre de séjour à la place de la CNIE (décision de l'établissement). */
-export const PAYS_TITRE_SEJOUR = "Algérie";
-
+/** PASSPORT seul : dossiers étrangers déposés avant l'exigence du titre de séjour. */
 export type PieceIdentite = "CNI" | "TITRE_SEJOUR" | "PASSPORT";
 
-/** Pièce d'identité exigée selon le pays d'origine : CNIE (Maroc), titre de séjour + passeport (Algérie), passeport (autres). */
+/** Pièce d'identité exigée : CNIE pour un marocain, titre de séjour + passeport pour tout candidat étranger. */
 export function pieceIdentiteAttendue(pays?: string | null): PieceIdentite {
-  if (pays === PAYS_MAROC) return "CNI";
-  if (pays === PAYS_TITRE_SEJOUR) return "TITRE_SEJOUR";
-  return "PASSPORT";
+  return pays === PAYS_MAROC ? "CNI" : "TITRE_SEJOUR";
 }
 
 /** Massar à déclarer : le code saisi, sinon « be » si l'étudiant vient d'un autre pays ou a un bac étranger. */

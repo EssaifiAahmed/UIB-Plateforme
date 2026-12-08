@@ -44,7 +44,7 @@ export class SubmitDossierDto {
   @IsOptional()
   passeport?: string;
 
-  @ApiPropertyOptional({ example: "AL123456", description: "Candidat algérien : N° du titre de séjour (en plus du passeport)" })
+  @ApiPropertyOptional({ example: "AL123456", description: "Candidat étranger : N° du titre de séjour (en plus du passeport)" })
   @IsString()
   @IsOptional()
   titre_sejour?: string;

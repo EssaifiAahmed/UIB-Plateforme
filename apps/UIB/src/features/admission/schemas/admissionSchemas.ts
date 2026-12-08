@@ -103,7 +103,7 @@ export const step3Schema = z.object({
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
   documentType: z.enum(["CNI", "PASSPORT", "TITRE_SEJOUR"]),
   identityDocumentNumber: z.string().min(5, "Numéro de document requis"),
-  // Candidat algérien : le passeport est demandé en plus du titre de séjour (déclaration du Ministère).
+  // Candidat étranger : le passeport est demandé en plus du titre de séjour (déclaration du Ministère).
   passportNumber: z.string().optional(),
   cne: z.string().max(10, "CNE/MASSAR limité à 10 caractères").optional(),
   // Bac hors système éducatif marocain : pas de code Massar, « be » pour le Ministère.

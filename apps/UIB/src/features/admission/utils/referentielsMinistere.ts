@@ -14,14 +14,11 @@ export type ReferentielsMinistere = {
 };
 
 export const PAYS_MAROC = "Maroc";
-/** Candidats algériens : titre de séjour à la place de la CNIE, en plus du passeport. */
-export const PAYS_TITRE_SEJOUR = "Algérie";
 
 export type PieceIdentite = "CNI" | "TITRE_SEJOUR" | "PASSPORT";
 
-/** Même règle que l'ERP : CNIE (Maroc), titre de séjour + passeport (Algérie), passeport (autres pays). */
-export const pieceIdentitePour = (pays?: string): PieceIdentite =>
-  pays === PAYS_MAROC ? "CNI" : pays === PAYS_TITRE_SEJOUR ? "TITRE_SEJOUR" : "PASSPORT";
+/** Même règle que l'ERP : CNIE pour un marocain, titre de séjour + passeport pour tout candidat étranger. */
+export const pieceIdentitePour = (pays?: string): PieceIdentite => (pays === PAYS_MAROC ? "CNI" : "TITRE_SEJOUR");
 export const DIPLOME_BAC = "Baccalauréat";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 

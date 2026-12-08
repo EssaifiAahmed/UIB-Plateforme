@@ -1106,7 +1106,7 @@ export class AdmissionService {
       throw new BadRequestException("Le numéro de CNIE est obligatoire pour un candidat marocain.");
     }
     if (documentType === "TITRE_SEJOUR" && !/^[A-Z0-9]{5,12}$/.test(normalizedTitreSejour || "")) {
-      throw new BadRequestException("Le numéro du titre de séjour est obligatoire pour un candidat algérien (5 à 12 lettres ou chiffres).");
+      throw new BadRequestException("Le numéro du titre de séjour est obligatoire pour un candidat étranger (5 à 12 lettres ou chiffres).");
     }
     if (documentType !== "CNI" && !normalizedPassport) {
       throw new BadRequestException("Le numéro de passeport est obligatoire pour un candidat étranger.");

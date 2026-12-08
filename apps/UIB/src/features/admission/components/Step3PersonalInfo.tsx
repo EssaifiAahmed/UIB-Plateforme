@@ -10,7 +10,7 @@ import { HANDICAPS, PAYS_MAROC, PieceIdentite, pieceIdentitePour, useReferentiel
 
 const PIECES: Record<PieceIdentite, { libelle: string; exemple: string; aide: string; document: string }> = {
   CNI: { libelle: "N° CNIE", exemple: "Ex : AB123456", aide: "CNIE requise pour les candidats marocains.", document: "CNIE (PDF recto-verso)" },
-  TITRE_SEJOUR: { libelle: "N° Titre de séjour", exemple: "Ex : AL123456", aide: "Candidats algériens : titre de séjour à la place de la CNIE, et passeport.", document: "Titre de séjour et passeport (un seul PDF)" },
+  TITRE_SEJOUR: { libelle: "N° Titre de séjour", exemple: "Ex : AL123456", aide: "Candidats étrangers : titre de séjour à la place de la CNIE, et passeport.", document: "Titre de séjour et passeport (un seul PDF)" },
   PASSPORT: { libelle: "N° Passeport", exemple: "Ex : AB1234567", aide: "Passeport requis pour les candidats non marocains.", document: "Passeport (PDF)" },
 };
 
