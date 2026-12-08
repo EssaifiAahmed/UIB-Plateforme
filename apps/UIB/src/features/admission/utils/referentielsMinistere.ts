@@ -7,8 +7,10 @@ export type ReferentielsMinistere = {
   provinces: string[];
   diplomes: string[];
   seriesBac: { code: string; libelle: string; type: "Marocain" | "Etranger" }[];
-  /** Diplômes d'accès proposés à un candidat Bac+2 ou Bac+3. */
+  /** Diplômes d'accès proposés selon le niveau (Bac+2 à Bac+5). */
   diplomesParNiveau: Record<string, string[]>;
+  /** Régions du Maroc (formulaire de bourse). */
+  regions: string[];
 };
 
 export const PAYS_MAROC = "Maroc";

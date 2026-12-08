@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { deleteAdmissionDraft } from "../utils/admissionDraftApi";
 import { dossierToAdmissionFormData } from "../utils/dossierToAdmissionFormData";
 import { HANDICAPS, MENTIONS } from "../utils/referentielsMinistere";
+import { PIECES_BOURSE, TYPES_BOURSE, TypeBourse } from "../schemas/admissionSchemas";
 
 const dateFr = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split("-").reverse().join("/") : iso || "—");
 
@@ -109,6 +110,13 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           notesS6: formData.notesS6 ? parseFloat(formData.notesS6) : undefined,
           demande_bourse: !!formData.scholarshipRequested,
           fich_rsu: formData.scholarshipRequested ? formData.rsuDocumentUrl || undefined : undefined,
+          bourse_type: formData.scholarshipRequested ? formData.bourseType || undefined : undefined,
+          bourse_etablissement: formData.scholarshipRequested ? formData.bourseEtablissement || undefined : undefined,
+          bourse_province: formData.scholarshipRequested ? formData.bourseProvince || undefined : undefined,
+          bourse_region: formData.scholarshipRequested ? formData.bourseRegion || undefined : undefined,
+          bourse_attestation_travail_url: formData.scholarshipRequested ? formData.attestationTravailUrl || undefined : undefined,
+          bourse_releve_bancaire_url: formData.scholarshipRequested ? formData.releveBancaireUrl || undefined : undefined,
+          bourse_attestation_revenu_url: formData.scholarshipRequested ? formData.attestationRevenuUrl || undefined : undefined,
           cin_url: formData.cniDocumentUrl || undefined,
           bac_url: formData.diplomeBacUrl || formData.diplomeBac2Url || formData.diplomeBac3Url || undefined,
           releve_notes_url: postBacReleveUrl || formData.releveNotesBacUrl || undefined,
@@ -392,9 +400,14 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
                   </span>
                 </p>
                 {recu.scholarshipRequested && (
-                  <p className="text-slate-600 font-medium mt-2">
-                    Document RSU : <span className="font-medium text-slate-850">{recu.rsuDocumentUrl ? "Fourni" : "Non fourni"}</span>
-                  </p>
+                  <>
+                    <p className="text-slate-600 font-medium mt-2">
+                      {TYPES_BOURSE[recu.bourseType as TypeBourse] || "Bourse"} — {recu.bourseEtablissement || "—"} · {recu.bourseProvince || "—"}, {recu.bourseRegion || "—"}
+                    </p>
+                    <p className="text-slate-600 font-medium mt-1">
+                      Pièces : {PIECES_BOURSE.map((p) => `${p.court} ${recu[p.url] ? "✓" : "manquant"}`).join(" · ")}
+                    </p>
+                  </>
                 )}
               </div>
             </div>

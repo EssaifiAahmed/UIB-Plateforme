@@ -134,6 +134,14 @@ export default function SuiviCandidature() {
                       <Printer className="h-4 w-4" />
                       Mon reçu (PDF)
                     </Link>
+                    <Link
+                      to="/pieces-a-fournir"
+                      target="_blank"
+                      className="mt-3 mr-2 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Pièces à fournir (PDF)
+                    </Link>
                     {!isAdmitted ? (
                       <Link
                         to="/inscription"

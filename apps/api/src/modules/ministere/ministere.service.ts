@@ -11,7 +11,7 @@ import { autoAssignSections } from "../../common/auto-section-assignment";
 import { UpdateDossierMinistereDto } from "./dto/ministere.dto";
 import {
   Anomalie, DIPLOME_BAC, DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, LigneDiplome,
-  LigneEtudiant, MASSAR_HORS_SYSTEME, PAYS_MAROC, REFERENTIELS, massarDeclare, formatAnneeUniversitaire, formatDateJJMMAAAA, normaliserMention,
+  LigneEtudiant, MASSAR_HORS_SYSTEME, PAYS_MAROC, REFERENTIELS, REGIONS_MAROC, TYPES_BOURSE, massarDeclare, formatAnneeUniversitaire, formatDateJJMMAAAA, normaliserMention,
   codeFilierePourCampus, normaliserSexe, ouiNon, parseDateJJMMAAAA, suggererCodesFiliere, villeEtablissement, trouverDiplome, trouverFiliereAccreditee,
   trouverPays, trouverProvince, trouverSerieBac, validerLigneDiplome, validerLigneEtudiant,
 } from "./ministere.rules";
@@ -59,7 +59,8 @@ export class MinistereService implements OnModuleInit {
   }
 
   referentiels() {
-    return REFERENTIELS;
+    // Régions et types de bourse : formulaire de demande de bourse (hors nomenclature du Ministère).
+    return { ...REFERENTIELS, regions: REGIONS_MAROC, typesBourse: TYPES_BOURSE };
   }
 
   // ── Année & périmètre ───────────────────────────────────────

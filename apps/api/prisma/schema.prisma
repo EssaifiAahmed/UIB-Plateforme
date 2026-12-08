@@ -1176,7 +1176,16 @@ model DossierCandidature {
   notes_s4                 Decimal?          @db.Decimal(4, 2)
   notes_s5                 Decimal?          @db.Decimal(4, 2)
   notes_s6                 Decimal?          @db.Decimal(4, 2)
-  justificatif_bourse_url  String?
+  justificatif_bourse_url  String?  // ancien justificatif unique (dossiers antérieurs)
+
+  // Demande de bourse : informations du boursier et pièces séparées (RSU = fich_rsu)
+  bourse_type                    String?  // EXCELLENCE | SOCIALE | AUTRE
+  bourse_etablissement           String?  // établissement / organisme qui accorde la bourse
+  bourse_province                String?  // province (nomenclature) de la famille
+  bourse_region                  String?
+  bourse_attestation_travail_url String?  // attestation de travail et de salaire (ou de non-travail) des parents
+  bourse_releve_bancaire_url     String?  // relevé bancaire des 3 derniers mois des parents
+  bourse_attestation_revenu_url  String?  // attestation de revenu (Trésorerie Générale / DGI)
 
   // Informations Ministère saisies par le candidat (recopiées dans Etudiant à l'admission)
   pays_origine             String?

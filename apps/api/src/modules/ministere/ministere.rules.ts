@@ -14,6 +14,13 @@ export const HANDICAPS = {
   AV: "Auditif visuel", MV: "Moteur visuel", T: "Auditif moteur visuel", XX: "Autres handicaps",
 } as const;
 export const SITUATIONS = { N: "Nouveau inscrit", R: "Redoublant", P: "Promu" } as const;
+/** Les 12 régions du Maroc (découpage 2015), plus « Étranger » pour une famille résidant hors du Maroc. */
+export const REGIONS_MAROC = [
+  "Tanger-Tétouan-Al Hoceïma", "L'Oriental", "Fès-Meknès", "Rabat-Salé-Kénitra", "Béni Mellal-Khénifra",
+  "Casablanca-Settat", "Marrakech-Safi", "Drâa-Tafilalet", "Souss-Massa", "Guelmim-Oued Noun",
+  "Laâyoune-Sakia El Hamra", "Dakhla-Oued Ed-Dahab", "Étranger",
+];
+export const TYPES_BOURSE = { EXCELLENCE: "Bourse d'excellence", SOCIALE: "Bourse sociale", AUTRE: "Autre bourse" } as const;
 export const PAYS_MAROC = "Maroc";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 export const DIPLOME_BAC = "Baccalauréat";

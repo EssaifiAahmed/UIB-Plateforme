@@ -9,7 +9,6 @@ import {
   FolderOpen,
   GraduationCap,
   Loader2,
-  Percent,
   UserRound,
   X,
   XCircle,
@@ -17,6 +16,7 @@ import {
 import { API_URL, api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { HANDICAPS, MENTIONS } from '../scolarite/ministereLibelles';
+import { PIECES_BOURSE, typeBourseLabel } from './bourse';
 
 type PendingDecision = {
   statut: 'ADMIS' | 'REFUSE' | 'EN_ETUDE';
@@ -34,7 +34,6 @@ const AdmissionsView: React.FC = () => {
   const [filter, setFilter] = useState('TOUS');
   const [counts, setCounts] = useState({ attente: 0, admis: 0, refuses: 0 });
   const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
-  const [scholarshipRate, setScholarshipRate] = useState('');
   const [pendingDecision, setPendingDecision] = useState<PendingDecision | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -76,45 +75,14 @@ const AdmissionsView: React.FC = () => {
     const updated = rows.find((row) => row.id_dossier === id);
     if (updated) {
       setSelectedDossier(updated);
-      setScholarshipRate(updated.taux_bourse?.toString?.() || '');
     } else {
       setSelectedDossier(null);
-      setScholarshipRate('');
     }
   };
 
   const openDossier = (dossier: any) => {
     setSelectedDossier(dossier);
-    setScholarshipRate(dossier.taux_bourse?.toString?.() || '');
     setPendingDecision(null);
-  };
-
-  const saveScholarship = async (decision: 'ATTRIBUEE' | 'REFUSEE') => {
-    if (!selectedDossier) return;
-    if (['ATTRIBUEE', 'REFUSEE'].includes(selectedDossier.decision_bourse || '')) {
-      alert('Cette decision de bourse est deja definitive et ne peut plus etre modifiee.');
-      return;
-    }
-
-    const taux = Number(scholarshipRate);
-    if (decision === 'ATTRIBUEE' && (!Number.isFinite(taux) || taux < 0 || taux > 100)) {
-      alert('Veuillez saisir un pourcentage de bourse entre 0 et 100.');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      await api.updateAdmissionScholarship(selectedDossier.id_dossier, {
-        decision,
-        taux: decision === 'ATTRIBUEE' ? taux : undefined,
-      });
-      const rows = await fetchAdmissions();
-      syncSelectedDossier(rows, selectedDossier.id_dossier);
-    } catch (err: any) {
-      alert(err.message || "Erreur lors de l'enregistrement de la décision de bourse.");
-    } finally {
-      setSaving(false);
-    }
   };
 
   const confirmAdmissionDecision = async () => {
@@ -150,7 +118,6 @@ const AdmissionsView: React.FC = () => {
 
   const displayed = filter === 'TOUS' ? admissions : admissions.filter((c) => c.statut === filter);
   const isAdmissionDecisionLocked = selectedDossier ? ['ADMIS', 'REFUSE'].includes(selectedDossier.statut) : false;
-  const isScholarshipDecisionLocked = selectedDossier ? ['ATTRIBUEE', 'REFUSEE'].includes(selectedDossier.decision_bourse || '') : false;
 
   return (
     <div className="space-y-6">
@@ -218,7 +185,7 @@ const AdmissionsView: React.FC = () => {
                   <td className="px-5 py-3">
                     {c.demande_bourse ? (
                       <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
-                        {c.decision_bourse ? `${c.decision_bourse}${c.taux_bourse ? ` ${c.taux_bourse}%` : ''}` : 'Demandée'}
+                        {typeBourseLabel(c)}
                       </span>
                     ) : (
                       <span className="text-xs text-gray-400">Non demandée</span>
@@ -351,50 +318,26 @@ const AdmissionsView: React.FC = () => {
                 </div>
               </StepCard>
 
-              <StepCard number="5" title="Traitement de la bourse" icon={<Award size={18} />}>
-                <div className="grid lg:grid-cols-[1fr_320px] gap-4">
-                  <div className="grid md:grid-cols-3 gap-3">
-                    <Info label="Demande" value={selectedDossier.demande_bourse ? 'Oui' : 'Non'} />
-                    <DocumentLink label="Document RSU" url={selectedDossier.fich_rsu} />
-                    <Info label="Décision actuelle" value={selectedDossier.decision_bourse ? `${selectedDossier.decision_bourse}${selectedDossier.taux_bourse ? ` (${selectedDossier.taux_bourse}%)` : ''}` : 'Non traitée'} />
-                  </div>
-
-                  {selectedDossier.demande_bourse ? (
-                    <div className="rounded-xl border border-purple-100 bg-purple-50 p-4">
-                      <label className="text-xs font-semibold text-purple-800 flex items-center gap-2">
-                        <Percent size={14} /> Pourcentage attribué
-                      </label>
-                      <div className="mt-2 flex gap-2">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={scholarshipRate}
-                          disabled={isScholarshipDecisionLocked}
-                          onChange={(e) => setScholarshipRate(e.target.value)}
-                          className="w-full rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-purple-200 disabled:bg-slate-100 disabled:text-slate-500"
-                          placeholder="Ex: 35"
-                        />
-                        <span className="flex items-center text-sm font-semibold text-purple-700">%</span>
-                      </div>
-                      {isScholarshipDecisionLocked && (
-                        <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
-                          Decision de bourse finale enregistree. Modification verrouillee.
-                        </div>
-                      )}
-                      <div className="mt-3 flex gap-2">
-                        <button disabled={saving || isScholarshipDecisionLocked} onClick={() => saveScholarship('ATTRIBUEE')} className="flex-1 px-3 py-2 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 disabled:opacity-60">
-                          Enregistrer
-                        </button>
-                        <button disabled={saving || isScholarshipDecisionLocked} onClick={() => saveScholarship('REFUSEE')} className="px-3 py-2 rounded-lg bg-white border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50 disabled:opacity-60">
-                          Refuser
-                        </button>
-                      </div>
+              <StepCard number="5" title="Demande de bourse" icon={<Award size={18} />}>
+                {selectedDossier.demande_bourse ? (
+                  <div className="space-y-4">
+                    <div className="grid md:grid-cols-4 gap-3">
+                      <Info label="Type de bourse" value={typeBourseLabel(selectedDossier)} />
+                      <Info label="Établissement qui accorde" value={selectedDossier.bourse_etablissement || '-'} />
+                      <Info label="Province" value={selectedDossier.bourse_province || '-'} />
+                      <Info label="Région" value={selectedDossier.bourse_region || '-'} />
                     </div>
-                  ) : (
-                    <div className="rounded-xl border border-gray-100 bg-white p-4 text-sm text-gray-500">Aucune bourse demandée par ce candidat.</div>
-                  )}
-                </div>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {PIECES_BOURSE.map((piece) => (
+                        <DocumentLink key={piece.champ} label={piece.libelle} url={selectedDossier[piece.champ]} />
+                      ))}
+                      {selectedDossier.justificatif_bourse_url && <DocumentLink label="Justificatif (ancien dépôt)" url={selectedDossier.justificatif_bourse_url} />}
+                    </div>
+                    <p className="text-xs text-gray-500">La décision de bourse est traitée à partir de l'export Excel des boursiers.</p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-gray-100 bg-white p-4 text-sm text-gray-500">Aucune bourse demandée par ce candidat.</div>
+                )}
               </StepCard>
 
               <StepCard number="6" title="Fichiers soumis par l'étudiant" icon={<FileText size={18} />}>
@@ -407,8 +350,6 @@ const AdmissionsView: React.FC = () => {
                   <DocumentLink label="Relevé Bac+2" url={selectedDossier.releve_notes_bac2_url} />
                   <DocumentLink label={`Diplôme ${niveauSuperieur(selectedDossier.diploma_type)}`} url={selectedDossier.diplome_bac3_url} />
                   <DocumentLink label={`Relevé ${niveauSuperieur(selectedDossier.diploma_type)}`} url={selectedDossier.releve_notes_bac3_url} />
-                  <DocumentLink label="Document RSU" url={selectedDossier.fich_rsu} />
-                  <DocumentLink label="Justificatif bourse" url={selectedDossier.justificatif_bourse_url} />
                 </div>
               </StepCard>
 

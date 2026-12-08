@@ -203,32 +203,44 @@ export const step3Schema = z.object({
   }
 });
 
+export const TYPES_BOURSE = { EXCELLENCE: "Bourse d'excellence", SOCIALE: "Bourse sociale", AUTRE: "Autre bourse" } as const;
+export type TypeBourse = keyof typeof TYPES_BOURSE;
+
+/** Pièces de la demande de bourse, déposées chacune dans son propre PDF. */
+export const PIECES_BOURSE = [
+  { fichier: "rsuDocument", url: "rsuDocumentUrl", court: "RSU", libelle: "Attestation RSU (Registre Social Unifié)" },
+  { fichier: "attestationTravail", url: "attestationTravailUrl", court: "Attestation travail / salaire", libelle: "Attestation de travail et de salaire des parents (ou attestation de non-travail)" },
+  { fichier: "releveBancaire", url: "releveBancaireUrl", court: "Relevé bancaire 3 mois", libelle: "Relevé bancaire des 3 derniers mois des parents" },
+  { fichier: "attestationRevenu", url: "attestationRevenuUrl", court: "Attestation de revenu", libelle: "Attestation de revenu des parents (Trésorerie Générale / DGI)" },
+] as const;
+
 export const step4Schema = z.object({
   scholarshipRequested: z.boolean(),
+  bourseType: z.string().optional(),
+  bourseEtablissement: z.string().optional(),
+  bourseProvince: z.string().optional(),
+  bourseRegion: z.string().optional(),
   rsuDocument: z.any().optional(),
   rsuDocumentUrl: z.string().optional(),
-  financialJustification: z.any().optional(),
+  attestationTravail: z.any().optional(),
+  attestationTravailUrl: z.string().optional(),
+  releveBancaire: z.any().optional(),
+  releveBancaireUrl: z.string().optional(),
+  attestationRevenu: z.any().optional(),
+  attestationRevenuUrl: z.string().optional(),
+  // Ancien justificatif unique (dossiers déposés avant le détail des pièces) : conservé tel quel.
   financialJustificationUrl: z.string().optional(),
 }).superRefine((data, ctx) => {
-  if (data.scholarshipRequested) {
-    requirePdfWithin(
-      data.rsuDocument,
-      data.rsuDocumentUrl,
-      "Le document RSU",
-      ctx,
-      ["rsuDocument"],
-    );
-    requirePdfWithin(
-      data.financialJustification,
-      data.financialJustificationUrl,
-      "Le justificatif de situation financière",
-      ctx,
-      ["financialJustification"],
-    );
-  } else {
-    validateOptionalPdfWithin(data.rsuDocument, "Le document RSU", ctx, ["rsuDocument"]);
-    validateOptionalPdfWithin(data.financialJustification, "Le justificatif de situation financière", ctx, ["financialJustification"]);
-  }
+  for (const piece of PIECES_BOURSE) validateOptionalPdfWithin(data[piece.fichier], piece.libelle, ctx, [piece.fichier]);
+  if (!data.scholarshipRequested) return;
+  const requis = (champ: "bourseType" | "bourseEtablissement" | "bourseProvince" | "bourseRegion", message: string) => {
+    if (!data[champ]?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [champ] });
+  };
+  requis("bourseType", "Choisissez le type de bourse");
+  requis("bourseEtablissement", "Établissement qui accorde la bourse requis");
+  requis("bourseProvince", "Province requise");
+  requis("bourseRegion", "Région requise");
+  if (data.bourseType === "SOCIALE") requirePdfWithin(data.rsuDocument, data.rsuDocumentUrl, "Document RSU", ctx, ["rsuDocument"]);
 });
 
 /** Niveaux du dernier diplôme ; Bac+3 à Bac+5 utilisent les champs « bac3 » (diplôme supérieur). */

@@ -300,6 +300,42 @@ export class SubmitDossierDto {
   @IsOptional()
   justificatif_bourse_url?: string;
 
+  // Demande de bourse : informations et pièces déposées séparément
+  @ApiPropertyOptional({ example: "SOCIALE", description: "EXCELLENCE | SOCIALE | AUTRE" })
+  @IsString()
+  @IsOptional()
+  bourse_type?: string;
+
+  @ApiPropertyOptional({ description: "Établissement / organisme qui accorde la bourse" })
+  @IsString()
+  @IsOptional()
+  bourse_etablissement?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat" })
+  @IsString()
+  @IsOptional()
+  bourse_province?: string;
+
+  @ApiPropertyOptional({ example: "Rabat-Salé-Kénitra" })
+  @IsString()
+  @IsOptional()
+  bourse_region?: string;
+
+  @ApiPropertyOptional({ description: "Attestation de travail et de salaire (ou de non-travail) des parents" })
+  @IsString()
+  @IsOptional()
+  bourse_attestation_travail_url?: string;
+
+  @ApiPropertyOptional({ description: "Relevé bancaire des 3 derniers mois des parents" })
+  @IsString()
+  @IsOptional()
+  bourse_releve_bancaire_url?: string;
+
+  @ApiPropertyOptional({ description: "Attestation de revenu (Trésorerie Générale / DGI)" })
+  @IsString()
+  @IsOptional()
+  bourse_attestation_revenu_url?: string;
+
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()

@@ -230,6 +230,14 @@ export class PrismaService
         ADD COLUMN IF NOT EXISTS "bac_province" TEXT`,
       `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "titre_sejour" TEXT`,
       `CREATE UNIQUE INDEX IF NOT EXISTS "Personne_titre_sejour_key" ON "Personne"("titre_sejour")`,
+    `ALTER TABLE "DossierCandidature"
+        ADD COLUMN IF NOT EXISTS "bourse_type" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_etablissement" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_province" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_region" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_attestation_travail_url" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_releve_bancaire_url" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_attestation_revenu_url" TEXT`,
     ];
     for (const sql of statements) await this.$executeRawUnsafe(sql);
   }

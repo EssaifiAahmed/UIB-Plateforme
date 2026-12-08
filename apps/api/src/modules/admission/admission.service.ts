@@ -9,7 +9,9 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
-import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, pieceIdentiteAttendue, validerSaisieCandidat } from "../ministere/ministere.rules";
+import {
+  DIPLOME_BAC, MASSAR_HORS_SYSTEME, REGIONS_MAROC, TYPES_BOURSE, formatAnneeUniversitaire, pieceIdentiteAttendue, trouverProvince, validerSaisieCandidat,
+} from "../ministere/ministere.rules";
 
 /** Types de formation ouverts selon le dernier diplôme obtenu. */
 const TYPES_FORMATION_PAR_NIVEAU: Record<string, string[]> = {
@@ -564,6 +566,13 @@ export class AdmissionService {
         etablissement_diplome_acces: string | null;
         bac_mention: string | null;
         bac_province: string | null;
+        bourse_type: string | null;
+        bourse_etablissement: string | null;
+        bourse_province: string | null;
+        bourse_region: string | null;
+        bourse_attestation_travail_url: string | null;
+        bourse_releve_bancaire_url: string | null;
+        bourse_attestation_revenu_url: string | null;
       }>>`
         SELECT
           id_dossier,
@@ -600,7 +609,14 @@ export class AdmissionService {
           annee_diplome_acces,
           etablissement_diplome_acces,
           bac_mention,
-          bac_province
+          bac_province,
+          bourse_type,
+          bourse_etablissement,
+          bourse_province,
+          bourse_region,
+          bourse_attestation_travail_url,
+          bourse_releve_bancaire_url,
+          bourse_attestation_revenu_url
         FROM "DossierCandidature"
       `
       : [];
@@ -670,6 +686,13 @@ export class AdmissionService {
         etablissement_diplome_acces: extras?.etablissement_diplome_acces || null,
         bac_mention: extras?.bac_mention || null,
         bac_province: extras?.bac_province || null,
+        bourse_type: extras?.bourse_type || null,
+        bourse_etablissement: extras?.bourse_etablissement || null,
+        bourse_province: extras?.bourse_province || null,
+        bourse_region: extras?.bourse_region || null,
+        bourse_attestation_travail_url: extras?.bourse_attestation_travail_url || null,
+        bourse_releve_bancaire_url: extras?.bourse_releve_bancaire_url || null,
+        bourse_attestation_revenu_url: extras?.bourse_attestation_revenu_url || null,
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
@@ -1040,14 +1063,34 @@ export class AdmissionService {
     validateNote(dto.notesS5, "La note S5", dto.diplomaType === "bac+3");
     validateNote(dto.notesS6, "La note S6", dto.diplomaType === "bac+3");
 
-    if (dto.demande_bourse) {
-      if (!hasFile(normalizedRsuDocumentUrl)) {
-        throw new BadRequestException("Le document RSU est obligatoire pour une demande de bourse.");
+    // Bourse : type, établissement, province et région obligatoires ; RSU obligatoire pour une bourse sociale.
+    // Les autres pièces peuvent manquer au dépôt : elles apparaissent « Manquant » dans l'export des boursiers.
+    const bourse = dto.demande_bourse
+      ? {
+          type: dto.bourse_type?.trim().toUpperCase() || "",
+          etablissement: dto.bourse_etablissement?.trim() || "",
+          province: trouverProvince(dto.bourse_province),
+          region: REGIONS_MAROC.find((r) => r === dto.bourse_region?.trim()) ?? null,
+        }
+      : null;
+    if (bourse) {
+      if (!(bourse.type in TYPES_BOURSE)) {
+        throw new BadRequestException("Choisissez le type de bourse : excellence, sociale ou autre.");
       }
-      if (!hasFile(dto.justificatif_bourse_url)) {
-        throw new BadRequestException("Le justificatif de bourse est obligatoire pour une demande de bourse.");
+      if (!bourse.etablissement) {
+        throw new BadRequestException("Indiquez l'établissement qui accorde la bourse.");
+      }
+      if (!bourse.province) {
+        throw new BadRequestException("Choisissez la province dans la liste officielle (bourse).");
+      }
+      if (!bourse.region) {
+        throw new BadRequestException("Choisissez la région dans la liste proposée (bourse).");
+      }
+      if (bourse.type === "SOCIALE" && !hasFile(normalizedRsuDocumentUrl)) {
+        throw new BadRequestException("Le document RSU est obligatoire pour une bourse sociale.");
       }
     }
+    const pieceBourse = (url?: string) => (bourse && hasFile(url) ? url!.trim() : null);
 
     if (normalizedCin) {
       const existingCinOwner = await this.prisma.personne.findUnique({
@@ -1254,7 +1297,7 @@ export class AdmissionService {
         ecole_id: firstChoice.schoolId || firstFiliere.departement.ecole_id,
         statut: "SOUMIS",
         demande_bourse: dto.demande_bourse,
-        fich_rsu: normalizedRsuDocumentUrl || null,
+        fich_rsu: pieceBourse(normalizedRsuDocumentUrl),
         cin_url: dto.cin_url || null,
         bac_url: dto.bac_url || null,
         releve_notes_url: dto.releve_notes_url || null,
@@ -1301,7 +1344,14 @@ export class AdmissionService {
           releve_notes_bac2_url = ${dto.releve_notes_bac2_url || null},
           diplome_bac3_url = ${dto.diplome_bac3_url || null},
           releve_notes_bac3_url = ${dto.releve_notes_bac3_url || null},
-          justificatif_bourse_url = ${dto.justificatif_bourse_url || null},
+          justificatif_bourse_url = ${pieceBourse(dto.justificatif_bourse_url)},
+          bourse_type = ${bourse?.type || null},
+          bourse_etablissement = ${bourse?.etablissement || null},
+          bourse_province = ${bourse?.province || null},
+          bourse_region = ${bourse?.region || null},
+          bourse_attestation_travail_url = ${pieceBourse(dto.bourse_attestation_travail_url)},
+          bourse_releve_bancaire_url = ${pieceBourse(dto.bourse_releve_bancaire_url)},
+          bourse_attestation_revenu_url = ${pieceBourse(dto.bourse_attestation_revenu_url)},
           pays_origine = ${ministere.valeurs.pays},
           diplome_acces = ${ministere.valeurs.diplomeAcces},
           mention_diplome_acces = ${ministere.valeurs.mention},

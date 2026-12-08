@@ -61,6 +61,13 @@ export const dossierToAdmissionFormData = (
 
     scholarshipRequested: Boolean(dossier?.demande_bourse),
     rsuDocumentUrl: dossier?.fich_rsu || "",
+    bourseType: dossier?.bourse_type || "",
+    bourseEtablissement: dossier?.bourse_etablissement || "",
+    bourseProvince: dossier?.bourse_province || "",
+    bourseRegion: dossier?.bourse_region || "",
+    attestationTravailUrl: dossier?.bourse_attestation_travail_url || "",
+    releveBancaireUrl: dossier?.bourse_releve_bancaire_url || "",
+    attestationRevenuUrl: dossier?.bourse_attestation_revenu_url || "",
     financialJustificationUrl: dossier?.justificatif_bourse_url || "",
 
     diplomaType: dossier?.diploma_type || "bac",

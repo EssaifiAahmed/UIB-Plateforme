@@ -23,6 +23,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ProgressBar from "@/components/ProgressBar";
 import RecuCandidature from "@/pages/RecuCandidature";
+import PiecesAFournir from "@/pages/PiecesAFournir";
 
 const queryClient = new QueryClient();
 
@@ -38,6 +39,7 @@ const App = () => (
           <Route path="/inscription" element={<InscriptionPage />} />
           <Route path="/suivi-candidature" element={<SuiviCandidature />} />
           <Route path="/recu-candidature" element={<RecuCandidature />} />
+          <Route path="/pieces-a-fournir" element={<PiecesAFournir />} />
           <Route path="/login-register" element={<LoginRegister />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
