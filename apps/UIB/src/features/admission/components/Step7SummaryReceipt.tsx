@@ -318,15 +318,18 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
             </h4>
             <div className="space-y-2">
               <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{recu.nom} {recu.prenom}</span></p>
-              <p className="text-slate-600 font-medium">{recu.documentType === "PASSPORT" ? "Passeport" : "CNI"} : <span className="font-medium text-slate-850">{recu.identityDocumentNumber}</span></p>
+              <p className="text-slate-600 font-medium">{recu.documentType === "PASSPORT" ? "Passeport" : "CNIE"} : <span className="font-medium text-slate-850">{recu.identityDocumentNumber}</span></p>
               {(recu.nomAr || recu.prenomAr) && (
                 <p className="text-slate-600 font-medium">Nom en arabe : <span dir="rtl" className="font-semibold text-slate-800">{recu.nomAr} {recu.prenomAr}</span></p>
               )}
               <p className="text-slate-600 font-medium">CNE / Massar : <span className="font-medium text-slate-850">{recu.cne || "—"}</span></p>
               <p className="text-slate-600 font-medium">Téléphone : <span className="font-medium text-slate-850">{recu.phone}</span></p>
               <p className="text-slate-600 font-medium">Email : <span className="font-medium text-slate-850">{recu.email}</span></p>
-              <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{recu.nationality}</span></p>
-              <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{recu.paysOrigine}</span></p>
+              <p className="text-slate-600 font-medium">Pays d'origine : <span className="font-medium text-slate-850">{recu.paysOrigine || recu.nationality}</span></p>
+              {/* La page 1 déduit la nationalité du pays d'origine ; seuls d'anciens dossiers peuvent différer. */}
+              {recu.nationality && recu.paysOrigine && recu.nationality !== recu.paysOrigine && (
+                <p className="text-slate-600 font-medium">Nationalité : <span className="font-medium text-slate-850">{recu.nationality}</span></p>
+              )}
               <p className="text-slate-600 font-medium">Date de Naissance : <span className="font-medium text-slate-850">{dateFr(recu.birthDate)}</span></p>
               <p className="text-slate-600 font-medium">Lieu de Naissance : <span className="font-medium text-slate-850">{recu.lieuNaissance}</span></p>
               <p className="text-slate-600 font-medium">Sexe : <span className="font-medium text-slate-850">{recu.gender === "F" ? "Féminin" : recu.gender === "M" ? "Masculin" : "—"}</span></p>
