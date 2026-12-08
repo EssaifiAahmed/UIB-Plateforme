@@ -805,7 +805,7 @@ export class AdmissionService {
       const pers = d.personne || {};
       const voeu = d.scoped_voeu;
       const ligne = feuille.addRow({
-        nom: pers.nom, prenom: pers.prenom, cne: d.cne, piece: pers.cin || pers.titre_sejour || pers.passeport,
+        nom: pers.nom, prenom: pers.prenom, cne: d.cne, piece: pers.cin || pers.passeport || pers.titre_sejour,
         email: pers.email_personnel || pers.email_academique, tel: pers.telephone,
         ecole: voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom, formation: voeu?.filiere?.nom, campus: voeu?.campus?.nom || d.campus?.nom,
         type: TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type || "", etab: d.bourse_etablissement,
@@ -1100,13 +1100,14 @@ export class AdmissionService {
     const documentType = pieceIdentiteAttendue(ministere.valeurs.pays);
     const normalizedCin = documentType === "CNI" ? dto.cin?.trim().toUpperCase() || undefined : undefined;
     const normalizedPassport = documentType !== "CNI" ? dto.passeport?.trim().toUpperCase() || undefined : undefined;
-    const normalizedTitreSejour = documentType === "TITRE_SEJOUR" ? dto.titre_sejour?.trim().toUpperCase() || undefined : undefined;
+    const normalizedTitreSejour = documentType !== "CNI" ? dto.titre_sejour?.trim().toUpperCase() || undefined : undefined;
 
     if (documentType === "CNI" && !normalizedCin) {
       throw new BadRequestException("Le numéro de CNIE est obligatoire pour un candidat marocain.");
     }
-    if (documentType === "TITRE_SEJOUR" && !/^[A-Z0-9]{5,12}$/.test(normalizedTitreSejour || "")) {
-      throw new BadRequestException("Le numéro du titre de séjour est obligatoire pour un candidat étranger (5 à 12 lettres ou chiffres).");
+    // Titre de séjour facultatif (étranger résidant au Maroc) : contrôlé seulement s'il est saisi.
+    if (normalizedTitreSejour && !/^[A-Z0-9]{5,12}$/.test(normalizedTitreSejour)) {
+      throw new BadRequestException("N° du titre de séjour : 5 à 12 lettres ou chiffres.");
     }
     if (documentType !== "CNI" && !normalizedPassport) {
       throw new BadRequestException("Le numéro de passeport est obligatoire pour un candidat étranger.");

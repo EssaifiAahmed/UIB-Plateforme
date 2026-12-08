@@ -17,8 +17,8 @@ export const PAYS_MAROC = "Maroc";
 
 export type PieceIdentite = "CNI" | "TITRE_SEJOUR" | "PASSPORT";
 
-/** Même règle que l'ERP : CNIE pour un marocain, titre de séjour + passeport pour tout candidat étranger. */
-export const pieceIdentitePour = (pays?: string): PieceIdentite => (pays === PAYS_MAROC ? "CNI" : "TITRE_SEJOUR");
+/** Même règle que l'ERP : CNIE pour un marocain, passeport pour un étranger (titre de séjour facultatif). */
+export const pieceIdentitePour = (pays?: string): PieceIdentite => (pays === PAYS_MAROC ? "CNI" : "PASSPORT");
 export const DIPLOME_BAC = "Baccalauréat";
 export const PROVINCE_ETRANGERE = "Province étrangère";
 

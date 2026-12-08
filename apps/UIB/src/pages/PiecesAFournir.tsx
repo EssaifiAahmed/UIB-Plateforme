@@ -6,7 +6,7 @@ import { PIECES_BOURSE } from "@/features/admission/schemas/admissionSchemas";
 const PIECES_INSCRIPTION = [
   "Diplôme du baccalauréat (original)",
   "Photocopie du relevé de notes du baccalauréat",
-  "Photocopie de la CNIE (étudiants étrangers : titre de séjour et passeport)",
+  "Photocopie de la CNIE (étudiants étrangers : passeport, et titre de séjour si vous résidez au Maroc)",
   "Deux photos d'identité récentes",
   "Reçu de paiement des frais d'inscription",
   "Candidats Bac+2 à Bac+5 : photocopie du dernier diplôme et de ses relevés de notes",

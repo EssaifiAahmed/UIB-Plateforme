@@ -34,11 +34,11 @@ describe("ministere.rules", () => {
     expect(champs({ ...ligneValide(), cnie: "", pays: "Sénégal", passeport: "A1234567" })).toEqual([]);
   });
 
-  it("pièce d'identité exigée : CNIE pour un marocain, titre de séjour (+ passeport) pour tout étranger", () => {
+  it("pièce d'identité exigée : CNIE pour un marocain, passeport pour tout étranger", () => {
     expect(pieceIdentiteAttendue("Maroc")).toBe("CNI");
-    expect(pieceIdentiteAttendue("Algérie")).toBe("TITRE_SEJOUR");
-    expect(pieceIdentiteAttendue("Sénégal")).toBe("TITRE_SEJOUR");
-    expect(pieceIdentiteAttendue(null)).toBe("TITRE_SEJOUR");
+    expect(pieceIdentiteAttendue("Algérie")).toBe("PASSPORT");
+    expect(pieceIdentiteAttendue("Sénégal")).toBe("PASSPORT");
+    expect(pieceIdentiteAttendue(null)).toBe("PASSPORT");
   });
 
   it("Massar : format ou « be »", () => {

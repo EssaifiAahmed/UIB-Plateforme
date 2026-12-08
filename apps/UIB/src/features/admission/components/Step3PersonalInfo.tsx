@@ -10,8 +10,9 @@ import { HANDICAPS, PAYS_MAROC, PieceIdentite, pieceIdentitePour, useReferentiel
 
 const PIECES: Record<PieceIdentite, { libelle: string; exemple: string; aide: string; document: string }> = {
   CNI: { libelle: "N° CNIE", exemple: "Ex : AB123456", aide: "CNIE requise pour les candidats marocains.", document: "CNIE (PDF recto-verso)" },
-  TITRE_SEJOUR: { libelle: "N° Titre de séjour", exemple: "Ex : AL123456", aide: "Candidats étrangers : titre de séjour à la place de la CNIE, et passeport.", document: "Titre de séjour et passeport (un seul PDF)" },
-  PASSPORT: { libelle: "N° Passeport", exemple: "Ex : AB1234567", aide: "Passeport requis pour les candidats non marocains.", document: "Passeport (PDF)" },
+  // Ancienne règle (dossiers déjà déposés) : le formulaire demande désormais le passeport aux étrangers.
+  TITRE_SEJOUR: { libelle: "N° Titre de séjour", exemple: "Ex : AL123456", aide: "", document: "Titre de séjour et passeport (un seul PDF)" },
+  PASSPORT: { libelle: "N° Passeport", exemple: "Ex : AB1234567", aide: "Candidats étrangers : le passeport est votre pièce d'identité.", document: "Passeport, et titre de séjour si vous en avez un (un seul PDF)" },
 };
 
 export const Step3PersonalInfo: React.FC = () => {
@@ -46,7 +47,7 @@ export const Step3PersonalInfo: React.FC = () => {
       paysOrigine: formData.paysOrigine || formData.nationality || PAYS_MAROC,
       nationality: formData.paysOrigine || formData.nationality || PAYS_MAROC,
       documentType: pieceIdentitePour(formData.paysOrigine || formData.nationality || PAYS_MAROC),
-      passportNumber: formData.passportNumber || "",
+      titreSejour: formData.titreSejour || "",
       handicap: formData.handicap || "N",
       fonctionnaire: formData.fonctionnaire || "N",
       situationFamiliale: formData.situationFamiliale || "Célibataire",
@@ -86,7 +87,7 @@ export const Step3PersonalInfo: React.FC = () => {
     return () => subscription.unsubscribe();
   }, [watch, updateFormData]);
 
-  // Pièce d'identité selon le pays (CNIE, titre de séjour + passeport, passeport) ; la nationalité suit le pays d'origine.
+  // Pièce d'identité selon le pays (CNIE ou passeport) ; la nationalité suit le pays d'origine.
   useEffect(() => {
     if (!paysOrigine) return;
     setValue("documentType", pieceIdentitePour(paysOrigine));
@@ -126,7 +127,7 @@ export const Step3PersonalInfo: React.FC = () => {
         paysOrigine: pays || cleanData.paysOrigine,
         nationality: pays || cleanData.paysOrigine,
         documentType: pieceIdentitePour(pays || cleanData.paysOrigine),
-        passportNumber: cleanData.documentType === "TITRE_SEJOUR" ? cleanData.passportNumber?.trim().toUpperCase() || "" : "",
+        titreSejour: marocain ? "" : cleanData.titreSejour?.trim().toUpperCase() || "",
         phone: buildInternationalPhone(cleanData.phone, selectedPhoneCountry?.dialCode),
         ...(cniDocumentUrl ? { cniDocumentUrl } : {}),
         ...(profilePhotoUrl ? { profilePhotoUrl } : {}),
@@ -287,16 +288,16 @@ export const Step3PersonalInfo: React.FC = () => {
           </div>
           <p className="text-[10px] text-slate-400 font-semibold mt-1">{PIECES[piece].aide}</p>
           {errors.identityDocumentNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.identityDocumentNumber.message}</p>}
-          {piece === "TITRE_SEJOUR" && (
+          {!marocain && (
             <div className="mt-3">
-              <label htmlFor="passportNumber" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Passeport <span className="text-red-500">*</span></label>
+              <label htmlFor="titreSejour" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Titre de séjour <span className="text-slate-400 normal-case font-semibold">(si vous résidez au Maroc)</span></label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                   <CreditCard size={16} />
                 </span>
-                <input id="passportNumber" {...register("passportNumber")} placeholder="Ex : AB1234567" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+                <input id="titreSejour" {...register("titreSejour")} placeholder="Ex : AL123456" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
               </div>
-              {errors.passportNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.passportNumber.message}</p>}
+              {errors.titreSejour && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.titreSejour.message}</p>}
             </div>
           )}
         </div>

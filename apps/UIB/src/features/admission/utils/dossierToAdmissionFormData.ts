@@ -24,8 +24,9 @@ export const dossierToAdmissionFormData = (
   seedData: Partial<AdmissionFormData> = {},
 ): Partial<AdmissionFormData> => {
   const personne = dossier?.personne || dossier?.candidat?.personne || {};
-  const documentType = dossier?.document_type || (personne?.titre_sejour ? "TITRE_SEJOUR" : personne?.passeport ? "PASSPORT" : "CNI");
-  const numeroPiece = { CNI: personne?.cin, PASSPORT: personne?.passeport, TITRE_SEJOUR: personne?.titre_sejour }[documentType as string];
+  // Étranger : passeport = identifiant (un ancien dossier « titre de séjour » est repris en passeport + titre).
+  const documentType = dossier?.document_type === "CNI" || (!dossier?.document_type && personne?.cin) ? "CNI" : "PASSPORT";
+  const numeroPiece = documentType === "CNI" ? personne?.cin : personne?.passeport;
 
   return {
     ...seedData,
@@ -48,7 +49,7 @@ export const dossierToAdmissionFormData = (
     phoneCountryCode: "MA",
     documentType,
     identityDocumentNumber: numeroPiece || "",
-    passportNumber: documentType === "TITRE_SEJOUR" ? personne?.passeport || "" : "",
+    titreSejour: documentType === "PASSPORT" ? personne?.titre_sejour || "" : "",
     cne: dossier?.cne === "be" ? "" : dossier?.cne || "",
     bacEtranger: dossier?.cne === "be",
     cniDocumentUrl: dossier?.cin_url || "",
