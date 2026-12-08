@@ -455,7 +455,7 @@ const resolveDocumentUrl = (url?: string) => {
 
 /** Bac+3, Bac+4 et Bac+5 partagent les champs « bac3 » (dernier diplôme supérieur). */
 const niveauSuperieur = (diplomaType?: string) =>
-  diplomaType === 'bac+4' || diplomaType === 'bac+5' ? diplomaType.replace('bac', 'Bac') : 'Bac+3';
+  diplomaType === 'bac+4' ? 'Bac+4 (Bachelor)' : diplomaType === 'bac+5' ? 'Bac+5' : 'Bac+3';
 
 const documentTypeLabel = (dossier: any) => {
   if (dossier.document_type === 'TITRE_SEJOUR' || dossier.personne?.titre_sejour) return 'Titre de séjour + passeport';

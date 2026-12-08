@@ -15,7 +15,7 @@ const NIVEAUX_LIBELLES: Record<string, string> = {
   bac: "Baccalauréat",
   "bac+2": "Bac + 2",
   "bac+3": "Bac + 3 (Licence)",
-  "bac+4": "Bac + 4",
+  "bac+4": "Bac + 4 (Bachelor)",
   "bac+5": "Bac + 5 (Master / Ingénieur)",
 };
 
