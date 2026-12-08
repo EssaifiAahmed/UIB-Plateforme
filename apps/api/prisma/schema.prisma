@@ -238,6 +238,7 @@ model Personne {
   prenom_ar        String?
   cin              String?                @unique
   passeport        String?                @unique
+  titre_sejour     String?                @unique // candidats algériens (à la place de la CNIE)
   date_naissance   DateTime?              @db.Date
   lieu_naissance   String?
   situation_familiale String?

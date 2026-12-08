@@ -9,7 +9,7 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
-import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, validerSaisieCandidat } from "../ministere/ministere.rules";
+import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, pieceIdentiteAttendue, validerSaisieCandidat } from "../ministere/ministere.rules";
 
 const SITUATIONS_FAMILIALES = ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"];
 
@@ -276,7 +276,7 @@ export class AdmissionService {
               email_academique: true,
               telephone: true,
               cin: true,
-              passeport: true,
+              passeport: true, titre_sejour: true,
               date_naissance: true,
               nationalite: true,
               sexe: true,
@@ -406,7 +406,7 @@ export class AdmissionService {
                   email_academique: true,
                   telephone: true,
                   cin: true,
-                  passeport: true,
+                  passeport: true, titre_sejour: true,
                   date_naissance: true,
                   nationalite: true,
                   sexe: true,
@@ -895,14 +895,11 @@ export class AdmissionService {
       throw new BadRequestException("Vous avez sélectionné la même formation sur le même campus plusieurs fois. Chaque vœu doit être différent.");
     }
 
-    const normalizedCin = dto.cin?.trim().toUpperCase();
-    const normalizedPassport = dto.passeport?.trim().toUpperCase();
     const rawCne = dto.cne?.trim() || "";
     // « be » : bac hors système marocain, pas de code Massar.
     const normalizedCne = rawCne.toLowerCase() === MASSAR_HORS_SYSTEME ? MASSAR_HORS_SYSTEME : rawCne.toUpperCase();
     const normalizedPhone = dto.telephone?.replace(/\s/g, "");
     const normalizedRsuDocumentUrl = dto.fich_rsu?.trim();
-    const documentType = dto.documentType || "CNI";
     const hasFile = (value?: string) => Boolean(value?.trim());
     const bacDiplomaUrl = dto.diplome_bac_url || dto.bac_url;
     const bacTranscriptUrl = dto.releve_notes_bac_url || dto.releve_notes_url;
@@ -955,12 +952,20 @@ export class AdmissionService {
       throw new BadRequestException(ministere.anomalies.map((a) => a.message));
     }
 
-    if (documentType === "PASSPORT") {
-      if (!normalizedPassport) {
-        throw new BadRequestException("Le numéro de passeport est obligatoire.");
-      }
-    } else if (!normalizedCin) {
-      throw new BadRequestException("Le numéro de CIN est obligatoire.");
+    // Pièce d'identité imposée par le pays d'origine (le type envoyé par le navigateur n'est pas pris en compte).
+    const documentType = pieceIdentiteAttendue(ministere.valeurs.pays);
+    const normalizedCin = documentType === "CNI" ? dto.cin?.trim().toUpperCase() || undefined : undefined;
+    const normalizedPassport = documentType !== "CNI" ? dto.passeport?.trim().toUpperCase() || undefined : undefined;
+    const normalizedTitreSejour = documentType === "TITRE_SEJOUR" ? dto.titre_sejour?.trim().toUpperCase() || undefined : undefined;
+
+    if (documentType === "CNI" && !normalizedCin) {
+      throw new BadRequestException("Le numéro de CNIE est obligatoire pour un candidat marocain.");
+    }
+    if (documentType === "TITRE_SEJOUR" && !/^[A-Z0-9]{5,12}$/.test(normalizedTitreSejour || "")) {
+      throw new BadRequestException("Le numéro du titre de séjour est obligatoire pour un candidat algérien (5 à 12 lettres ou chiffres).");
+    }
+    if (documentType !== "CNI" && !normalizedPassport) {
+      throw new BadRequestException("Le numéro de passeport est obligatoire pour un candidat étranger.");
     }
 
     if (!hasFile(dto.cin_url)) {
@@ -1051,6 +1056,17 @@ export class AdmissionService {
 
       if (existingPassportOwner && existingPassportOwner.id_personne !== personneId) {
         throw new BadRequestException("Ce numéro de passeport est déjà utilisé par un autre compte.");
+      }
+    }
+
+    if (normalizedTitreSejour) {
+      const existingTitreOwner = await this.prisma.personne.findUnique({
+        where: { titre_sejour: normalizedTitreSejour },
+        select: { id_personne: true },
+      });
+
+      if (existingTitreOwner && existingTitreOwner.id_personne !== personneId) {
+        throw new BadRequestException("Ce numéro de titre de séjour est déjà utilisé par un autre compte.");
       }
     }
 
@@ -1208,8 +1224,9 @@ export class AdmissionService {
       await tx.personne.update({
         where: { id_personne: personneId },
         data: {
-          cin: documentType === "PASSPORT" ? null : normalizedCin || null,
-          passeport: documentType === "PASSPORT" ? normalizedPassport || null : null,
+          cin: normalizedCin || null,
+          passeport: normalizedPassport || null,
+          titre_sejour: normalizedTitreSejour || null,
           telephone: normalizedPhone || null,
           adresse: dto.adresse || null,
           sexe: normalizedSexe,
@@ -1337,6 +1354,9 @@ export class AdmissionService {
         if (target.includes("passeport")) {
           throw new BadRequestException("Ce numéro de passeport est déjà utilisé par un autre compte.");
         }
+        if (target.includes("titre_sejour")) {
+          throw new BadRequestException("Ce numéro de titre de séjour est déjà utilisé par un autre compte.");
+        }
         if (target.includes("filiere_id")) {
           throw new BadRequestException("Vous avez sélectionné la même formation plusieurs fois. Chaque vœu doit contenir une formation différente.");
         }
@@ -1378,7 +1398,7 @@ export class AdmissionService {
                 email_academique: true,
                 telephone: true,
                 cin: true,
-                passeport: true,
+                passeport: true, titre_sejour: true,
                 date_naissance: true,
                 nationalite: true,
                 sexe: true,

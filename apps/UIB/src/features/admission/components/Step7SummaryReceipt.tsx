@@ -71,8 +71,11 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
 
         const payload = {
           documentType: formData.documentType || "CNI",
-          cin: formData.documentType === "PASSPORT" ? undefined : formData.identityDocumentNumber || "",
-          passeport: formData.documentType === "PASSPORT" ? formData.identityDocumentNumber || "" : undefined,
+          cin: formData.documentType === "CNI" ? formData.identityDocumentNumber || "" : undefined,
+          passeport: formData.documentType === "PASSPORT"
+            ? formData.identityDocumentNumber || ""
+            : formData.documentType === "TITRE_SEJOUR" ? formData.passportNumber || "" : undefined,
+          titre_sejour: formData.documentType === "TITRE_SEJOUR" ? formData.identityDocumentNumber || "" : undefined,
           cne: formData.cne || undefined,
           telephone: formData.phone || "",
           date_naissance: formData.birthDate || "",
@@ -318,7 +321,10 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
             </h4>
             <div className="space-y-2">
               <p className="text-slate-600 font-medium">Nom Complet : <span className="font-semibold text-slate-800">{recu.nom} {recu.prenom}</span></p>
-              <p className="text-slate-600 font-medium">{recu.documentType === "PASSPORT" ? "Passeport" : "CNIE"} : <span className="font-medium text-slate-850">{recu.identityDocumentNumber}</span></p>
+              <p className="text-slate-600 font-medium">{recu.documentType === "PASSPORT" ? "Passeport" : recu.documentType === "TITRE_SEJOUR" ? "Titre de séjour" : "CNIE"} : <span className="font-medium text-slate-850">{recu.identityDocumentNumber}</span></p>
+              {recu.documentType === "TITRE_SEJOUR" && (
+                <p className="text-slate-600 font-medium">Passeport : <span className="font-medium text-slate-850">{recu.passportNumber || "—"}</span></p>
+              )}
               {(recu.nomAr || recu.prenomAr) && (
                 <p className="text-slate-600 font-medium">Nom en arabe : <span dir="rtl" className="font-semibold text-slate-800">{recu.nomAr} {recu.prenomAr}</span></p>
               )}

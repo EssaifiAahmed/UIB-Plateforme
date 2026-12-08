@@ -23,7 +23,8 @@ export const dossierToAdmissionFormData = (
   seedData: Partial<AdmissionFormData> = {},
 ): Partial<AdmissionFormData> => {
   const personne = dossier?.personne || dossier?.candidat?.personne || {};
-  const documentType = dossier?.document_type || (personne?.passeport ? "PASSPORT" : "CNI");
+  const documentType = dossier?.document_type || (personne?.titre_sejour ? "TITRE_SEJOUR" : personne?.passeport ? "PASSPORT" : "CNI");
+  const numeroPiece = { CNI: personne?.cin, PASSPORT: personne?.passeport, TITRE_SEJOUR: personne?.titre_sejour }[documentType as string];
 
   return {
     ...seedData,
@@ -45,7 +46,8 @@ export const dossierToAdmissionFormData = (
     phone: personne?.telephone || seedData.phone || "",
     phoneCountryCode: "MA",
     documentType,
-    identityDocumentNumber: documentType === "PASSPORT" ? personne?.passeport || "" : personne?.cin || "",
+    identityDocumentNumber: numeroPiece || "",
+    passportNumber: documentType === "TITRE_SEJOUR" ? personne?.passeport || "" : "",
     cne: dossier?.cne === "be" ? "" : dossier?.cne || "",
     bacEtranger: dossier?.cne === "be",
     cniDocumentUrl: dossier?.cin_url || "",

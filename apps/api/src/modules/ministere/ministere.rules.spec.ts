@@ -1,7 +1,7 @@
 import {
   DIPLOME_HEADERS, DIPLOME_KEYS, ETUDIANT_HEADERS, ETUDIANT_KEYS, formatAnneeUniversitaire, formatDateJJMMAAAA, LigneDiplome, LigneEtudiant, normaliserMention,
   codeFilierePourCampus, massarDeclare, normaliserSexe, villeEtablissement, parseDateJJMMAAAA, REFERENTIELS, suggererCodesFiliere, trouverPays,
-  validerLigneDiplome, validerLigneEtudiant, validerSaisieCandidat,
+  pieceIdentiteAttendue, validerLigneDiplome, validerLigneEtudiant, validerSaisieCandidat,
 } from "./ministere.rules";
 
 const REF = new Date(Date.UTC(2026, 11, 5));
@@ -32,6 +32,13 @@ describe("ministere.rules", () => {
     expect(champs({ ...ligneValide(), cnie: "" })).toEqual(["cnie"]);
     expect(champs({ ...ligneValide(), cnie: "", pays: "Sénégal" })).toEqual(["passeport"]);
     expect(champs({ ...ligneValide(), cnie: "", pays: "Sénégal", passeport: "A1234567" })).toEqual([]);
+  });
+
+  it("pièce d'identité exigée selon le pays : CNIE, titre de séjour (Algérie) ou passeport", () => {
+    expect(pieceIdentiteAttendue("Maroc")).toBe("CNI");
+    expect(pieceIdentiteAttendue("Algérie")).toBe("TITRE_SEJOUR");
+    expect(pieceIdentiteAttendue("Sénégal")).toBe("PASSPORT");
+    expect(pieceIdentiteAttendue(null)).toBe("PASSPORT");
   });
 
   it("Massar : format ou « be »", () => {

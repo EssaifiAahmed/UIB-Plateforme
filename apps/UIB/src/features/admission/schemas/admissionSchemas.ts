@@ -101,8 +101,10 @@ export const step3Schema = z.object({
   address: z.string().min(5, "Adresse requise"),
   phone: z.string().min(4, "Téléphone requis"),
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
-  documentType: z.enum(["CNI", "PASSPORT"]),
+  documentType: z.enum(["CNI", "PASSPORT", "TITRE_SEJOUR"]),
   identityDocumentNumber: z.string().min(5, "Numéro de document requis"),
+  // Candidat algérien : le passeport est demandé en plus du titre de séjour (déclaration du Ministère).
+  passportNumber: z.string().optional(),
   cne: z.string().max(10, "CNE/MASSAR limité à 10 caractères").optional(),
   // Bac hors système éducatif marocain : pas de code Massar, « be » pour le Ministère.
   bacEtranger: z.boolean().optional(),
@@ -177,6 +179,15 @@ export const step3Schema = z.object({
 
   if (data.documentType === "PASSPORT" && !icaoPassportRegex.test(documentNumber)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format passeport OACI attendu: 6 à 9 caractères alphanumériques", path: ["identityDocumentNumber"] });
+  }
+
+  if (data.documentType === "TITRE_SEJOUR") {
+    if (!/^[A-Z0-9]{5,12}$/.test(documentNumber)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "N° du titre de séjour : 5 à 12 lettres ou chiffres", path: ["identityDocumentNumber"] });
+    }
+    if (!icaoPassportRegex.test(data.passportNumber?.trim().toUpperCase() || "")) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "N° de passeport requis : 6 à 9 caractères alphanumériques", path: ["passportNumber"] });
+    }
   }
 
   if (!data.cniDocumentUrl && !firstBrowserFile(data.cniDocument)) {

@@ -6,7 +6,13 @@ import { useAdmissionStore } from "../store/useAdmissionStore";
 import { User, Calendar, Flag, Phone, MapPin, CreditCard, FileText, ArrowRight, Camera, ChevronDown, Search, Briefcase, Accessibility } from "lucide-react";
 import { uploadAdmissionFile } from "../utils/uploadAdmissionFile";
 import { buildInternationalPhone, countryOptions, defaultCountry, findCountryByCode, findCountryByName, findCountryByPhone, getNationalPhoneValue, normalizeCountrySearch } from "../utils/countries";
-import { HANDICAPS, PAYS_MAROC, useReferentielsMinistere, valeurOfficielle } from "../utils/referentielsMinistere";
+import { HANDICAPS, PAYS_MAROC, PieceIdentite, pieceIdentitePour, useReferentielsMinistere, valeurOfficielle } from "../utils/referentielsMinistere";
+
+const PIECES: Record<PieceIdentite, { libelle: string; exemple: string; aide: string; document: string }> = {
+  CNI: { libelle: "N° CNIE", exemple: "Ex : AB123456", aide: "CNIE requise pour les candidats marocains.", document: "CNIE (PDF recto-verso)" },
+  TITRE_SEJOUR: { libelle: "N° Titre de séjour", exemple: "Ex : AL123456", aide: "Candidats algériens : titre de séjour à la place de la CNIE, et passeport.", document: "Titre de séjour et passeport (un seul PDF)" },
+  PASSPORT: { libelle: "N° Passeport", exemple: "Ex : AB1234567", aide: "Passeport requis pour les candidats non marocains.", document: "Passeport (PDF)" },
+};
 
 export const Step3PersonalInfo: React.FC = () => {
   const { updateFormData, nextStep, formData } = useAdmissionStore();
@@ -39,7 +45,8 @@ export const Step3PersonalInfo: React.FC = () => {
       // Un seul pays : le pays d'origine (liste officielle) sert aussi de nationalité.
       paysOrigine: formData.paysOrigine || formData.nationality || PAYS_MAROC,
       nationality: formData.paysOrigine || formData.nationality || PAYS_MAROC,
-      documentType: (formData.paysOrigine || formData.nationality || PAYS_MAROC) === PAYS_MAROC ? "CNI" : "PASSPORT",
+      documentType: pieceIdentitePour(formData.paysOrigine || formData.nationality || PAYS_MAROC),
+      passportNumber: formData.passportNumber || "",
       handicap: formData.handicap || "N",
       fonctionnaire: formData.fonctionnaire || "N",
       situationFamiliale: formData.situationFamiliale || "Célibataire",
@@ -50,6 +57,7 @@ export const Step3PersonalInfo: React.FC = () => {
 
   const paysOrigine = useWatch({ control, name: "paysOrigine" });
   const marocain = paysOrigine === PAYS_MAROC;
+  const piece = pieceIdentitePour(paysOrigine);
   const bacEtranger = useWatch({ control, name: "bacEtranger" });
   const pereVivant = useWatch({ control, name: "pereVivant" });
   const mereVivante = useWatch({ control, name: "mereVivante" });
@@ -78,10 +86,10 @@ export const Step3PersonalInfo: React.FC = () => {
     return () => subscription.unsubscribe();
   }, [watch, updateFormData]);
 
-  // CNIE pour un candidat marocain, passeport sinon (règle du Ministère) ; la nationalité suit le pays d'origine.
+  // Pièce d'identité selon le pays (CNIE, titre de séjour + passeport, passeport) ; la nationalité suit le pays d'origine.
   useEffect(() => {
     if (!paysOrigine) return;
-    setValue("documentType", paysOrigine === PAYS_MAROC ? "CNI" : "PASSPORT");
+    setValue("documentType", pieceIdentitePour(paysOrigine));
     setValue("nationality", paysOrigine);
   }, [paysOrigine, setValue]);
 
@@ -117,7 +125,8 @@ export const Step3PersonalInfo: React.FC = () => {
         prenomAr: cleanData.prenomAr?.trim() || "",
         paysOrigine: pays || cleanData.paysOrigine,
         nationality: pays || cleanData.paysOrigine,
-        documentType: (pays || cleanData.paysOrigine) === PAYS_MAROC ? "CNI" : "PASSPORT",
+        documentType: pieceIdentitePour(pays || cleanData.paysOrigine),
+        passportNumber: cleanData.documentType === "TITRE_SEJOUR" ? cleanData.passportNumber?.trim().toUpperCase() || "" : "",
         phone: buildInternationalPhone(cleanData.phone, selectedPhoneCountry?.dialCode),
         ...(cniDocumentUrl ? { cniDocumentUrl } : {}),
         ...(profilePhotoUrl ? { profilePhotoUrl } : {}),
@@ -132,7 +141,7 @@ export const Step3PersonalInfo: React.FC = () => {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       <div className="border-b border-slate-100 pb-4 mb-6">
         <h2 className="text-xl font-black text-slate-800">Page 1 : Informations Personnelles</h2>
-        <p className="text-xs text-slate-500 mt-1">Veuillez compléter vos informations d'identité conformément à votre document légal (CNIE ou Passeport).</p>
+        <p className="text-xs text-slate-500 mt-1">Veuillez compléter vos informations d'identité conformément à votre document légal (CNIE, titre de séjour ou passeport).</p>
       </div>
 
       {/* Nom & Prénom en français et en arabe */}
@@ -269,17 +278,27 @@ export const Step3PersonalInfo: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="identityDocumentNumber" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">{marocain ? "N° CNIE" : "N° Passeport"} <span className="text-red-500">*</span></label>
+          <label htmlFor="identityDocumentNumber" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">{PIECES[piece].libelle} <span className="text-red-500">*</span></label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <CreditCard size={16} />
               </span>
-            <input id="identityDocumentNumber" {...register("identityDocumentNumber")} placeholder={marocain ? "Ex : AB123456" : "Ex : AB1234567"} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+            <input id="identityDocumentNumber" {...register("identityDocumentNumber")} placeholder={PIECES[piece].exemple} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
           </div>
-          <p className="text-[10px] text-slate-400 font-semibold mt-1">
-            {marocain ? "CNIE requise pour les candidats marocains." : "Passeport requis pour les candidats non marocains."}
-          </p>
+          <p className="text-[10px] text-slate-400 font-semibold mt-1">{PIECES[piece].aide}</p>
           {errors.identityDocumentNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.identityDocumentNumber.message}</p>}
+          {piece === "TITRE_SEJOUR" && (
+            <div className="mt-3">
+              <label htmlFor="passportNumber" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Passeport <span className="text-red-500">*</span></label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <CreditCard size={16} />
+                </span>
+                <input id="passportNumber" {...register("passportNumber")} placeholder="Ex : AB1234567" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+              </div>
+              {errors.passportNumber && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.passportNumber.message}</p>}
+            </div>
+          )}
         </div>
 
         <div>
@@ -443,7 +462,7 @@ export const Step3PersonalInfo: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-2">
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">
-            {marocain ? "CNIE (PDF recto-verso)" : "Passeport (PDF)"} <span className="text-red-500">*</span>
+            {PIECES[piece].document} <span className="text-red-500">*</span>
           </label>
           <input type="file" accept=".pdf" {...register("cniDocument")} className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#00599C]/10 file:text-[#00599C] hover:file:bg-[#00599C]/20 transition-all cursor-pointer" />
           <p className="text-[10px] text-slate-400 font-semibold">Obligatoire. PDF uniquement, taille maximale 5 Mo.</p>

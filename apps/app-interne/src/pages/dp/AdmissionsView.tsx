@@ -504,12 +504,17 @@ const resolveDocumentUrl = (url?: string) => {
 };
 
 const documentTypeLabel = (dossier: any) => {
+  if (dossier.document_type === 'TITRE_SEJOUR' || dossier.personne?.titre_sejour) return 'Titre de séjour + passeport';
   if (dossier.document_type === 'PASSPORT') return 'Passeport';
-  if (dossier.document_type === 'CNI') return 'CNI';
-  return dossier.personne?.passeport ? 'Passeport' : 'CNI';
+  if (dossier.document_type === 'CNI') return 'CNIE';
+  return dossier.personne?.passeport ? 'Passeport' : 'CNIE';
 };
 
-const documentNumberOf = (dossier: any) => dossier.personne?.passeport || dossier.personne?.cin || '-';
+const documentNumberOf = (dossier: any) => {
+  const p = dossier.personne || {};
+  if (p.titre_sejour) return `${p.titre_sejour} (passeport ${p.passeport || '-'})`;
+  return p.passeport || p.cin || '-';
+};
 
 const activeChoiceLabel = (dossier: any) => {
   const active = dossier.active_voeu || dossier.voeux?.find((voeu: any) => voeu.statut === 'EN_ATTENTE');

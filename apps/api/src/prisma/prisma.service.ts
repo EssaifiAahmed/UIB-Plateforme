@@ -228,6 +228,8 @@ export class PrismaService
         ADD COLUMN IF NOT EXISTS "etablissement_diplome_acces" TEXT,
         ADD COLUMN IF NOT EXISTS "bac_mention" TEXT,
         ADD COLUMN IF NOT EXISTS "bac_province" TEXT`,
+      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "titre_sejour" TEXT`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "Personne_titre_sejour_key" ON "Personne"("titre_sejour")`,
     ];
     for (const sql of statements) await this.$executeRawUnsafe(sql);
   }
