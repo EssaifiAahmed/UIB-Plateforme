@@ -86,6 +86,14 @@ Comptes de démonstration (mot de passe **`password123`**) :
 
 ## 6. Travailler au quotidien
 
+**Après chaque `git pull`** (nouvelles colonnes, dépendances ou filières possibles), fermer les fenêtres de l'API et du
+site, puis :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-local.ps1     # sans -Reset : les données sont conservées
+powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1
+```
+
 ```powershell
 git pull                       # récupérer le travail poussé
 # ... modifications ...
