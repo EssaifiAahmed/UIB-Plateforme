@@ -53,6 +53,12 @@ const DOSSIERS = {
   },
 };
 
+// scolarite@uib.ma (Santé) vient du seed principal ; même mot de passe pour ces comptes.
+const SCOLARITES = [
+  ["Ecole Suptech Informatique", "scolarite.info@uib.ma", "Benjelloun", "Imane", "EF100016"],
+  ["Ecole Suptech Environnement", "scolarite.envi@uib.ma", "Lahlou", "Nora", "EF100017"],
+];
+
 async function main() {
   const db = new Client({ connectionString: readDatabaseUrl() });
   await db.connect();
@@ -76,6 +82,31 @@ async function main() {
       const set = (obj, offset) => Object.keys(obj).map((k, i) => `"${k}" = $${i + offset}`).join(", ");
       await db.query(`UPDATE "Personne" SET ${set(personne, 2)} WHERE id_personne = $1`, [rows[0].id_personne, ...Object.values(personne)]);
       await db.query(`UPDATE "Etudiant" SET ${set(etudiant, 2)} WHERE id_etudiant = $1`, [rows[0].id_etudiant, ...Object.values(etudiant)]);
+    }
+
+    // Une scolarité par école : chaque agent ne voit que les dossiers (ZIP, Excel des boursiers) de son école.
+    for (const [ecole, email, nom, prenom, cin] of SCOLARITES) {
+      await db.query(
+        `INSERT INTO "ServiceScolarite"(ecole_id, nom)
+         SELECT id_ecole, 'Service Scolarité - ' || substr(nom, 7) FROM "Ecole"
+          WHERE nom = $1 AND NOT EXISTS (SELECT 1 FROM "ServiceScolarite" s WHERE s.ecole_id = "Ecole".id_ecole)`,
+        [ecole],
+      );
+      if ((await db.query(`SELECT 1 FROM "CompteUtilisateur" WHERE email_connexion = $1`, [email])).rowCount) continue;
+      const { rows: [p] } = await db.query(
+        `INSERT INTO "Personne"(nom, prenom, cin, email_academique, sexe, nationalite) VALUES ($1, $2, $3, $4, 'F', 'Marocaine') RETURNING id_personne`,
+        [nom, prenom, cin, email],
+      );
+      await db.query(
+        `INSERT INTO "CompteUtilisateur"(personne_id, email_connexion, mot_de_passe_hash, role_principal)
+         SELECT $1, $2, mot_de_passe_hash, role_principal FROM "CompteUtilisateur" WHERE email_connexion = 'scolarite@uib.ma'`,
+        [p.id_personne, email],
+      );
+      await db.query(
+        `INSERT INTO "AgentScolarite"(personne_id, service_id)
+         SELECT $1, s.id_service FROM "ServiceScolarite" s JOIN "Ecole" e ON e.id_ecole = s.ecole_id WHERE e.nom = $2 LIMIT 1`,
+        [p.id_personne, ecole],
+      );
     }
 
     // Sur une base neuve, L3 n'existe qu'après le 1er démarrage de l'API (niveaux canoniques) : on l'assure ici.

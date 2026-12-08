@@ -69,6 +69,7 @@ Comptes de démonstration (mot de passe **`password123`**) :
 | Compte | Rôle | Ce qu'il voit |
 |---|---|---|
 | `scolarite@uib.ma` | Agent de scolarité — Suptech Santé | Menu **Déclaration Ministère** (compte principal de la démo) |
+| `scolarite.info@uib.ma` / `scolarite.envi@uib.ma` | Scolarité Informatique / Environnement | Dossiers (ZIP) et Excel des boursiers de **leur** école uniquement |
 | `dp.sante@uib.ma` | Directeur pédagogique Santé | Même page, menu DP |
 | `superadmin@uib.ma` | Super administrateur | Toutes les écoles |
 
