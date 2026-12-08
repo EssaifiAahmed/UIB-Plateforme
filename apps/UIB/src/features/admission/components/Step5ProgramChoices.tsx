@@ -1,15 +1,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MAX_PROGRAM_CHOICES, step5Schema, Step5Data } from "../schemas/admissionSchemas";
+import { MAX_PROGRAM_CHOICES, NIVEAUX_SUPERIEURS, ProgramType, TYPES_FORMATION_PAR_NIVEAU, step5Schema, Step5Data } from "../schemas/admissionSchemas";
 import { useAdmissionStore } from "../store/useAdmissionStore";
 import { erpApi } from "../../../lib/erpApi";
 import { ArrowLeft, ArrowRight, GraduationCap, Building2, BookOpen, Calculator, FileUp, Plus, Trash2, Info } from "lucide-react";
 import { uploadAdmissionFile } from "../utils/uploadAdmissionFile";
 import { DIPLOME_BAC, MENTIONS, PROVINCE_ETRANGERE, useReferentielsMinistere, valeurOfficielle } from "../utils/referentielsMinistere";
 
-type FormationType = "PREPA" | "LICENCE" | "MASTER" | "CYCLE_INGENIEUR";
-type ProgramType = "LICENCE" | "MASTER" | "INGENIERIE";
+type FormationType = "PREPA" | "LICENCE" | "MASTER" | "CYCLE_INGENIEUR" | "DOCTORAT";
+
+/** Libellés du dernier diplôme (Bac+3 à Bac+5 : diplôme supérieur saisi dans les champs « bac3 »). */
+const NIVEAUX_LIBELLES: Record<string, string> = {
+  bac: "Baccalauréat",
+  "bac+2": "Bac + 2",
+  "bac+3": "Bac + 3 (Licence)",
+  "bac+4": "Bac + 4",
+  "bac+5": "Bac + 5 (Master / Ingénieur)",
+};
 
 type FormationOption = {
   id: string;
@@ -74,14 +82,13 @@ const isAllowedSidiBennourFormation = (formation: FormationOption) => {
 };
 
 
-const getAllowedProgramTypes = (diplomaType?: string): ProgramType[] => {
-  if (diplomaType === "bac+3") return ["MASTER", "INGENIERIE"];
-  return ["LICENCE", "INGENIERIE"];
-};
+const getAllowedProgramTypes = (diplomaType?: string): ProgramType[] =>
+  TYPES_FORMATION_PAR_NIVEAU[diplomaType as keyof typeof TYPES_FORMATION_PAR_NIVEAU] ?? TYPES_FORMATION_PAR_NIVEAU.bac;
 
 const programTypeLabel = (programType?: string, diplomaType?: string) => {
   if (programType === "LICENCE") return "Licence";
   if (programType === "MASTER") return "Master";
+  if (programType === "DOCTORAT") return "Doctorat";
   if (diplomaType === "bac") return "Ingénierie - classes préparatoires intégrées";
   return "Ingénierie - 1ère année cycle ingénieur";
 };
@@ -89,6 +96,7 @@ const programTypeLabel = (programType?: string, diplomaType?: string) => {
 const expectedFormationTypes = (programType?: string, diplomaType?: string): FormationType[] => {
   if (programType === "LICENCE") return ["LICENCE"];
   if (programType === "MASTER") return ["MASTER"];
+  if (programType === "DOCTORAT") return ["DOCTORAT"];
   if (programType === "INGENIERIE" && diplomaType === "bac") return ["PREPA"];
   if (programType === "INGENIERIE") return ["CYCLE_INGENIEUR"];
   return [];
@@ -218,6 +226,7 @@ export const Step5ProgramChoices: React.FC = () => {
   const noteNationaleVal = useWatch({ control, name: "noteNationale" });
   const programChoicesWatch = useWatch({ control, name: "programChoices" }) || [];
 
+  const niveauDiplome = String(diplomaType).replace("bac", "Bac");
   const allowedProgramTypes = useMemo(() => getAllowedProgramTypes(diplomaType), [diplomaType]);
   const campusById = useMemo(() => new Map(campuses.map((campus) => [campus.id, campus])), [campuses]);
   const schoolById = useMemo(() => new Map(schools.map((school) => [school.id, school])), [schools]);
@@ -343,9 +352,9 @@ export const Step5ProgramChoices: React.FC = () => {
         lieuObtention: lieu || cleanData.lieuObtention,
         diplomeAcces: diplome || cleanData.diplomeAcces,
         provinceBac: provinceBac || cleanData.provinceBac,
-        // Type du diplôme Bac+2 / Bac+3 = intitulé officiel choisi.
+        // Type du diplôme Bac+2 / supérieur (Bac+3 à Bac+5) = intitulé officiel choisi.
         bac2DiplomaType: data.diplomaType === "bac+2" ? diplome || cleanData.diplomeAcces : "",
-        bac3DiplomaType: data.diplomaType === "bac+3" ? diplome || cleanData.diplomeAcces : "",
+        bac3DiplomaType: NIVEAUX_SUPERIEURS.includes(data.diplomaType) ? diplome || cleanData.diplomeAcces : "",
         ...(releveNotesBacUrl ? { releveNotesBacUrl } : {}),
         ...(releveNotesBac2Url ? { releveNotesBac2Url } : {}),
         ...(releveNotesBac3Url ? { releveNotesBac3Url } : {}),
@@ -382,16 +391,14 @@ export const Step5ProgramChoices: React.FC = () => {
                 {...register("diplomaType")}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#00599C] focus:border-[#00599C] outline-none transition-all"
               >
-                <option value="bac">Baccalauréat</option>
-                <option value="bac+2">Bac + 2</option>
-                <option value="bac+3">Bac + 3</option>
+                {Object.entries(NIVEAUX_LIBELLES).map(([value, libelle]) => <option key={value} value={value}>{libelle}</option>)}
               </select>
             </div>
           </div>
 
           {diplomaType !== "bac" && (
             <div className="md:col-span-2">
-              <label htmlFor="diplomeAcces" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Diplôme obtenu ({diplomaType === "bac+2" ? "Bac+2" : "Bac+3"}) <span className="text-red-500">*</span></label>
+              <label htmlFor="diplomeAcces" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Diplôme obtenu ({niveauDiplome}) <span className="text-red-500">*</span></label>
               <input id="diplomeAcces" {...register("diplomeAcces")} list="liste-diplomes-officiels" autoComplete="off" placeholder="Tapez pour chercher (ex. Licence)" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
               <datalist id="liste-diplomes-officiels">
                 {refs?.diplomesParNiveau[diplomaType]?.map((d) => <option key={d} value={d} />)}
@@ -567,13 +574,13 @@ export const Step5ProgramChoices: React.FC = () => {
             </div>
           )}
 
-          {diplomaType === "bac+3" && (
+          {NIVEAUX_SUPERIEURS.includes(diplomaType) && (
             <div className="animate-in fade-in duration-200">
-              <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">Diplôme / Attestation Bac+3 (PDF, max 5 Mo) <span className="text-red-500">*</span></label>
+              <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">Diplôme / Attestation {niveauDiplome} (PDF, max 5 Mo) <span className="text-red-500">*</span></label>
               <input type="file" accept=".pdf" {...register("diplomeBac3")} className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#00599C]/10 file:text-[#00599C] hover:file:bg-[#00599C]/20 transition-all cursor-pointer" />
               {formData.diplomeBac3Url && <p className="text-[10px] text-[#009B4D] font-bold mt-1">Document déjà uploadé.</p>}
               {errors.diplomeBac3 && <p className="text-red-500 text-[9px] mt-1">{errors.diplomeBac3.message}</p>}
-              <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mt-4 mb-2">Notes Bac+3 - un seul PDF (S1 a S6, max 5 Mo) <span className="text-red-500">*</span></label>
+              <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mt-4 mb-2">Relevés de notes {niveauDiplome} - un seul PDF ({diplomaType === "bac+3" ? "S1 a S6" : "toutes les années"}, max 5 Mo) <span className="text-red-500">*</span></label>
               <input type="file" accept=".pdf" {...register("releveNotesBac3")} className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#00599C]/10 file:text-[#00599C] hover:file:bg-[#00599C]/20 transition-all cursor-pointer" />
               {formData.releveNotesBac3Url && <p className="text-[10px] text-[#009B4D] font-bold mt-1">Document déjà uploadé.</p>}
               {errors.releveNotesBac3 && <p className="text-red-500 text-[9px] mt-1">{errors.releveNotesBac3.message}</p>}

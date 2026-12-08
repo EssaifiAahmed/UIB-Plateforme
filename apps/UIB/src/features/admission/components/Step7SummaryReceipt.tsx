@@ -65,7 +65,7 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
         const postBacReleveUrl =
           formData.diplomaType === "bac+2"
             ? formData.releveNotesBac2Url
-            : formData.diplomaType === "bac+3"
+            : formData.diplomaType !== "bac"
               ? formData.releveNotesBac3Url
               : undefined;
 
@@ -354,7 +354,7 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
                 2. Profil Académique
               </h4>
               <div className="space-y-2">
-                <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800 uppercase">{recu.diplomaType}</span></p>
+                <p className="text-slate-600 font-medium">Dernier Diplôme : <span className="font-semibold text-slate-800">{recu.diplomaType === "bac" ? "Baccalauréat" : recu.diplomaType?.replace("bac", "Bac ")}</span></p>
                 <p className="text-slate-600 font-medium">Baccalauréat : <span className="font-semibold text-slate-800">{recu.bacType} ({recu.bacAnnee})</span></p>
                 {(recu.noteRegionale || recu.noteNationale) && (
                   <p className="text-slate-600 font-medium">Notes du bac : <span className="font-medium text-slate-850">régionale {recu.noteRegionale || "—"} · nationale {recu.noteNationale || "—"}</span></p>
@@ -365,15 +365,17 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
                   <p className="text-slate-600 font-medium">Mention et province du bac : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionBac || ""] || "—"}, {recu.provinceBac || "—"}</span></p>
                 )}
                 <p className="text-slate-600 font-medium">Lieu d'obtention : <span className="font-medium text-slate-850">{recu.lieuObtention}</span></p>
-                {(recu.diplomaType === "bac+2" || recu.diplomaType === "bac+3") && (
+                {recu.diplomaType && recu.diplomaType !== "bac" && (
                   <>
                     <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{recu.diplomeAcces} ({recu.anneeDiplome}), {recu.etablissementDiplome}</span></p>
-                    <p className="text-slate-600 font-medium">Spécialité : <span className="font-medium text-slate-850">{(recu.diplomaType === "bac+3" ? recu.bac3Field : recu.bac2Field) || "—"}</span></p>
+                    <p className="text-slate-600 font-medium">Spécialité : <span className="font-medium text-slate-850">{(recu.diplomaType === "bac+2" ? recu.bac2Field : recu.bac3Field) || "—"}</span></p>
                     <p className="text-slate-600 font-medium">Mention du diplôme : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionDiplome || ""] || "—"}</span></p>
-                    <p className="text-slate-600 font-medium">Notes des semestres : <span className="font-medium text-slate-850">
-                      {[recu.notesS1, recu.notesS2, recu.notesS3, recu.notesS4, ...(recu.diplomaType === "bac+3" ? [recu.notesS5, recu.notesS6] : [])]
-                        .map((n, i) => `S${i + 1} ${n || "—"}`).join(" · ")}
-                    </span></p>
+                    {(recu.diplomaType === "bac+2" || recu.diplomaType === "bac+3") && (
+                      <p className="text-slate-600 font-medium">Notes des semestres : <span className="font-medium text-slate-850">
+                        {[recu.notesS1, recu.notesS2, recu.notesS3, recu.notesS4, ...(recu.diplomaType === "bac+3" ? [recu.notesS5, recu.notesS6] : [])]
+                          .map((n, i) => `S${i + 1} ${n || "—"}`).join(" · ")}
+                      </span></p>
+                    )}
                   </>
                 )}
               </div>

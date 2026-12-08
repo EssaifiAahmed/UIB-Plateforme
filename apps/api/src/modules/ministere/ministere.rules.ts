@@ -251,13 +251,13 @@ export function validerLigneDiplome(l: LigneDiplome, reference = new Date()): An
 
 // ── Inscription en ligne : informations Ministère saisies par le candidat ──
 
-export type NiveauCandidat = "bac" | "bac+2" | "bac+3";
+export type NiveauCandidat = "bac" | "bac+2" | "bac+3" | "bac+4" | "bac+5";
 
 export interface SaisieCandidat {
   pays?: string | null; massar?: string | null; nomAr?: string | null; prenomAr?: string | null;
   diplomeAcces?: string | null; specialite?: string | null; serieBac?: string | null;
   anneeBac?: number | string | null; mention?: string | null; lieuObtention?: string | null; handicap?: string | null;
-  /** Candidat Bac+2 / Bac+3 : diplôme d'accès, son année et son établissement, mention et province du bac. */
+  /** Candidat post-bac (Bac+2 à Bac+5) : diplôme d'accès, son année et son établissement, mention et province du bac. */
   niveau?: NiveauCandidat | string | null; anneeDiplome?: number | string | null; etablissementDiplome?: string | null;
   mentionBac?: string | null; provinceBac?: string | null;
 }
@@ -268,7 +268,7 @@ export interface CandidatNormalise {
   anneeDiplome: number | null; etablissementDiplome: string | null; mentionBac: string | null; provinceBac: string | null;
 }
 
-/** Diplômes d'accès proposés à un candidat Bac+2 ou Bac+3. */
+/** Diplômes d'accès proposés selon le niveau du candidat (Bac+2 à Bac+5). */
 export const DIPLOMES_PAR_NIVEAU: Record<string, string[]> = REFERENTIELS.diplomesParNiveau;
 
 const RE_ARABE_COMPLET = /^[؀-ۿ\s'-]+$/;
@@ -302,11 +302,11 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   if (prenomAr && !RE_ARABE_COMPLET.test(prenomAr)) err("prenomAr", "Le prénom en arabe doit être écrit en caractères arabes.");
 
   const diplomeAcces = trouverDiplome(s.diplomeAcces);
-  const postBac = s.niveau === "bac+2" || s.niveau === "bac+3";
+  const postBac = Boolean(s.niveau) && s.niveau !== "bac";
   if (!t(s.diplomeAcces)) err("diplomeAcces", "Diplôme d'accès obligatoire.");
   else if (!diplomeAcces) err("diplomeAcces", `Diplôme « ${t(s.diplomeAcces)} » absent de la liste officielle.`);
   else if (postBac && !DIPLOMES_PAR_NIVEAU[s.niveau as string]?.includes(diplomeAcces))
-    err("diplomeAcces", `« ${diplomeAcces} » n'est pas un diplôme de niveau ${s.niveau === "bac+2" ? "Bac+2" : "Bac+3"}.`);
+    err("diplomeAcces", `« ${diplomeAcces} » n'est pas un diplôme de niveau ${String(s.niveau).replace("bac", "Bac")}.`);
   else if (diplomeAcces !== DIPLOME_BAC && !t(s.specialite)) err("specialite", "Spécialité du diplôme obligatoire pour un diplôme post-bac.");
 
   const serie = trouverSerieBac(s.serieBac);

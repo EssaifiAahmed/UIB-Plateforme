@@ -11,7 +11,18 @@ import {
 import { autoAssignSections } from "../../common/auto-section-assignment";
 import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, pieceIdentiteAttendue, validerSaisieCandidat } from "../ministere/ministere.rules";
 
-const SITUATIONS_FAMILIALES = ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"];
+/** Types de formation ouverts selon le dernier diplôme obtenu. */
+const TYPES_FORMATION_PAR_NIVEAU: Record<string, string[]> = {
+  bac: ["LICENCE", "INGENIERIE"],
+  "bac+2": ["LICENCE", "INGENIERIE"],
+  "bac+3": ["MASTER", "INGENIERIE"],
+  "bac+4": ["MASTER", "INGENIERIE"],
+  "bac+5": ["DOCTORAT"],
+};
+/** Niveaux dont le dernier diplôme est saisi dans les champs « bac3 » (diplôme supérieur). */
+const NIVEAUX_SUPERIEURS = ["bac+3", "bac+4", "bac+5"];
+
+const SITUATIONS_FAMILIALES =["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"];
 
 @Injectable()
 export class AdmissionService {
@@ -876,8 +887,7 @@ export class AdmissionService {
       throw new BadRequestException(`Le vœu #${invalidChoiceIndex + 1} est incomplet ou invalide.`);
     }
 
-    const allowedProgramTypes =
-      dto.diplomaType === "bac+3" ? ["MASTER", "INGENIERIE"] : ["LICENCE", "INGENIERIE"];
+    const allowedProgramTypes = TYPES_FORMATION_PAR_NIVEAU[dto.diplomaType] ?? TYPES_FORMATION_PAR_NIVEAU.bac;
 
     const invalidProgramTypeIndex = programChoices.findIndex((choice) => !choice.programType || !allowedProgramTypes.includes(choice.programType));
 
@@ -936,7 +946,7 @@ export class AdmissionService {
       nomAr: dto.nom_ar,
       prenomAr: dto.prenom_ar,
       diplomeAcces: dto.diplomaType === "bac" ? DIPLOME_BAC : dto.diplome_acces,
-      specialite: dto.diplomaType === "bac+3" ? dto.bac3Field : dto.diplomaType === "bac+2" ? dto.bac2Field : "",
+      specialite: dto.diplomaType === "bac+2" ? dto.bac2Field : dto.diplomaType === "bac" ? "" : dto.bac3Field,
       serieBac: dto.bac_serie,
       anneeBac: dto.bac_annee,
       mention: dto.mention_diplome_acces,
@@ -993,12 +1003,14 @@ export class AdmissionService {
       }
     }
 
-    if (dto.diplomaType === "bac+3") {
+    // Bac+3, Bac+4 et Bac+5 : dernier diplôme supérieur rangé dans les champs « bac3 ».
+    if (NIVEAUX_SUPERIEURS.includes(dto.diplomaType)) {
+      const niveau = dto.diplomaType.replace("bac", "Bac");
       if (!hasFile(dto.diplome_bac3_url)) {
-        throw new BadRequestException("Le diplôme Bac+3 est obligatoire.");
+        throw new BadRequestException(`Le diplôme ${niveau} est obligatoire.`);
       }
       if (!hasFile(dto.releve_notes_bac3_url)) {
-        throw new BadRequestException("Le relevé de notes Bac+3 est obligatoire.");
+        throw new BadRequestException(`Le relevé de notes ${niveau} est obligatoire.`);
       }
     }
 
@@ -1158,13 +1170,9 @@ export class AdmissionService {
         }
 
         const expectedTypes =
-          choice.programType === "LICENCE"
-            ? ["LICENCE"]
-            : choice.programType === "MASTER"
-              ? ["MASTER"]
-              : dto.diplomaType === "bac"
-                ? ["PREPA"]
-                : ["CYCLE_INGENIEUR"];
+          choice.programType === "INGENIERIE"
+            ? [dto.diplomaType === "bac" ? "PREPA" : "CYCLE_INGENIEUR"]
+            : [choice.programType]; // LICENCE, MASTER, DOCTORAT : même nom que le type de filière
 
         if (!expectedTypes.includes(filiere.type)) {
           throw new BadRequestException(`La filière du vœu #${programChoices.indexOf(choice) + 1} ne correspond pas au type de formation sélectionné.`);
@@ -1597,7 +1605,7 @@ export class AdmissionService {
     const type = String(acceptedChoice?.filiere?.type || "");
 
     if (type === "MASTER") return 1;
-    if (type === "CYCLE_INGENIEUR") return diploma.includes("bac+3") ? 2 : 1;
+    if (type === "CYCLE_INGENIEUR") return diploma.includes("bac+3") || diploma.includes("bac+4") ? 2 : 1;
     if (type === "LICENCE") return diploma.includes("bac+2") ? 3 : 1;
     return 1;
   }
@@ -1683,7 +1691,7 @@ export class AdmissionService {
 
   /** Informations Ministère saisies à l'inscription en ligne, recopiées dans la fiche étudiant (seulement si renseignées). */
   private donneesMinistere(dossier: any) {
-    const postBac = dossier.diploma_type === "bac+2" || dossier.diploma_type === "bac+3";
+    const postBac = Boolean(dossier.diploma_type) && dossier.diploma_type !== "bac";
     const valeurs = {
       pays_origine: dossier.pays_origine,
       diplome_acces: dossier.diplome_acces,

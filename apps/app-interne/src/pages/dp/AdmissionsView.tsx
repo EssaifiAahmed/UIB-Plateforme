@@ -325,7 +325,7 @@ const AdmissionsView: React.FC = () => {
 
               <StepCard number="4" title="Profil académique saisi" icon={<GraduationCap size={18} />}>
                 <div className="grid md:grid-cols-4 gap-3">
-                  <Info label="Diplôme" value={selectedDossier.diploma_type || '-'} />
+                  <Info label="Diplôme" value={(selectedDossier.diploma_type || '-').replace('bac', 'Bac ')} />
                   <Info label="Diplôme d'accès" value={selectedDossier.diplome_acces || '-'} />
                   <Info label="Série du bac" value={selectedDossier.bac_type || selectedDossier.bac_serie || '-'} />
                   <Info label="Année du bac" value={selectedDossier.bac_annee || '-'} />
@@ -405,8 +405,8 @@ const AdmissionsView: React.FC = () => {
                   <DocumentLink label="Relevé Bac" url={selectedDossier.releve_notes_bac_url || selectedDossier.releve_notes_url} />
                   <DocumentLink label="Diplôme Bac+2" url={selectedDossier.diplome_bac2_url} />
                   <DocumentLink label="Relevé Bac+2" url={selectedDossier.releve_notes_bac2_url} />
-                  <DocumentLink label="Diplôme Bac+3" url={selectedDossier.diplome_bac3_url} />
-                  <DocumentLink label="Relevé Bac+3" url={selectedDossier.releve_notes_bac3_url} />
+                  <DocumentLink label={`Diplôme ${niveauSuperieur(selectedDossier.diploma_type)}`} url={selectedDossier.diplome_bac3_url} />
+                  <DocumentLink label={`Relevé ${niveauSuperieur(selectedDossier.diploma_type)}`} url={selectedDossier.releve_notes_bac3_url} />
                   <DocumentLink label="Document RSU" url={selectedDossier.fich_rsu} />
                   <DocumentLink label="Justificatif bourse" url={selectedDossier.justificatif_bourse_url} />
                 </div>
@@ -502,6 +502,10 @@ const resolveDocumentUrl = (url?: string) => {
   }
   return `${apiOrigin}${url.startsWith('/') ? url : `/${url}`}`;
 };
+
+/** Bac+3, Bac+4 et Bac+5 partagent les champs « bac3 » (dernier diplôme supérieur). */
+const niveauSuperieur = (diplomaType?: string) =>
+  diplomaType === 'bac+4' || diplomaType === 'bac+5' ? diplomaType.replace('bac', 'Bac') : 'Bac+3';
 
 const documentTypeLabel = (dossier: any) => {
   if (dossier.document_type === 'TITRE_SEJOUR' || dossier.personne?.titre_sejour) return 'Titre de séjour + passeport';

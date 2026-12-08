@@ -231,14 +231,28 @@ export const step4Schema = z.object({
   }
 });
 
+/** Niveaux du dernier diplôme ; Bac+3 à Bac+5 utilisent les champs « bac3 » (diplôme supérieur). */
+export const NIVEAUX_DIPLOME = ["bac", "bac+2", "bac+3", "bac+4", "bac+5"] as const;
+export type NiveauDiplome = (typeof NIVEAUX_DIPLOME)[number];
+export const NIVEAUX_SUPERIEURS: readonly string[] = ["bac+3", "bac+4", "bac+5"];
+export type ProgramType = "LICENCE" | "MASTER" | "INGENIERIE" | "DOCTORAT";
+/** Types de formation ouverts selon le dernier diplôme (même règle côté API). */
+export const TYPES_FORMATION_PAR_NIVEAU: Record<NiveauDiplome, ProgramType[]> = {
+  bac: ["LICENCE", "INGENIERIE"],
+  "bac+2": ["LICENCE", "INGENIERIE"],
+  "bac+3": ["MASTER", "INGENIERIE"],
+  "bac+4": ["MASTER", "INGENIERIE"],
+  "bac+5": ["DOCTORAT"],
+};
+
 export const step5Schema = z.object({
   programChoices: z.array(z.object({
-    programType: z.enum(["LICENCE", "MASTER", "INGENIERIE"], { message: "Sélectionnez le type de formation" }),
+    programType: z.enum(["LICENCE", "MASTER", "INGENIERIE", "DOCTORAT"], { message: "Sélectionnez le type de formation" }),
     campusId: z.string().min(1, "Sélectionnez un campus"),
     schoolId: z.string().min(1, "Sélectionnez une école"),
     formationId: z.string().min(1, "Sélectionnez une formation"),
   })).min(1, "Veuillez choisir au moins une formation").max(MAX_PROGRAM_CHOICES, `Maximum ${MAX_PROGRAM_CHOICES} choix`),
-  diplomaType: z.enum(["bac", "bac+2", "bac+3"]),
+  diplomaType: z.enum(NIVEAUX_DIPLOME),
   bacType: z.string().optional(),
   bacTypeOther: z.string().optional(),
   // Informations exigées par le Ministère (codes et libellés officiels)
@@ -247,7 +261,7 @@ export const step5Schema = z.object({
   diplomeAcces: z.string().optional(),
   mentionDiplome: z.string().min(1, "Mention requise"),
   lieuObtention: z.string().min(1, "Lieu d'obtention requis"),
-  // Candidat Bac+2 / Bac+3 : diplôme d'accès (année, établissement) et bac (mention, province)
+  // Candidat post-bac : diplôme d'accès (année, établissement) et bac (mention, province)
   anneeDiplome: z.string().optional(),
   etablissementDiplome: z.string().optional(),
   mentionBac: z.string().optional(),
@@ -321,11 +335,13 @@ export const step5Schema = z.object({
     requirePdfWithin(data.releveNotesBac2, data.releveNotesBac2Url, "Le releve Bac+2", ctx, ["releveNotesBac2"]);
   }
 
-  if (data.diplomaType === "bac+3") {
+  const superieur = NIVEAUX_SUPERIEURS.includes(data.diplomaType);
+  const niveau = data.diplomaType.replace("bac", "Bac");
+  if (superieur) {
     if (!data.bac3Field?.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Spécialité du diplôme requise", path: ["bac3Field"] });
     }
-    requirePdfWithin(data.releveNotesBac3, data.releveNotesBac3Url, "Le releve Bac+3", ctx, ["releveNotesBac3"]);
+    requirePdfWithin(data.releveNotesBac3, data.releveNotesBac3Url, `Le releve ${niveau}`, ctx, ["releveNotesBac3"]);
   }
 
   requirePdfWithin(data.diplomeBac, data.diplomeBacUrl, "Le diplome du baccalaureat", ctx, ["diplomeBac"]);
@@ -337,18 +353,15 @@ export const step5Schema = z.object({
     validateOptionalPdfWithin(data.diplomeBac2, "Le diplome Bac+2", ctx, ["diplomeBac2"]);
   }
 
-  if (data.diplomaType === "bac+3") {
-    requirePdfWithin(data.diplomeBac3, data.diplomeBac3Url, "Le diplome Bac+3", ctx, ["diplomeBac3"]);
+  if (superieur) {
+    requirePdfWithin(data.diplomeBac3, data.diplomeBac3Url, `Le diplome ${niveau}`, ctx, ["diplomeBac3"]);
   } else {
     validateOptionalPdfWithin(data.diplomeBac3, "Le diplome Bac+3", ctx, ["diplomeBac3"]);
   }
 
   data.programChoices.forEach((choice, index) => {
-    if ((data.diplomaType === "bac" || data.diplomaType === "bac+2") && choice.programType === "MASTER") {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Le master est réservé aux candidats Bac+3", path: ["programChoices", index, "programType"] });
-    }
-    if (data.diplomaType === "bac+3" && choice.programType === "LICENCE") {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La licence est réservée aux candidats Bac ou Bac+2", path: ["programChoices", index, "programType"] });
+    if (choice.programType && !TYPES_FORMATION_PAR_NIVEAU[data.diplomaType].includes(choice.programType)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Type de formation non accessible avec votre dernier diplôme", path: ["programChoices", index, "programType"] });
     }
   });
 

@@ -15,6 +15,7 @@ const toScore = (value: unknown) => {
 const programTypeFromFiliereType = (type?: string) => {
   if (type === "LICENCE") return "LICENCE";
   if (type === "MASTER") return "MASTER";
+  if (type === "DOCTORAT") return "DOCTORAT";
   return "INGENIERIE";
 };
 

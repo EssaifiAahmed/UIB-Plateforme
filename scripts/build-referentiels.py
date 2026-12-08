@@ -49,6 +49,24 @@ DIPLOMES_PAR_NIVEAU = {
         "Licence professionnelle (S5/S6)", "3 ans après Bac", "3 ans après Bac(fondamental)",
         "3 ans après Bac (professionnel)", "Licence CNPN 2023",
     ],
+    "bac+4": ["Bac + 4 ans", "Bachelor", "INGENIEUR D'APPLICATION OU EQUIVALENT"],
+    # Bac+5 et plus : accès au Doctorat.
+    "bac+5": [
+        "Master", "Master spécialisé", "Master en Sciences et Techniques", "Ancien Master", "Master CNPN 2024",
+        'Bac + 5 ans', '2 ans après un diplôme "Bac+3ans"', '2 ans après "Bac+3ans"',
+        '2 ans après un diplôme "Bac+3ans" (fondamental)', '2 ans après un diplôme "Bac+3ans" (professionnel)',
+        "Diplôme d'ingénieur d'état", "Ancien Diplôme d'ingénieur d'état", "Diplôme Officier Ingénieur d'Etat",
+        "5 ans après Baccalauréat en Ingénierie",
+        "5ans après bac réparties en cycle prépa intégré (2ans) et cycle de spécialisation (3ans)",
+        "5 ans après bac ( 2 années préparatoires et 3 ans cycle de spécialisation)",
+        '3 ans après "2 Années Préparatoires"',
+        "Diplôme d'études supérieures approfondies", "Diplôme d'études supérieures spécialisées",
+        "D.E.S.S (DIPLOM D'ETUDES SUPER. SPECIALISEES)", "D.E.A OU EQUIVALENT",
+        "Diplôme des écoles nationales de commerce et de gestion", "Ancien Diplôme des écoles nationales de commerce et gestion",
+        "ISCAE-Diplôme du Groupe Institut Supérieur de Commerce et d'Administration des Entreprises",
+        "Architecte", "Diplôme de Cycle Supérieur", "Diplôme de Docteur en Médecine", "Diplôme de Docteur en Médecine Dentaire",
+        "Diplôme de Docteur en Pharmacie", "Bac + 6 ans", "Bac + 7 ans",
+    ],
 }
 
 data = {

@@ -146,6 +146,15 @@ describe("ministere.rules", () => {
         .toEqual(["anneeDiplome", "etablissementDiplome", "mentionBac", "provinceBac"]);
     });
 
+    it("Bac+4 et Bac+5 : diplôme vérifié dans la liste de son niveau", () => {
+      const sup = { ...saisie(), anneeBac: "2018", specialite: "Informatique", anneeDiplome: "2024", etablissementDiplome: "FST Mohammedia", mentionBac: "Bien", provinceBac: "préfecture: rabat" };
+      expect(champsKo({ ...sup, niveau: "bac+4", diplomeAcces: "Bac + 4 ans" })).toEqual([]);
+      expect(champsKo({ ...sup, niveau: "bac+5", diplomeAcces: "Master spécialisé" })).toEqual([]);
+      expect(champsKo({ ...sup, niveau: "bac+5", diplomeAcces: "Diplôme d'ingénieur d'état" })).toEqual([]);
+      expect(champsKo({ ...sup, niveau: "bac+5", diplomeAcces: "Licence professionnelle" })).toEqual(["diplomeAcces"]);
+      expect(champsKo({ ...sup, niveau: "bac+4", diplomeAcces: "Master" })).toEqual(["diplomeAcces"]);
+    });
+
     it("Massar obligatoire pour tous (« be » hors système marocain) ; nom arabe obligatoire pour un marocain seulement", () => {
       expect(champsKo({ ...saisie(), massar: "", nomAr: "", prenomAr: "" })).toEqual(["massar", "nomAr", "prenomAr"]);
       const etranger = { ...saisie(), pays: "Sénégal", nomAr: "", prenomAr: "", serieBac: "E3", lieuObtention: "Province étrangère" };
