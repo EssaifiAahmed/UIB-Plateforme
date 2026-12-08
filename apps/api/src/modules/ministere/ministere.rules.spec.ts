@@ -139,9 +139,11 @@ describe("ministere.rules", () => {
         .toEqual(["anneeDiplome", "etablissementDiplome", "mentionBac", "provinceBac"]);
     });
 
-    it("marocain : CNE et nom arabe obligatoires ; étranger : facultatifs", () => {
+    it("Massar obligatoire pour tous (« be » hors système marocain) ; nom arabe obligatoire pour un marocain seulement", () => {
       expect(champsKo({ ...saisie(), massar: "", nomAr: "", prenomAr: "" })).toEqual(["massar", "nomAr", "prenomAr"]);
-      expect(champsKo({ ...saisie(), pays: "Sénégal", massar: "", nomAr: "", prenomAr: "", serieBac: "E3", lieuObtention: "Province étrangère" })).toEqual([]);
+      const etranger = { ...saisie(), pays: "Sénégal", nomAr: "", prenomAr: "", serieBac: "E3", lieuObtention: "Province étrangère" };
+      expect(champsKo({ ...etranger, massar: "" })).toEqual(["massar"]);
+      expect(champsKo({ ...etranger, massar: "be" })).toEqual([]);
       expect(champsKo({ ...saisie(), massar: "12345", nomAr: "Razzoug" })).toEqual(["massar", "nomAr"]);
     });
 
@@ -161,7 +163,7 @@ describe("ministere.rules", () => {
 
     it("refuse les valeurs hors nomenclature et les incohérences", () => {
       expect(champsKo({ pays: "Atlantide", serieBac: "ZZ", anneeBac: "2030", lieuObtention: "Nulle part", diplomeAcces: "Licence", specialite: "", handicap: "Q" }))
-        .toEqual(["pays", "specialite", "serieBac", "anneeBac", "lieuObtention", "handicap"]);
+        .toEqual(["pays", "massar", "specialite", "serieBac", "anneeBac", "lieuObtention", "handicap"]);
     });
   });
 });

@@ -277,9 +277,9 @@ export function validerSaisieCandidat(s: SaisieCandidat, reference = new Date())
   else if (!pays) err("pays", `Pays « ${t(s.pays)} » absent de la liste officielle.`);
   const marocain = pays === PAYS_MAROC;
 
-  // « be » = baccalauréat hors système éducatif marocain (pas de code Massar).
+  // Ministère : Massar/CNE obligatoire pour le système éducatif marocain, « be » pour les autres (selon le bac, pas la nationalité).
   const massar = t(s.massar).toLowerCase() === MASSAR_HORS_SYSTEME ? MASSAR_HORS_SYSTEME : t(s.massar).toUpperCase() || null;
-  if (marocain && !massar) err("massar", "Le CNE / Code Massar est obligatoire pour les candidats marocains (« be » pour un bac étranger).");
+  if (!massar) err("massar", "Le CNE / Code Massar est obligatoire (« be » pour un bac hors système marocain).");
   else if (massar && massar !== MASSAR_HORS_SYSTEME && !RE_MASSAR.test(massar))
     err("massar", "CNE / Code Massar invalide : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres.");
 
