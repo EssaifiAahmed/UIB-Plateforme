@@ -12,6 +12,7 @@
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
+    "seed:formations": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/seed-formations.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
@@ -27,8 +28,8 @@
     "graphql": "^16.8.1",
     "next": "^16.4.6",
     "payload": "3.94.2",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "semver": "^7.7.3",
     "sharp": "^0.35.6"
   },

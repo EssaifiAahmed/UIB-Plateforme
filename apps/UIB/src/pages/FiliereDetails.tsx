@@ -1,63 +1,28 @@
-
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { 
-  ArrowLeft, ArrowRight, Clock, Users, GraduationCap, 
-  MapPin, Building, ChevronRight, CheckCircle2, 
-  Download, FileText, Info, Award, Briefcase, FileSignature, BookOpen
+  ArrowLeft, Clock, GraduationCap,
+  Building, ChevronRight, CheckCircle2,
+  Download, Info, Award, Briefcase, FileSignature, BookOpen
 } from 'lucide-react';
 import Header from '@/reusable_sections/Header';
 import Footer from '@/reusable_sections/Footer';
 import AnimatedReveal from '@/components/AnimatedReveal';
 import { useQuery } from '@tanstack/react-query';
-import { fetchFormationByCode } from '@/lib/api';
-import { typeLabels } from '@/data/formations';
-
-// --- FALLBACK DATA (used when no real data exists for a formation) ---
-const defaultDetails: any = {
-  objectifs: "Cette formation vise à former des professionnels capables d'appréhender les enjeux complexes du domaine, d'apporter des solutions innovantes et de piloter des projets de transformation à fort impact.",
-  prerequis: [
-    "Baccalauréat scientifique ou technique.",
-    "Sélection sur étude de dossier et entretien de motivation."
-  ],
-  debouches: [
-    "Chef de projet",
-    "Consultant expert",
-    "Cadre technique",
-    "Chercheur R&D"
-  ],
-  programme: {
-    semestres: [
-      { nom: "Semestre 1", modules: ["Fondamentaux & Méthodologie"] },
-      { nom: "Semestre 2", modules: ["Spécialisation et approfondissement"] }
-    ]
-  },
-  frais: {
-    inscription: "3 550 DHS / an",
-    scolarite: "28 000 DHS / an"
-  }
-};
-
-const tuitionByFormationType: Record<string, string> = {
-  CLASSE_PREPA: "38 000 DHS / an",
-  PREPA: "38 000 DHS / an",
-  CYCLE_INGENIEUR: "42 000 DHS / an",
-  LICENCE: "28 000 DHS / an",
-  MASTER: "32 000 DHS / an",
-};
+import { fetchFormationByCode, richTextToPlainTextBlocks } from '@/lib/api';
+import { getFormationSchools, getTypeLabel } from '@/lib/formations';
 
 const scholarshipMessage = "N'hésitez pas à solliciter une bourse, vous pourriez obtenir une aide financière allant jusqu'à 100 %.";
 
-const getTuitionFee = (formation: any) => {
-  const type = String(formation?.type || '').toUpperCase();
-  return tuitionByFormationType[type] || formation?.frais?.scolarite || defaultDetails.frais.scolarite;
-};
+const hasText = (value?: string | null): value is string => Boolean(value?.trim());
 
 
 export default function FiliereDetails() {
   const { code } = useParams<{ code: string }>();
-  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { state } = useLocation();
+  const cataloguePath = state?.from || '/recherche';
   
-  const { data: formation, isLoading } = useQuery({
+  const { data: formation, isLoading, isError } = useQuery({
     queryKey: ['formation', code],
     queryFn: () => fetchFormationByCode(code ?? ''),
     enabled: !!code
@@ -80,29 +45,34 @@ export default function FiliereDetails() {
       <div className="min-h-screen bg-slate-50 flex flex-col">
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <p className="text-2xl font-bold text-[#00599C]">Filière introuvable.</p>
-          <button onClick={() => navigate(-1)} className="text-sm font-semibold text-slate-500 hover:text-[#00599C] underline">
-            Retour
-          </button>
+          <p role={isError ? 'alert' : undefined} className="text-2xl font-bold text-[#00599C]">
+            {isError ? 'Impossible de charger la filière.' : 'Filière introuvable.'}
+          </p>
+          <Link to={cataloguePath} className="text-sm font-semibold text-slate-500 hover:text-[#00599C] underline">
+            Retour aux formations
+          </Link>
         </div>
         <Footer />
       </div>
     );
   }
 
-  const ecole = formation.school && formation.school.length > 0 ? formation.school[0] : { nom: 'UIB', campus: 'Inconnu' };
-  
-  // Use real data from payload
-  const details = {
-    objectifs: formation.objectifs ? (typeof formation.objectifs === 'string' ? formation.objectifs : JSON.stringify(formation.objectifs)) : defaultDetails.objectifs,
-    prerequis: formation.prerequis?.map((p: any) => p.item) || defaultDetails.prerequis,
-    debouches: formation.debouches?.map((d: any) => d.item) || defaultDetails.debouches,
-    programme: formation.programme ? { semestres: formation.programme.map((s: any) => ({ nom: s.nom, modules: s.modules?.map((m: any) => m.nom) || [] })) } : defaultDetails.programme,
-    frais: {
-      inscription: formation.frais?.inscription || defaultDetails.frais.inscription,
-      scolarite: getTuitionFee(formation)
-    }
-  };
+  const schools = getFormationSchools(formation);
+  const selectedSchool = schools.find((school) => school.slug === searchParams.get('ecole'));
+  const displayedSchools = selectedSchool ? [selectedSchool] : schools;
+  const campuses = Array.from(new Set(displayedSchools.map(({ campus }) => campus).filter(hasText)));
+  const objectifs = richTextToPlainTextBlocks(formation.objectifs) ?? [];
+  const prerequis = (formation.prerequis ?? []).map(({ item }) => item).filter(hasText);
+  const debouches = (formation.debouches ?? []).map(({ item }) => item).filter(hasText);
+  const semestres = (formation.programme ?? [])
+    .map(({ id, nom, modules }) => ({
+      id,
+      nom,
+      modules: (modules ?? []).map((module) => module.nom).filter(hasText),
+    }))
+    .filter(({ nom, modules }) => hasText(nom) || modules.length > 0);
+  const inscription = formation.frais?.inscription?.trim();
+  const scolarite = formation.frais?.scolarite?.trim();
   return (
     <div className="min-h-screen bg-slate-50">
         <Header />
@@ -121,59 +91,63 @@ export default function FiliereDetails() {
           
           <div className="relative z-10 mx-auto max-w-7xl px-6">
             <AnimatedReveal>
-              <button
-                onClick={() => navigate(-1)}
+              <Link
+                to={cataloguePath}
                 className="mb-8 inline-flex items-center gap-2 text-sm font-bold text-white/70 transition-colors hover:text-white bg-white/10 px-4 py-2 rounded-full backdrop-blur-sm"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Retour aux formations
-              </button>
+              </Link>
             </AnimatedReveal>
 
             <AnimatedReveal delay={0.05}>
               <div className="mb-6 flex flex-wrap items-center gap-3">
                 <span className="rounded-md bg-[#009B4D] px-3 py-1 text-xs font-bold uppercase tracking-widest text-white shadow-sm">
-                  {typeLabels[formation.type]}
+                  {getTypeLabel(formation.type)}
                 </span>
-                <span className="rounded-md bg-white/20 backdrop-blur-md px-3 py-1 text-xs font-bold uppercase tracking-widest text-white border border-white/20">
-                  Campus {ecole.campus}
-                </span>
+                {campuses.map((campus) => (
+                  <span key={campus} className="rounded-md bg-white/20 backdrop-blur-md px-3 py-1 text-xs font-bold uppercase tracking-widest text-white border border-white/20">
+                    Campus {campus}
+                  </span>
+                ))}
               </div>
               
               <h1 className="max-w-4xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl text-white">
                 {formation.nom}
               </h1>
               
-              <p className="mt-6 max-w-3xl text-xl text-blue-50 leading-relaxed font-light">
+              {formation.description && <p className="mt-6 max-w-3xl text-xl text-blue-50 leading-relaxed font-light">
                 {formation.description}
-              </p>
+              </p>}
             </AnimatedReveal>
 
-            <AnimatedReveal delay={0.1}>
+            {(formation.duree != null || displayedSchools.length > 0) && <AnimatedReveal delay={0.1}>
               <div className="mt-12 flex flex-wrap gap-8 border-t border-white/20 pt-8">
-                <div className="flex items-center gap-4">
+                {formation.duree != null && <div className="flex items-center gap-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                      <Clock className="h-6 w-6 text-[#009B4D]" />
                   </div>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-white/60">Durée</p>
-                    <p className="text-lg font-bold text-white">{formation.duree} ans</p>
+                    <p className="text-lg font-bold text-white">{formation.duree} an{formation.duree > 1 ? 's' : ''}</p>
                   </div>
-                </div>
+                </div>}
                 
-                <div className="flex items-center gap-4">
+                {displayedSchools.length > 0 && <div className="flex items-center gap-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                      <Building className="h-6 w-6 text-blue-300" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-white/60">Établissement</p>
+                    <p className="text-xs font-bold uppercase tracking-widest text-white/60">
+                      {displayedSchools.length > 1 ? 'Établissements' : 'Établissement'}
+                    </p>
                     <span className="text-lg font-bold text-white">
-                      {ecole.nom}
+                      {displayedSchools.map(({ nom }) => nom).join(', ')}
                     </span>
                   </div>
-                </div>
+                </div>}
               </div>
-            </AnimatedReveal>
+            </AnimatedReveal>}
           </div>
         </section>
 
@@ -186,7 +160,7 @@ export default function FiliereDetails() {
                 <div className="lg:col-span-2 space-y-16">
                    
                    {/* Objectifs */}
-                   <AnimatedReveal>
+                   {objectifs.length > 0 && <AnimatedReveal>
                      <div>
                         <h2 className="mb-6 flex items-center gap-3 text-3xl font-extrabold text-slate-900">
                           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#00599C]/10 text-[#00599C]">
@@ -195,16 +169,15 @@ export default function FiliereDetails() {
                           Objectifs de la formation
                         </h2>
                         <div className="text-slate-600 leading-relaxed text-lg text-justify prose prose-slate">
-                           {typeof details.objectifs === 'string' && details.objectifs.startsWith('{') ? 
-                             <div dangerouslySetInnerHTML={{ __html: "Contenu enrichi (RichText) : Veuillez configurer un renderer Lexical/RichText." }} />
-                             : <p>{details.objectifs}</p>
-                           }
+                           {objectifs.map((paragraph, idx) => (
+                             <p key={idx} className={idx > 0 ? 'mt-4' : undefined}>{paragraph}</p>
+                           ))}
                         </div>
                      </div>
-                   </AnimatedReveal>
+                   </AnimatedReveal>}
 
                    {/* Programme */}
-                   <AnimatedReveal delay={0.1}>
+                   {semestres.length > 0 && <AnimatedReveal delay={0.1}>
                      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-200">
                         <h2 className="mb-8 flex items-center gap-3 text-2xl font-extrabold text-slate-900">
                           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#009B4D]/10 text-[#009B4D]">
@@ -214,11 +187,11 @@ export default function FiliereDetails() {
                         </h2>
 
                         <div className="space-y-6">
-                          {details.programme.semestres.map((semestre, sIdx) => (
-                            <div key={sIdx} className="rounded-2xl border border-slate-200 overflow-hidden">
-                              <div className="bg-slate-50 px-6 py-4 border-b border-slate-200">
+                          {semestres.map((semestre, sIdx) => (
+                            <div key={semestre.id ?? sIdx} className="rounded-2xl border border-slate-200 overflow-hidden">
+                              {hasText(semestre.nom) && <div className="bg-slate-50 px-6 py-4 border-b border-slate-200">
                                 <h3 className="text-lg font-bold text-[#00599C]">{semestre.nom}</h3>
-                              </div>
+                              </div>}
                               <ul className="divide-y divide-slate-100 bg-white">
                                 {semestre.modules.map((mod, mIdx) => (
                                   <li key={mIdx} className="px-6 py-3 text-slate-600 flex items-start gap-3 hover:bg-slate-50 transition-colors">
@@ -231,10 +204,10 @@ export default function FiliereDetails() {
                           ))}
                         </div>
                      </div>
-                   </AnimatedReveal>
+                   </AnimatedReveal>}
 
                    {/* Débouchés */}
-                   <AnimatedReveal delay={0.15}>
+                   {debouches.length > 0 && <AnimatedReveal delay={0.15}>
                      <div>
                         <h2 className="mb-6 flex items-center gap-3 text-3xl font-extrabold text-slate-900">
                           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
@@ -243,7 +216,7 @@ export default function FiliereDetails() {
                           Débouchés Professionnels
                         </h2>
                         <div className="grid sm:grid-cols-2 gap-4">
-                          {details.debouches.map((deb, idx) => (
+                          {debouches.map((deb, idx) => (
                             <div key={idx} className="flex items-center gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                               <CheckCircle2 className="h-5 w-5 text-[#009B4D] shrink-0" />
                               <span className="font-semibold text-slate-700">{deb}</span>
@@ -251,17 +224,17 @@ export default function FiliereDetails() {
                           ))}
                         </div>
                      </div>
-                   </AnimatedReveal>
+                   </AnimatedReveal>}
 
                    {/* Conditions d'accès */}
-                   <AnimatedReveal delay={0.2}>
+                   {prerequis.length > 0 && <AnimatedReveal delay={0.2}>
                       <div className="bg-[#00599C]/5 border border-[#00599C]/20 rounded-3xl p-8">
                         <h2 className="mb-6 flex items-center gap-3 text-2xl font-extrabold text-[#00599C]">
                           <FileSignature className="h-6 w-6" />
                           Pré-requis & Conditions d'accès
                         </h2>
                         <ul className="space-y-4">
-                          {details.prerequis.map((cond, idx) => (
+                          {prerequis.map((cond, idx) => (
                             <li key={idx} className="flex items-start gap-3 text-slate-700">
                               <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#00599C]" />
                               <span className="leading-relaxed">{cond}</span>
@@ -269,7 +242,7 @@ export default function FiliereDetails() {
                           ))}
                         </ul>
                       </div>
-                   </AnimatedReveal>
+                   </AnimatedReveal>}
 
                 </div>
 
@@ -310,7 +283,7 @@ export default function FiliereDetails() {
                    </AnimatedReveal>
 
                    {/* Frais Box */}
-                   <AnimatedReveal delay={0.3}>
+                   {(inscription || scolarite) && <AnimatedReveal delay={0.3}>
                       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
                          <h3 className="text-lg font-extrabold text-slate-900 mb-6 flex items-center gap-2">
                            <Info className="h-5 w-5 text-slate-400" />
@@ -318,20 +291,20 @@ export default function FiliereDetails() {
                          </h3>
                          
                          <div className="space-y-4">
-                           <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                           {inscription && <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                              <p className="text-xs font-bold uppercase text-slate-400 mb-1">Frais d'inscription</p>
-                             <p className="font-bold text-slate-800 text-lg">{details.frais.inscription}</p>
-                           </div>
-                           <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                             <p className="font-bold text-slate-800 text-lg">{inscription}</p>
+                           </div>}
+                           {scolarite && <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                              <p className="text-xs font-bold uppercase text-slate-400 mb-1">Frais de scolarité</p>
-                             <p className="font-bold text-slate-800 text-lg">{details.frais.scolarite}</p>
+                             <p className="font-bold text-slate-800 text-lg">{scolarite}</p>
                              <p className="mt-3 text-xs font-medium leading-relaxed text-slate-500">
                                {scholarshipMessage}
                              </p>
-                           </div>
-                           </div>
-                        </div>
-                     </AnimatedReveal>
+                           </div>}
+                         </div>
+                      </div>
+                   </AnimatedReveal>}
 
                 </div>
              </div>

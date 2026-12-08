@@ -31,7 +31,7 @@ export type GradebookCsvContext = {
 
 export function gradebookFilename(context: GradebookCsvContext) {
   return (
-    `${context.filiere} - ${context.semestre} - ${context.module} - ${context.element }`
+    `${context.filiere} - ${context.semestre}`
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
       .replace(/[. ]+$/, "") + ".csv"
   );
@@ -46,11 +46,12 @@ function studentRoster(students: CsvStudent[]) {
   for (const student of students) {
     const code = student.codeApogee.trim();
     if (!code) throw new Error(`Code Apogée manquant pour ${student.name}.`);
-    if (roster.has(code))
+    const csvCode = literalText(code);
+    if (roster.has(csvCode))
       throw new Error(
         `Code Apogée ${code} présent plusieurs fois dans la sélection.`,
       );
-    roster.set(code, student);
+    roster.set(csvCode, student);
   }
   return roster;
 }
@@ -146,9 +147,6 @@ export function importGradebookCsv(
     );
   }
   const roster = studentRoster(students);
-  const exportedCodes = new Map(
-    [...roster].map(([code, student]) => [literalText(code), student]),
-  );
   const seen = new Set<number>();
   const records: { studentId: number; values: Record<string, number> }[] = [];
   let count = 0;
@@ -157,7 +155,7 @@ export function importGradebookCsv(
       throw new Error(`Ligne ${index + 2} : ${message}`);
     };
     if (row.length !== headers.length) fail("nombre de colonnes incorrect.");
-    const student = exportedCodes.get(row[0].trim());
+    const student = roster.get(row[0].trim());
     if (!student)
       throw new Error(
         `Ligne ${index + 2} : code_apogee absent de la sélection actuelle.`,

@@ -55,6 +55,7 @@ export const Schools: CollectionConfig = {
         { label: 'Sidi Bennour', value: 'Sidi Bennour' },
         { label: 'Rabat', value: 'Rabat' },
         { label: 'Casablanca', value: 'Casablanca' },
+        { label: 'Fqih Ben Saleh', value: 'Fqih Ben Saleh' },
       ],
       label: 'Emplacement (Ville)',
     },

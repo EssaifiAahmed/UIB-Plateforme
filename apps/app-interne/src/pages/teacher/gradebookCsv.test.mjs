@@ -195,4 +195,10 @@ test("missing or duplicate database Apogée codes cannot silently misassign grad
     () => exportGradebookCsv(scope, [roster[0], { ...roster[0], id: 34 }]),
     /plusieurs fois/,
   );
+  const ambiguousCodes = [
+    { ...roster[0], codeApogee: "=001234" },
+    { ...roster[0], id: 34, codeApogee: "'=001234" },
+  ];
+  assert.throws(() => exportGradebookCsv(scope, ambiguousCodes), /plusieurs fois/);
+  assert.throws(() => importGradebookCsv(filled({}), scope, ambiguousCodes), /plusieurs fois/);
 });

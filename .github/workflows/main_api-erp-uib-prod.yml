@@ -1,0 +1,69 @@
+name: Build and deploy API to Azure Web App - api-erp-uib-prod
+
+env:
+  AZURE_API_WEBAPP_NAME: ${{ vars.AZURE_API_WEBAPP_NAME || 'api-erp-uib-prod' }}
+  AZURE_API_RESOURCE_GROUP: ${{ vars.AZURE_API_RESOURCE_GROUP || 'rg-erp-uib-prod' }}
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/api/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/main_api-erp-uib-prod.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate API Prisma client
+        run: pnpm --filter @erp-uib/api exec prisma generate --schema=prisma/schema.prisma
+
+      - name: Build API
+        run: pnpm --filter @erp-uib/api build
+
+      - name: Prepare API deployment package
+        run: |
+          rm -rf api-deploy
+          mkdir -p api-deploy
+          cp -R apps/api/dist api-deploy/dist
+          cp apps/api/dist/main.js api-deploy/dist/main
+          cp -R apps/api/prisma api-deploy/prisma
+          cp apps/api/package.json api-deploy/package.json
+          cp apps/api/prisma.config.js api-deploy/prisma.config.js
+          cd api-deploy
+          npm install --omit=dev --package-lock=false --no-audit --no-fund
+          npx --yes prisma@7.8.0 generate --schema=prisma/schema.prisma
+          test -f dist/main.js
+          node -e "const { PrismaClient } = require('@prisma/client'); if (typeof PrismaClient !== 'function') process.exit(1)"
+
+      - name: Deploy to Azure Web App
+        id: deploy-to-webapp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_API_WEBAPP_NAME }}
+          slot-name: Production
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_API_ERP_UIB_PROD }}
+          package: api-deploy

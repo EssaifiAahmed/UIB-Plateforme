@@ -302,7 +302,8 @@ const gradeSummary = (
 const TeacherGrades: React.FC = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [students, setStudents] = useState<any[]>([]);
+  const [roster, setRoster] = useState<{ key: string; students: any[] } | null>(null);
+  const [rosterError, setRosterError] = useState("");
   const [workspace, setWorkspace] = useState<any>({
     professor: null,
     academicYear: null,
@@ -340,6 +341,7 @@ const TeacherGrades: React.FC = () => {
     text: string;
   } | null>(null);
   const [loadedGradebookKey, setLoadedGradebookKey] = useState("");
+  const rosterKey = `${user?.prof_id ?? ""}-${selectedYearId}-${selection.filiereId}-${selection.niveauId}`;
 
   const handleSaveAll = async () => {
     if (!activeAnneeId || !selection.filiereId || !selection.elementId) return;
@@ -347,9 +349,6 @@ const TeacherGrades: React.FC = () => {
     if (!profId) return;
 
     try {
-      setSavingAll(true);
-      setSaveStatus("saving");
-
       const recordsToSave = filteredStudents
         .filter((student) => !isStudentDispensed(studentIdOf(student)))
         .map((student) => {
@@ -379,6 +378,8 @@ const TeacherGrades: React.FC = () => {
         return;
       }
 
+      setSavingAll(true);
+      setSaveStatus("saving");
       await api.saveGradebook({
         annee_id: Number(activeAnneeId),
         filiere_id: Number(selection.filiereId),
@@ -474,20 +475,6 @@ const TeacherGrades: React.FC = () => {
     );
     setSelection(initialSelection);
     setElementDispenses({});
-
-    const studentData = await api.getEtudiants({
-      limit: 500,
-      ...(ws.academicYear?.id_annee
-        ? { anneeId: Number(ws.academicYear.id_annee) }
-        : {}),
-      ...(initialSelection.filiereId
-        ? { filiereId: Number(initialSelection.filiereId) }
-        : {}),
-      ...(initialSelection.niveauId
-        ? { niveauId: Number(initialSelection.niveauId) }
-        : {}),
-    });
-    setStudents(toArray(studentData));
   };
 
   useEffect(() => {
@@ -506,23 +493,37 @@ const TeacherGrades: React.FC = () => {
   }, [user?.prof_id]);
 
   useEffect(() => {
+    if (loading || !selectedYearId || !selection.filiereId) return;
+    let cancelled = false;
+    setRoster(null);
+    setRosterError("");
+
     const refreshStudents = async () => {
-      const studentData = await api
-        .getEtudiants({
+      try {
+        const filters = {
           limit: 500,
-          ...(selectedYearId ? { anneeId: Number(selectedYearId) } : {}),
-          ...(selection.filiereId
-            ? { filiereId: Number(selection.filiereId) }
-            : {}),
+          anneeId: Number(selectedYearId),
+          filiereId: Number(selection.filiereId),
           ...(selection.niveauId
             ? { niveauId: Number(selection.niveauId) }
             : {}),
-        })
-        .catch(() => []);
-      setStudents(toArray(studentData));
+        };
+        const firstPage = await api.getEtudiants(filters);
+        const students = [...toArray(firstPage)];
+        const totalPages = firstPage.meta?.totalPages ?? 1;
+        for (let page = 2; page <= totalPages && !cancelled; page++) {
+          students.push(...toArray(await api.getEtudiants({ ...filters, page })));
+        }
+        if (!cancelled) setRoster({ key: rosterKey, students });
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Failed to load gradebook roster:", error);
+        setRosterError(rosterKey);
+      }
     };
-    if (!loading) refreshStudents();
-  }, [selectedYearId, selection.filiereId, selection.niveauId, loading]);
+    refreshStudents();
+    return () => { cancelled = true; };
+  }, [rosterKey, selectedYearId, selection.filiereId, selection.niveauId, loading]);
 
   const allOptions = useMemo(
     () => buildTeacherOptions(workspace.affectations),
@@ -660,8 +661,8 @@ const TeacherGrades: React.FC = () => {
   ]);
 
   const filteredStudents = useMemo(
-    () => filterStudents(students, selection),
-    [students, selection],
+    () => roster?.key === rosterKey ? filterStudents(roster.students, selection) : [],
+    [roster, rosterKey, selection],
   );
   const selectedFiliere = allOptions.filieres.find(
     (filiere: any) => String(filiere.id_filiere) === selection.filiereId,
@@ -698,16 +699,14 @@ const TeacherGrades: React.FC = () => {
       setModuleFinalAverages({});
       try {
         const [weightsRes, gradebook, dispensesRes] = await Promise.all([
-          api
-            .getGradeWeights({
-              anneeId: Number(activeAnneeId),
-              filiereId: Number(selection.filiereId),
-              elementId: Number(selection.elementId),
-              ...(workspace.professor?.id_prof
-                ? { profId: Number(workspace.professor.id_prof) }
-                : {}),
-            })
-            .catch(() => null),
+          api.getGradeWeights({
+            anneeId: Number(activeAnneeId),
+            filiereId: Number(selection.filiereId),
+            elementId: Number(selection.elementId),
+            ...(workspace.professor?.id_prof
+              ? { profId: Number(workspace.professor.id_prof) }
+              : {}),
+          }),
           api.getGradebook({
             anneeId: Number(activeAnneeId),
             filiereId: Number(selection.filiereId),
@@ -732,10 +731,8 @@ const TeacherGrades: React.FC = () => {
 
         if (cancelled) return;
         setLoadedGradebookKey(baseKey);
-        if (weightsRes?.weights) {
-          setWeights({ ...defaultWeights, ...weightsRes.weights });
-          setWeightsSource(weightsRes.source || "DEFAULT");
-        }
+        setWeights({ ...defaultWeights, ...weightsRes?.weights });
+        setWeightsSource(weightsRes?.source || "DEFAULT");
         setElementDispenses(
           Object.fromEntries(
             toArray(dispensesRes)
@@ -904,11 +901,11 @@ const TeacherGrades: React.FC = () => {
       canRetake: row.needsRetake && normalLockedStudentIds.has(id),
     };
   });
-  const transferDisabled =
+  const editingDisabled =
     savingAll ||
     importing ||
-    !filteredStudents.length ||
     loadedGradebookKey !== baseKey;
+  const transferDisabled = editingDisabled || !filteredStudents.length;
   const csvContext = {
     key: baseKey,
     filiere: selectedFiliere?.nom || "",
@@ -1083,12 +1080,7 @@ const TeacherGrades: React.FC = () => {
           </span>
           <button
             onClick={handleSaveAll}
-            disabled={
-              savingAll ||
-              importing ||
-              !filteredStudents.length ||
-              loadedGradebookKey !== baseKey
-            }
+            disabled={transferDisabled}
             className={styles.primaryBtn}
           >
             {savingAll ? (
@@ -1102,6 +1094,11 @@ const TeacherGrades: React.FC = () => {
       </header>
 
       <section className={styles.panel}>
+        {rosterError === rosterKey && (
+          <p role="alert" className={styles.autoSaveError}>
+            Impossible de charger la liste des étudiants. Rechargez la page pour réessayer.
+          </p>
+        )}
         <p className={styles.subtitle}>
           Exportez le modèle CSV « {csvContext.filiere} - {csvContext.semestre}{" "}
           » avec les codes Apogée, les noms complets et les colonnes de notes.
@@ -1129,6 +1126,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Annee universitaire">
             <select
               value={selectedYearId}
+              disabled={savingAll || importing}
               onChange={(e) => handleAcademicYearChange(e.target.value)}
               className={styles.select}
             >
@@ -1143,6 +1141,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Filiere">
             <select
               value={selection.filiereId}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({
                   ...selection,
@@ -1167,6 +1166,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Type de formation">
             <select
               value={selection.formationType}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({
                   ...selection,
@@ -1192,6 +1192,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Niveau">
             <select
               value={selection.niveauId}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({
                   ...selection,
@@ -1215,6 +1216,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Semestre">
             <select
               value={selection.semestre}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({
                   ...selection,
@@ -1235,6 +1237,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Module">
             <select
               value={selection.moduleId}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({
                   ...selection,
@@ -1255,6 +1258,7 @@ const TeacherGrades: React.FC = () => {
           <Field label="Element">
             <select
               value={selection.elementId}
+              disabled={savingAll || importing}
               onChange={(e) =>
                 setSelection({ ...selection, elementId: e.target.value })
               }
@@ -1412,7 +1416,7 @@ const TeacherGrades: React.FC = () => {
                             max={group.max}
                             step="0.01"
                             disabled={
-                              dispensed || normalLockedStudentIds.has(id)
+                              editingDisabled || dispensed || normalLockedStudentIds.has(id)
                             }
                             value={
                               gradeValue(
@@ -1477,7 +1481,7 @@ const TeacherGrades: React.FC = () => {
                             max={group.max}
                             step="0.01"
                             disabled={
-                              dispensed || normalLockedStudentIds.has(id)
+                              editingDisabled || dispensed || normalLockedStudentIds.has(id)
                             }
                             value={
                               gradeValue(
@@ -1580,7 +1584,7 @@ const TeacherGrades: React.FC = () => {
                           min="0"
                           max={20}
                           step="0.01"
-                          disabled={retakeLockedStudentIds.has(id)}
+                          disabled={editingDisabled || retakeLockedStudentIds.has(id)}
                           value={grade.retakeExam ?? grade.rattrapage ?? ""}
                           onChange={(e) =>
                             updateGrade(id, "retakeExam", e.target.value)

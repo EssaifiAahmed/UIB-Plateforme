@@ -3,6 +3,8 @@ import Footer from "@/reusable_sections/Footer";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery } from '@tanstack/react-query';
 import { fetchFormations } from '@/lib/api';
+import { getFormationSchools } from '@/lib/formations';
+import type { FormationSummary } from '@/lib/payloadTypes';
 import { Search, MapPin, Building2, Clock, ChevronRight, ChevronDown, SlidersHorizontal } from "lucide-react";
 import AnimatedReveal from "@/components/AnimatedReveal";
 import { useMemo } from "react";
@@ -29,40 +31,19 @@ const getTypeLabel = (type: string) => {
     }
 };
 
-const getFormationSchools = (formation: any) => {
-    if (Array.isArray(formation.school)) {
-        return formation.school.filter((school: any) => school && typeof school === 'object');
-    }
-
-    return formation.school && typeof formation.school === 'object' ? [formation.school] : [];
-};
-
-const normalizeFormationRows = (formationsList: any[]) => {
-    const allFormations = new Map<string, any>();
-
-    formationsList.forEach((formation: any) => {
+const normalizeFormationRows = (formationsList: FormationSummary[]) =>
+    formationsList.flatMap((formation) => {
         const schools = getFormationSchools(formation);
         const normalizedSchools = schools.length ? schools : [null];
 
-        normalizedSchools.forEach((school: any) => {
-            const campusId = school?.campusId || school?.campus_id || school?.campus || 'global';
-            const ecoleSlug = school?.slug || '';
-            const resultKey = `${formation.code}-${ecoleSlug || school?.id || 'global'}-${campusId}`;
-
-            allFormations.set(resultKey, {
-                ...formation,
-                resultKey,
-                ecoleNom: school?.nom || school?.shortName || 'École',
-                campus: school?.campus || 'Campus',
-                campusId: school?.campusId || school?.campus_id || null,
-                ecoleSlug,
-                accentColor: school?.accentColor || 'text-[#00599C]'
-            });
-        });
+        return normalizedSchools.map((school) => ({
+            ...formation,
+            resultKey: `${formation.id}-${school?.id ?? 'global'}`,
+            ecoleNom: school?.nom,
+            campus: school?.campus,
+            ecoleSlug: school?.slug,
+        }));
     });
-
-    return Array.from(allFormations.values());
-};
 
 export default function Recherche() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -72,7 +53,6 @@ export default function Recherche() {
     const campusQuery = searchParams.get("campus");
     const ecoleQuery = searchParams.get("ecole");
 
-    // UIB Recherche fetches ALL formations across all schools (not tenant-filtered)
     const { data: formationsList = [], isLoading, isError } = useQuery({
         queryKey: ['all-formations'],
         queryFn: fetchFormations
@@ -81,7 +61,7 @@ export default function Recherche() {
     const allFormations = useMemo(() => normalizeFormationRows(formationsList), [formationsList]);
 
     const campusOptions = useMemo(() => (
-        Array.from(new Set(allFormations.map((formation) => formation.campus).filter((campus) => campus && campus !== 'Campus'))).sort()
+        Array.from(new Set(allFormations.map((formation) => formation.campus).filter(Boolean))).sort()
     ), [allFormations]);
 
     const ecoleOptions = useMemo(() => {
@@ -156,7 +136,7 @@ export default function Recherche() {
             }
             acc[formation.type].push(formation);
             return acc;
-        }, {} as Record<string, any[]>);
+        }, {} as Record<string, typeof results>);
     }, [results]);
 
     return (
@@ -280,7 +260,7 @@ export default function Recherche() {
                                 <div className="bg-white rounded-3xl p-12 text-center border border-red-100 shadow-sm">
                                     <Search className="mx-auto text-red-200 mb-4" size={64} />
                                     <h3 className="text-xl font-bold text-slate-900 mb-2">Recherche momentanément indisponible</h3>
-                                    <p className="text-slate-500">Les formations sont récupérées depuis la base principale. Réessayez dans quelques instants.</p>
+                                    <p className="text-slate-500">Impossible de charger les formations. Réessayez dans quelques instants.</p>
                                 </div>
                             </AnimatedReveal>
                         ) : results.length === 0 ? (
@@ -309,7 +289,7 @@ export default function Recherche() {
                                                 const imageSrc = images[(groupIdx * 10 + idx) % images.length];
                                                 
                                                 return (
-                                                    <AnimatedReveal key={formation.resultKey || formation.code} delay={idx * 0.1}>
+                                                    <AnimatedReveal key={formation.resultKey} delay={idx * 0.1}>
                                                         <div className="bg-white rounded-2xl flex flex-col h-full overflow-hidden shadow-sm border border-slate-200 hover:shadow-lg transition-all duration-300 group hover:-translate-y-1">
                                                             
                                                             {/* Image Header with Badges */}
@@ -327,9 +307,9 @@ export default function Recherche() {
                                                                     <span className="bg-[#009B4D] text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm">
                                                                         {formation.type}
                                                                     </span>
-                                                                    <span className="bg-white text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm">
+                                                                    {formation.campus && <span className="bg-white text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm">
                                                                         {formation.campus}
-                                                                    </span>
+                                                                    </span>}
                                                                 </div>
                                                             </div>
                                                             
@@ -340,34 +320,26 @@ export default function Recherche() {
                                                                 </h3>
                                                                 
                                                                 <div className="space-y-3 mb-8 flex-grow">
-                                                                    <div className="flex items-center gap-2 text-sm text-slate-500">
+                                                                    {formation.duree != null && <div className="flex items-center gap-2 text-sm text-slate-500">
                                                                         <Clock size={16} /> 
                                                                         <span>Durée : {formation.duree} an{formation.duree > 1 ? 's' : ''}</span>
-                                                                    </div>
-                                                                    <div className="flex items-start gap-2 text-sm text-[#009B4D] font-medium">
+                                                                    </div>}
+                                                                    {formation.ecoleNom && <div className="flex items-start gap-2 text-sm text-[#009B4D] font-medium">
                                                                         <Building2 size={16} className="mt-0.5 shrink-0" />
                                                                         <span className="line-clamp-2">{formation.ecoleNom}</span>
-                                                                    </div>
+                                                                    </div>}
                                                                 </div>
                                                                 
-                                                                {/* Action Link */}
-                                                                {formation.externalUrl ? (
-                                                                    <a
-                                                                        href={formation.externalUrl}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                        className="mt-auto inline-flex items-center gap-1 text-[#009B4D] font-bold text-sm hover:underline hover:text-[#008040] transition-colors"
-                                                                    >
-                                                                        En savoir plus <ChevronRight size={16} />
-                                                                    </a>
-                                                                ) : (
-                                                                    <Link 
-                                                                        to={`/filiere/${formation.code}`} 
-                                                                        className="mt-auto inline-flex items-center gap-1 text-[#009B4D] font-bold text-sm hover:underline hover:text-[#008040] transition-colors"
-                                                                    >
-                                                                        En savoir plus <ChevronRight size={16} />
-                                                                    </Link>
-                                                                )}
+                                                                <Link
+                                                                    to={{
+                                                                        pathname: `/filiere/${encodeURIComponent(formation.code)}`,
+                                                                        search: formation.ecoleSlug ? `?${new URLSearchParams({ ecole: formation.ecoleSlug })}` : '',
+                                                                    }}
+                                                                    state={{ from: `/recherche${searchParams.size ? `?${searchParams}` : ''}` }}
+                                                                    className="mt-auto inline-flex items-center gap-1 text-[#009B4D] font-bold text-sm hover:underline hover:text-[#008040] transition-colors"
+                                                                >
+                                                                    En savoir plus <ChevronRight size={16} />
+                                                                </Link>
                                                             </div>
                                                         </div>
                                                     </AnimatedReveal>

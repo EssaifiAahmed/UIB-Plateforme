@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import { autoAssignSections } from "./auto-section-assignment";
 
 const activeAssignments = (count: number) =>

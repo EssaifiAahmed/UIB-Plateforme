@@ -1,0 +1,83 @@
+name: Azure Static Web Apps CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/app-interne/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/azure-static-web-apps-happy-moss-039110003.yml'
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - main
+    paths:
+      - 'apps/app-interne/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/azure-static-web-apps-happy-moss-039110003.yml'
+  workflow_dispatch:
+
+jobs:
+  build_and_deploy_job:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    runs-on: ubuntu-latest
+    name: Build and Deploy Job
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.33.2 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build internal app
+        run: pnpm --filter @erp-uib/app-interne build
+        env:
+          VITE_ERP_API_URL: ${{ vars.VITE_ERP_API_URL }}
+          VITE_ERP_API_ORIGIN: ${{ vars.VITE_ERP_API_ORIGIN }}
+
+      - name: Deploy internal app
+        run: |
+          for attempt in 1 2 3; do
+            echo "Deploy attempt ${attempt}/3"
+            if npx -y @azure/static-web-apps-cli@2.0.9 deploy ./apps/app-interne/dist --deployment-token "$AZURE_STATIC_WEB_APPS_API_TOKEN" --env production --no-use-keychain; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Azure Static Web Apps deploy timed out or failed. Retrying in 60 seconds..."
+              sleep 60
+            fi
+          done
+
+          exit 1
+        env:
+          AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_HAPPY_MOSS_039110003 }}
+
+  close_pull_request_job:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    name: Close Pull Request Job
+    steps:
+      - name: Close Pull Request
+        id: closepullrequest
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_HAPPY_MOSS_039110003 }}
+          action: "close"

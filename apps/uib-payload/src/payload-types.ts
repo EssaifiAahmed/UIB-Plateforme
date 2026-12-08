@@ -243,7 +243,7 @@ export interface School {
   slug: string;
   type: 'university' | 'school' | 'institute';
   parentSite: number | Site;
-  campus: 'Mohammedia' | 'Essaouira' | 'Sidi Bennour' | 'Rabat' | 'Casablanca';
+  campus: 'Mohammedia' | 'Essaouira' | 'Sidi Bennour' | 'Rabat' | 'Casablanca' | 'Fqih Ben Saleh';
   logo?: (number | null) | Media;
   description?: string | null;
   externalUrl?: string | null;

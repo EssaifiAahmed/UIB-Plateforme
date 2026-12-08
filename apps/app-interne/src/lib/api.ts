@@ -2,15 +2,13 @@ const PRODUCTION_API_ORIGIN =
   'https://api-erp-uib-prod-bfezahabdudcddhb.spaincentral-01.azurewebsites.net'
 
 export const API_ORIGIN = (
-  import.meta.env.DEV
-    ? 'http://localhost:3005'
-    : import.meta.env.VITE_ERP_API_ORIGIN || PRODUCTION_API_ORIGIN
+  import.meta.env.VITE_ERP_API_ORIGIN ||
+  (import.meta.env.DEV ? 'http://localhost:3005' : PRODUCTION_API_ORIGIN)
 ).replace(/\/$/, '')
 
 export const API_URL = (
-  import.meta.env.DEV
-    ? '/api'
-    : import.meta.env.VITE_ERP_API_URL || `${API_ORIGIN}/api`
+  import.meta.env.VITE_ERP_API_URL ||
+  (import.meta.env.DEV ? '/api' : `${API_ORIGIN}/api`)
 ).replace(/\/$/, '')
 
 export const resolveApiFileUrl = (url?: string | null) => {

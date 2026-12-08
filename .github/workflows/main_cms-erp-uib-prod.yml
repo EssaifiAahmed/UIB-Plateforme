@@ -1,0 +1,96 @@
+name: Build and deploy Payload CMS to Azure Web App - cms-erp-uib-prod
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/uib-payload/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/main_cms-erp-uib-prod.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Payload CMS
+        run: pnpm --filter uib-payload build
+
+      - name: Prepare standalone deployment package
+        run: |
+          rm -rf payload-deploy
+          mkdir -p payload-deploy/apps/uib-payload/.next
+          tar -C apps/uib-payload/.next/standalone -cf - . | tar -C payload-deploy -xf -
+          tar -C apps/uib-payload/.next -cf - static | tar -C payload-deploy/apps/uib-payload/.next -xf -
+          if [ -d apps/uib-payload/public ]; then tar -C apps/uib-payload -cf - public | tar -C payload-deploy/apps/uib-payload -xf -; fi
+          rm -rf payload-deploy/node_modules payload-deploy/apps/uib-payload/node_modules
+          cp apps/uib-payload/package.json payload-deploy/package.json
+          cd payload-deploy
+          npm install --omit=dev --package-lock=false --no-audit --no-fund
+          cd ..
+          ln -s ../../node_modules payload-deploy/apps/uib-payload/node_modules
+          echo "Top-level package:"
+          find payload-deploy -maxdepth 2 -mindepth 1 -print | sort | head -200
+          echo "Payload app package:"
+          find payload-deploy/apps/uib-payload -maxdepth 3 -mindepth 1 -print | sort | head -200
+          echo "Runtime dependencies:"
+          ls -la payload-deploy/node_modules || true
+          ls -la payload-deploy/apps/uib-payload/node_modules || true
+          test -f payload-deploy/apps/uib-payload/server.js
+          test -f payload-deploy/node_modules/react/index.js
+          test -f payload-deploy/node_modules/react-dom/index.js
+          test -f payload-deploy/node_modules/next/package.json
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_6AD2CD4B223544EC82AB89BDDE1F4C39 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_4AE05951CB164010B79AA209C66C529E }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_BA831DB4B31743D89CD5822B15BD8F76 }}
+
+      - name: Configure Azure Web App startup
+        run: |
+          RESOURCE_GROUP=$(az webapp list --query "[?name=='cms-erp-uib-prod'].resourceGroup | [0]" -o tsv)
+          az webapp config set \
+            --resource-group "$RESOURCE_GROUP" \
+            --name cms-erp-uib-prod \
+            --startup-file "node apps/uib-payload/server.js"
+          az webapp config appsettings set \
+            --resource-group "$RESOURCE_GROUP" \
+            --name cms-erp-uib-prod \
+            --settings \
+              NODE_ENV=production \
+              PORT=8080 \
+              WEBSITES_PORT=8080 \
+              SCM_DO_BUILD_DURING_DEPLOYMENT=false \
+              ENABLE_ORYX_BUILD=false
+
+      - name: Deploy to Azure Web App
+        id: deploy-to-webapp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: cms-erp-uib-prod
+          slot-name: Production
+          package: payload-deploy

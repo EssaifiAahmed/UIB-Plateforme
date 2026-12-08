@@ -4,15 +4,8 @@ import { ChevronDown } from 'lucide-react';
 import AnimatedReveal from '@/components/AnimatedReveal';
 import { useQuery } from '@tanstack/react-query';
 import { fetchFormations } from '@/lib/api';
+import { getFormationSchools } from '@/lib/formations';
 import uibLogo from "@/assets/uib-logo.png";
-
-const getFormationSchools = (formation: any) => {
-  if (Array.isArray(formation.school)) {
-    return formation.school.filter((school: any) => school && typeof school === 'object');
-  }
-
-  return formation.school && typeof formation.school === 'object' ? [formation.school] : [];
-};
 
 export default function FormationsSearch() {
   const [searchType, setSearchType] = useState<'initiale' | 'continue'>('initiale');
@@ -28,9 +21,9 @@ export default function FormationsSearch() {
   const schoolOptions = useMemo(() => {
     const schools = new Map<string, { slug: string; nom: string; campus: string }>();
 
-    formations.forEach((formation: any) => {
-      getFormationSchools(formation).forEach((school: any) => {
-        const slug = school.slug || String(school.id || school.nom || '');
+    formations.forEach((formation) => {
+      getFormationSchools(formation).forEach((school) => {
+        const slug = school.slug;
         const campus = school.campus || '';
 
         if (slug && school.nom) {

@@ -47,7 +47,8 @@ describe('EtudiantsService', () => {
     };
 
     it('should successfully create an etudiant when all data is valid', async () => {
-      // Mock validation checks returning null (no conflicts)
+      prismaMock.personne.findFirst.mockResolvedValue(null);
+      prismaMock.personne.findUnique.mockResolvedValue(null);
       prismaMock.compteUtilisateur.findUnique.mockResolvedValue(null);
       prismaMock.etudiant.findUnique.mockResolvedValue(null);
       
@@ -59,7 +60,7 @@ describe('EtudiantsService', () => {
         id_personne: 1,
         nom: validDto.nom,
         prenom: validDto.prenom,
-        email: validDto.email,
+        email_personnel: validDto.email,
       } as any);
 
       prismaMock.compteUtilisateur.create.mockResolvedValue({ id_compte: 1 } as any);
@@ -75,24 +76,30 @@ describe('EtudiantsService', () => {
 
       expect(result).toBeDefined();
       expect(result.id_etudiant).toBe(1);
-      expect(result.personne.email).toBe(validDto.email);
+      expect(result.personne.email).toBe('john.doe@uib.ma');
+      expect(result.email_personnel).toBe(validDto.email);
       expect(prismaMock.compteUtilisateur.findUnique).toHaveBeenCalledWith({
-        where: { email: validDto.email },
+        where: { email_connexion: 'john.doe@uib.ma' },
       });
       expect(prismaMock.etudiant.create).toHaveBeenCalled();
     });
 
     it('should throw a ConflictException when the email already exists', async () => {
-      // Mock that the account already exists
-      prismaMock.compteUtilisateur.findUnique.mockResolvedValue({
-        id_compte: 1,
-        email: validDto.email,
+      prismaMock.personne.findFirst.mockResolvedValue({
+        id_personne: 1,
+        email_personnel: validDto.email,
       } as any);
 
       await expect(service.create(validDto)).rejects.toThrow(ConflictException);
-      expect(prismaMock.compteUtilisateur.findUnique).toHaveBeenCalledWith({
-        where: { email: validDto.email },
+      expect(prismaMock.personne.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { email_personnel: { equals: validDto.email, mode: 'insensitive' } },
+            { email_academique: { equals: validDto.email, mode: 'insensitive' } },
+          ],
+        },
       });
+      expect(prismaMock.compteUtilisateur.findUnique).not.toHaveBeenCalled();
       // Should not proceed to campus validation or creation
       expect(prismaMock.campus.findUnique).not.toHaveBeenCalled();
       expect(prismaMock.etudiant.create).not.toHaveBeenCalled();
