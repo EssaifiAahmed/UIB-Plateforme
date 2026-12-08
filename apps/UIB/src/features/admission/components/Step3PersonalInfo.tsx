@@ -218,7 +218,7 @@ export const Step3PersonalInfo: React.FC = () => {
             <button
               type="button"
               aria-label="Pays d'origine"
-              onClick={() => setCountryMenuOpen((value) => !value)}
+              onClick={() => { setPhoneCodeMenuOpen(false); setCountryMenuOpen((value) => !value); }}
               className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all"
             >
               <span className="flex items-center gap-2 min-w-0">
@@ -232,7 +232,7 @@ export const Step3PersonalInfo: React.FC = () => {
               <ChevronDown size={16} className="text-slate-500 shrink-0" />
             </button>
             {countryMenuOpen && (
-              <div className="absolute z-40 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+              <div className="absolute z-50 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
                 <div className="relative p-2 border-b border-slate-100">
                   <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
@@ -307,10 +307,10 @@ export const Step3PersonalInfo: React.FC = () => {
           <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Téléphone <span className="text-red-500">*</span></label>
           <input type="hidden" {...register("phoneCountryCode")} />
           <div className="flex bg-slate-50 border border-slate-200 rounded-xl focus-within:bg-white focus-within:border-[#00599C] transition-all">
-            <div className="relative z-50">
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setPhoneCodeMenuOpen((value) => !value)}
+                onClick={() => { setCountryMenuOpen(false); setPhoneCodeMenuOpen((value) => !value); }}
                 className="h-full flex items-center gap-2 px-3.5 border-r border-slate-200 text-sm font-bold text-slate-700 bg-white/60 hover:bg-white transition-colors"
               >
                 {selectedPhoneCountry && <img src={selectedPhoneCountry.flagUrl} alt={selectedPhoneCountry.name} className="w-5 h-3.5 rounded-sm object-cover ring-1 ring-slate-200" />}
