@@ -228,6 +228,13 @@ model Personne {
   sexe             String?
   handicap         String                 @default("N")
   fonctionnaire    String                 @default("N")
+  situation_familiale String?
+  pere_vivant      Boolean                @default(true)
+  nom_pere         String?
+  cin_pere         String?
+  mere_vivante     Boolean                @default(true)
+  nom_mere         String?
+  cin_mere         String?
   adresse          String?
   telephone        String?
 

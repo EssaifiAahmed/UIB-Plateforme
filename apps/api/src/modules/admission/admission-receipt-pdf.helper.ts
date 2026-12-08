@@ -280,9 +280,20 @@ export async function buildAdmissionReceiptPdf(dossier: any): Promise<{ buffer: 
       { type: "row" as const, label: "Prénom", value: String(personne.prenom || "—").toUpperCase() },
       { type: "row" as const, label: "Date de Naissance", value: formatDateFr(personne.date_naissance) },
       { type: "row" as const, label: "Sexe", value: personne.sexe === "F" ? "Féminin" : personne.sexe === "M" ? "Masculin" : "—" },
+      { type: "row" as const, label: "Situation Familiale", value: personne.situation_familiale || "—" },
       { type: "row" as const, label: "Nationalité", value: personne.nationalite || "—" },
       { type: "row" as const, label: idLabel, value: idVal || "—" },
       { type: "row" as const, label: "CNE / Massar", value: dossier.cne || "—" },
+      ...(personne.pere_vivant === false
+        ? [{ type: "row" as const, label: "Père", value: "Décédé" }]
+        : personne.nom_pere
+          ? [{ type: "row" as const, label: "Père", value: `${personne.nom_pere}${personne.cin_pere ? ` (CIN: ${personne.cin_pere})` : ""}` }]
+          : []),
+      ...(personne.mere_vivante === false
+        ? [{ type: "row" as const, label: "Mère", value: "Décédée" }]
+        : personne.nom_mere
+          ? [{ type: "row" as const, label: "Mère", value: `${personne.nom_mere}${personne.cin_mere ? ` (CIN: ${personne.cin_mere})` : ""}` }]
+          : []),
       { type: "row" as const, label: "Situation / Handicap", value: `${personne.fonctionnaire === "O" ? "Fonctionnaire" : "Étudiant(e)"} — Handicap : ${formatHandicap(personne.handicap)}` },
       { type: "row" as const, label: "Numéro de Téléphone", value: personne.telephone || "—" },
       { type: "row" as const, label: "Adresse E-mail", value: personne.email_personnel || personne.email_academique || "—" },

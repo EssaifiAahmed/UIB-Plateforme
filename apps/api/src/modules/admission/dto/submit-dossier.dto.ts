@@ -114,6 +114,41 @@ export class SubmitDossierDto {
   @IsOptional()
   fonctionnaire?: string;
 
+  @ApiPropertyOptional({ example: "Célibataire" })
+  @IsString()
+  @IsOptional()
+  situation_familiale?: string;
+
+  @ApiPropertyOptional({ example: true })
+  @IsBoolean()
+  @IsOptional()
+  pere_vivant?: boolean;
+
+  @ApiPropertyOptional({ example: "Ahmed El Amrani" })
+  @IsString()
+  @IsOptional()
+  nom_pere?: string;
+
+  @ApiPropertyOptional({ example: "AB123456" })
+  @IsString()
+  @IsOptional()
+  cin_pere?: string;
+
+  @ApiPropertyOptional({ example: true })
+  @IsBoolean()
+  @IsOptional()
+  mere_vivante?: boolean;
+
+  @ApiPropertyOptional({ example: "Fatima Benali" })
+  @IsString()
+  @IsOptional()
+  nom_mere?: string;
+
+  @ApiPropertyOptional({ example: "CD654321" })
+  @IsString()
+  @IsOptional()
+  cin_mere?: string;
+
   // Cursus Académique
   @ApiProperty({ example: "bac" })
   @IsString()

@@ -99,6 +99,13 @@ export const step3Schema = z.object({
   gender: z.enum(["F", "M"], { message: "Sélectionnez Féminin (F) ou Masculin (M)" }),
   handicap: z.enum(["N", "A", "M", "V", "AM", "AV", "MV", "T", "XX"]),
   fonctionnaire: z.enum(["O", "N"]),
+  situation_familiale: z.enum(["Célibataire", "Marié(e)", "Divorcé(e)"], { message: "Sélectionnez la situation familiale" }),
+  pere_vivant: z.boolean(),
+  nom_pere: z.string().optional(),
+  cin_pere: z.string().optional(),
+  mere_vivante: z.boolean(),
+  nom_mere: z.string().optional(),
+  cin_mere: z.string().optional(),
   address: z.string().min(5, "Adresse requise"),
   phone: z.string().min(4, "Téléphone requis"),
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
@@ -122,6 +129,24 @@ export const step3Schema = z.object({
 
   if (!isValidPhoneForCountry(data.phone, data.phoneCountryCode)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Numéro de téléphone invalide pour l'indicatif sélectionné", path: ["phone"] });
+  }
+
+  if (data.pere_vivant) {
+    if (!data.nom_pere || data.nom_pere.trim().length < 2) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nom complet du père requis", path: ["nom_pere"] });
+    }
+    if (!data.cin_pere || data.cin_pere.trim().length < 4) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CIN du père requise", path: ["cin_pere"] });
+    }
+  }
+
+  if (data.mere_vivante) {
+    if (!data.nom_mere || data.nom_mere.trim().length < 2) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nom complet de la mère requis", path: ["nom_mere"] });
+    }
+    if (!data.cin_mere || data.cin_mere.trim().length < 4) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CIN de la mère requise", path: ["cin_mere"] });
+    }
   }
 
   const trimmedCne = data.cne.trim();

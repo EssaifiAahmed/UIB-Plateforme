@@ -63,6 +63,13 @@ export const Step3PersonalInfo: React.FC = () => {
       gender: initialGender,
       handicap: formData.handicap || "N",
       fonctionnaire: formData.fonctionnaire || "N",
+      situation_familiale: (formData.situation_familiale as Step3Data["situation_familiale"]) || "Célibataire",
+      pere_vivant: formData.pere_vivant ?? true,
+      nom_pere: formData.nom_pere || "",
+      cin_pere: formData.cin_pere || "",
+      mere_vivante: formData.mere_vivante ?? true,
+      nom_mere: formData.nom_mere || "",
+      cin_mere: formData.cin_mere || "",
       documentType: initialNationality.toLowerCase() === "maroc" ? "CNI" : "PASSPORT",
       isForeignBac: initialIsForeignBac,
       cne: initialIsForeignBac ? CNE_HORS_SYSTEME_MAROCAIN : (formData.cne || ""),
@@ -74,6 +81,8 @@ export const Step3PersonalInfo: React.FC = () => {
   const selectedNationality = useWatch({ control, name: "nationality" }) || "Maroc";
   const isMoroccan = selectedNationality.trim().toLowerCase() === "maroc";
   const isForeignBac = useWatch({ control, name: "isForeignBac" });
+  const pereVivant = useWatch({ control, name: "pere_vivant" });
+  const mereVivante = useWatch({ control, name: "mere_vivante" });
 
   useEffect(() => {
     setValue("documentType", isMoroccan ? "CNI" : "PASSPORT", { shouldValidate: false });
@@ -153,7 +162,7 @@ export const Step3PersonalInfo: React.FC = () => {
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <User size={16} />
               </span>
-              <input {...register("nom")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
+              <input {...register("nom")} placeholder="Nom" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase" />
             </div>
             {errors.nom && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom.message}</p>}
           </div>
@@ -164,7 +173,7 @@ export const Step3PersonalInfo: React.FC = () => {
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <User size={16} />
               </span>
-              <input {...register("prenom")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
+              <input {...register("prenom")} placeholder="Prénom" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
             </div>
             {errors.prenom && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.prenom.message}</p>}
           </div>
@@ -176,7 +185,7 @@ export const Step3PersonalInfo: React.FC = () => {
             <input
               dir="rtl"
               {...register("nom_arabe")}
-              placeholder="مثال: العلمي"
+              placeholder="الاسم العائلي"
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right"
             />
             {errors.nom_arabe && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom_arabe.message}</p>}
@@ -187,7 +196,7 @@ export const Step3PersonalInfo: React.FC = () => {
             <input
               dir="rtl"
               {...register("prenom_arabe")}
-              placeholder="مثال: سلمى"
+              placeholder="الاسم الشخصي"
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all text-right"
             />
             {errors.prenom_arabe && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.prenom_arabe.message}</p>}
@@ -430,6 +439,92 @@ export const Step3PersonalInfo: React.FC = () => {
             </select>
           </div>
           {errors.fonctionnaire && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.fonctionnaire.message}</p>}
+        </div>
+      </div>
+
+      <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-5">
+        <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest">Situation familiale & Parents</h3>
+
+        <div className="max-w-sm">
+          <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Situation familiale <span className="text-red-500">*</span></label>
+          <select {...register("situation_familiale")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+            <option value="Célibataire">Célibataire</option>
+            <option value="Marié(e)">Marié(e)</option>
+            <option value="Divorcé(e)">Divorcé(e)</option>
+          </select>
+          {errors.situation_familiale && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.situation_familiale.message}</p>}
+        </div>
+
+        <div className="pt-2 border-t border-slate-200/70 space-y-3">
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              {...register("pere_vivant")}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setValue("pere_vivant", checked, { shouldValidate: true, shouldDirty: true });
+                if (!checked) {
+                  setValue("nom_pere", "", { shouldValidate: false });
+                  setValue("cin_pere", "", { shouldValidate: false });
+                  clearErrors(["nom_pere", "cin_pere"]);
+                }
+              }}
+              className="h-4 w-4 rounded border-slate-300 text-[#00599C] focus:ring-[#00599C]"
+            />
+            <span className="text-xs font-bold text-slate-700">Le père est vivant</span>
+          </label>
+
+          {pereVivant && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom complet du père <span className="text-red-500">*</span></label>
+                <input {...register("nom_pere")} placeholder="Nom et prénom" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                {errors.nom_pere && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom_pere.message}</p>}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CIN du père <span className="text-red-500">*</span></label>
+                <input {...register("cin_pere")} placeholder="Ex: AB123456" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm uppercase focus:border-[#00599C] outline-none transition-all" />
+                {errors.cin_pere && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cin_pere.message}</p>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="pt-2 border-t border-slate-200/70 space-y-3">
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              {...register("mere_vivante")}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setValue("mere_vivante", checked, { shouldValidate: true, shouldDirty: true });
+                if (!checked) {
+                  setValue("nom_mere", "", { shouldValidate: false });
+                  setValue("cin_mere", "", { shouldValidate: false });
+                  clearErrors(["nom_mere", "cin_mere"]);
+                }
+              }}
+              className="h-4 w-4 rounded border-slate-300 text-[#00599C] focus:ring-[#00599C]"
+            />
+            <span className="text-xs font-bold text-slate-700">La mère est vivante</span>
+          </label>
+
+          {mereVivante && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom complet de la mère <span className="text-red-500">*</span></label>
+                <input {...register("nom_mere")} placeholder="Nom et prénom" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                {errors.nom_mere && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.nom_mere.message}</p>}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CIN de la mère <span className="text-red-500">*</span></label>
+                <input {...register("cin_mere")} placeholder="Ex: CD654321" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm uppercase focus:border-[#00599C] outline-none transition-all" />
+                {errors.cin_mere && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cin_mere.message}</p>}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

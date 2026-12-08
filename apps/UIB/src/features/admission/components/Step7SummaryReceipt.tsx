@@ -87,6 +87,13 @@ export const Step7SummaryReceipt: React.FC = () => {
           nationalite: formData.nationality || "",
           handicap: formData.handicap || "N",
           fonctionnaire: formData.fonctionnaire || "N",
+          situation_familiale: formData.situation_familiale || undefined,
+          pere_vivant: formData.pere_vivant ?? true,
+          nom_pere: formData.pere_vivant === false ? undefined : (formData.nom_pere || undefined),
+          cin_pere: formData.pere_vivant === false ? undefined : (formData.cin_pere || undefined),
+          mere_vivante: formData.mere_vivante ?? true,
+          nom_mere: formData.mere_vivante === false ? undefined : (formData.nom_mere || undefined),
+          cin_mere: formData.mere_vivante === false ? undefined : (formData.cin_mere || undefined),
           photo_url: formData.profilePhotoUrl || undefined,
           diplomaType: formData.diplomaType || "bac",
           diplome_acces: formData.diplome_acces || undefined,
@@ -306,9 +313,20 @@ export const Step7SummaryReceipt: React.FC = () => {
                 ["Prénom", (formData.prenom || "—").toUpperCase()],
                 ["Date de Naissance", formData.birthDate || "—"],
                 ["Sexe", (formData.sexe || submittedDossier?.personne?.sexe) === "F" ? "Féminin" : (formData.sexe || submittedDossier?.personne?.sexe) === "M" ? "Masculin" : "—"],
+                ["Situation Familiale", formData.situation_familiale || submittedDossier?.personne?.situation_familiale || "—"],
                 ["Nationalité", formData.nationality || "—"],
                 [formData.documentType === "PASSPORT" ? "Passeport" : "CIN / CNIE", formData.identityDocumentNumber || "—"],
                 ["CNE / Massar", formData.cne || "—"],
+                ...(formData.pere_vivant === false
+                  ? [["Père", "Décédé"]]
+                  : formData.nom_pere
+                    ? [["Père", `${formData.nom_pere}${formData.cin_pere ? ` (CIN: ${formData.cin_pere})` : ""}`]]
+                    : []),
+                ...(formData.mere_vivante === false
+                  ? [["Mère", "Décédée"]]
+                  : formData.nom_mere
+                    ? [["Mère", `${formData.nom_mere}${formData.cin_mere ? ` (CIN: ${formData.cin_mere})` : ""}`]]
+                    : []),
                 [
                   "Situation / Handicap",
                   `${formData.fonctionnaire === "O" ? "Fonctionnaire" : "Étudiant(e)"} — Handicap : ${
