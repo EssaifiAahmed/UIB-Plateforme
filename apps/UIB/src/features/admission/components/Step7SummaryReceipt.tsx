@@ -325,6 +325,7 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
               <p className="text-slate-600 font-medium">Sexe : <span className="font-medium text-slate-850">{recu.gender === "F" ? "Féminin" : recu.gender === "M" ? "Masculin" : "—"}</span></p>
               <p className="text-slate-600 font-medium">Situation de handicap : <span className="font-medium text-slate-850">{HANDICAPS[recu.handicap || ""] || "—"}</span></p>
               <p className="text-slate-600 font-medium">Fonctionnaire : <span className="font-medium text-slate-850">{recu.fonctionnaire === "O" ? "Oui" : "Non"}</span></p>
+              <p className="text-slate-600 font-medium">Adresse : <span className="font-medium text-slate-850">{recu.address || "—"}</span></p>
             </div>
           </div>
 
@@ -351,6 +352,10 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
                     <p className="text-slate-600 font-medium">Diplôme d'accès : <span className="font-medium text-slate-850">{recu.diplomeAcces} ({recu.anneeDiplome}), {recu.etablissementDiplome}</span></p>
                     <p className="text-slate-600 font-medium">Spécialité : <span className="font-medium text-slate-850">{(recu.diplomaType === "bac+3" ? recu.bac3Field : recu.bac2Field) || "—"}</span></p>
                     <p className="text-slate-600 font-medium">Mention du diplôme : <span className="font-medium text-slate-850">{MENTIONS[recu.mentionDiplome || ""] || "—"}</span></p>
+                    <p className="text-slate-600 font-medium">Notes des semestres : <span className="font-medium text-slate-850">
+                      {[recu.notesS1, recu.notesS2, recu.notesS3, recu.notesS4, ...(recu.diplomaType === "bac+3" ? [recu.notesS5, recu.notesS6] : [])]
+                        .map((n, i) => `S${i + 1} ${n || "—"}`).join(" · ")}
+                    </span></p>
                   </>
                 )}
               </div>
