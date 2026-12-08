@@ -9,6 +9,10 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
+import { readFile } from "fs/promises";
+import { extname, resolve, sep } from "path";
+import ExcelJS from "exceljs";
+import { PIECES_BOURSE, creerZip, nomZipDossier, piecesDossier } from "./dossier-export";
 import {
   DIPLOME_BAC, MASSAR_HORS_SYSTEME, REGIONS_MAROC, TYPES_BOURSE, formatAnneeUniversitaire, pieceIdentiteAttendue, trouverProvince, validerSaisieCandidat,
 } from "../ministere/ministere.rules";
@@ -124,6 +128,7 @@ export class AdmissionService {
               OR: [
                 { statut: "ADMIS" },
                 { voeux: { some: { statut: "ADMIS" } } },
+                { telecharge_le: { not: null } },
               ],
             },
             select: { id_dossier: true },
@@ -132,7 +137,7 @@ export class AdmissionService {
     ]);
 
     if (existingStudent || acceptedDossier) {
-      throw new BadRequestException("Votre admission est déjà validée. La candidature ne peut plus être modifiée.");
+      throw new BadRequestException("Votre dossier est déjà pris en charge par l'école (admission validée ou dossier téléchargé) : la candidature ne peut plus être modifiée.");
     }
   }
 
@@ -454,6 +459,7 @@ export class AdmissionService {
                   id_filiere: true,
                   nom: true,
                   code: true,
+                  type: true,
                   departement: {
                     select: {
                       id_departement: true,
@@ -696,6 +702,7 @@ export class AdmissionService {
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
+        telecharge_le: d.telecharge_le,
         personne: d.candidat?.personne || null,
         filiere,
         campus: d.campus,
@@ -713,6 +720,110 @@ export class AdmissionService {
         counts,
       },
     };
+  }
+
+  // ── Exports de l'école : dossier complet (ZIP) et liste des boursiers (Excel) ──
+
+  /** Dossiers du périmètre, avec les mêmes règles que la liste des admissions. */
+  // ponytail: tout le périmètre est chargé en mémoire ; paginer si les dossiers se comptent en milliers.
+  private async dossiersPerimetre(p: { ecoleId?: number; campusId?: number }) {
+    return (await this.findAll(1, 100_000, p.ecoleId, p.campusId)).data;
+  }
+
+  /** Fichier déposé (URL « …/uploads/… ») lu sur le disque de l'API ; null s'il est absent. */
+  private async lireUpload(url?: string | null) {
+    if (!url) return null;
+    const chemin = decodeURIComponent(new URL(url, "http://local").pathname);
+    if (!chemin.startsWith("/uploads/")) return null;
+    const racine = resolve(process.cwd(), "uploads");
+    const fichier = resolve(racine, "." + chemin.slice("/uploads".length));
+    if (!fichier.startsWith(racine + sep)) return null; // pas de sortie du dossier uploads
+    const contenu = await readFile(fichier).catch(() => null);
+    return contenu && { contenu, extension: extname(fichier).toLowerCase() || ".pdf" };
+  }
+
+  /** ZIP du dossier d'un candidat (« Nom_Cycle_Année.zip ») ; le 1er téléchargement verrouille la candidature. */
+  async exporterDossierZip(id: number, p: { ecoleId?: number; campusId?: number }) {
+    const d = (await this.dossiersPerimetre(p)).find((x) => x.id_dossier === id);
+    if (!d) throw new NotFoundException("Dossier introuvable dans votre périmètre.");
+    const voeu = d.scoped_voeu;
+    const pieces = await Promise.all(piecesDossier(d).map(async (piece) => ({ ...piece, fichier: await this.lireUpload(piece.url) })));
+    const fiche = await this.ficheCandidat(d, pieces);
+    const zip = creerZip([
+      { nom: "00_Fiche_candidat.xlsx", contenu: fiche },
+      ...pieces.flatMap((piece) => (piece.fichier ? [{ nom: piece.nom + piece.fichier.extension, contenu: piece.fichier.contenu }] : [])),
+    ]);
+    await this.prisma.$executeRaw`UPDATE "DossierCandidature" SET telecharge_le = COALESCE(telecharge_le, now()) WHERE id_dossier = ${id}`;
+    return {
+      buffer: zip,
+      nom: nomZipDossier(d.personne?.nom, d.personne?.prenom, voeu?.filiere?.type, this.targetLevelNumberForAdmission(d, voeu)),
+    };
+  }
+
+  /** Fiche Excel du candidat placée en tête du ZIP (identité, cursus, vœu, bourse, pièces). */
+  private async ficheCandidat(d: any, pieces: { nom: string; url?: string | null; fichier: unknown }[]) {
+    const pers = d.personne || {};
+    const voeu = d.scoped_voeu;
+    const lignes: [string, unknown][] = [
+      ["Nom", pers.nom], ["Prénom", pers.prenom], ["Nom en arabe", [pers.nom_ar, pers.prenom_ar].filter(Boolean).join(" ")],
+      ["CNE / Code Massar", d.cne], ["CNIE", pers.cin], ["Passeport", pers.passeport], ["Titre de séjour", pers.titre_sejour],
+      ["Date de naissance", pers.date_naissance ? new Date(pers.date_naissance).toLocaleDateString("fr-FR") : ""],
+      ["Lieu de naissance", pers.lieu_naissance], ["Sexe", pers.sexe], ["Nationalité", pers.nationalite], ["Pays d'origine", d.pays_origine],
+      ["Email", pers.email_personnel || pers.email_academique], ["Téléphone", pers.telephone], ["Adresse", pers.adresse],
+      ["Dernier diplôme", d.diploma_type], ["Diplôme d'accès", d.diplome_acces], ["Série du bac", d.bac_type || d.bac_serie], ["Année du bac", d.bac_annee],
+      ["Vœu retenu", voeu?.filiere?.nom], ["École", voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom], ["Campus", voeu?.campus?.nom || d.campus?.nom],
+      ["Statut", d.statut], ["Date de dépôt", d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : ""],
+      ["Demande de bourse", d.demande_bourse ? "Oui" : "Non"],
+      ...(d.demande_bourse
+        ? ([["Type de bourse", TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type], ["Établissement qui accorde", d.bourse_etablissement],
+            ["Province", d.bourse_province], ["Région", d.bourse_region]] as [string, unknown][])
+        : []),
+      ...pieces.filter((piece) => piece.url).map((piece) => [`Pièce ${piece.nom}`, piece.fichier ? "Jointe" : "Introuvable sur le serveur"] as [string, unknown]),
+    ];
+    const classeur = new ExcelJS.Workbook();
+    const feuille = classeur.addWorksheet("Fiche");
+    feuille.columns = [{ width: 32 }, { width: 60 }];
+    lignes.forEach(([libelle, valeur]) => feuille.addRow([libelle, valeur ?? ""]).getCell(1).font = { bold: true });
+    return Buffer.from(await classeur.xlsx.writeBuffer());
+  }
+
+  /** Une ligne par boursier du périmètre, une colonne « Fourni / Manquant » par pièce. */
+  async exporterBoursiers(p: { ecoleId?: number; campusId?: number }) {
+    const boursiers = (await this.dossiersPerimetre(p)).filter((d) => d.demande_bourse);
+    const classeur = new ExcelJS.Workbook();
+    const feuille = classeur.addWorksheet("Boursiers");
+    feuille.columns = [
+      { header: "Nom", key: "nom", width: 18 }, { header: "Prénom", key: "prenom", width: 18 }, { header: "CNE / Massar", key: "cne", width: 14 },
+      { header: "Pièce d'identité", key: "piece", width: 16 }, { header: "Email", key: "email", width: 28 }, { header: "Téléphone", key: "tel", width: 15 },
+      { header: "École", key: "ecole", width: 26 }, { header: "Formation (vœu)", key: "formation", width: 34 }, { header: "Campus", key: "campus", width: 18 },
+      { header: "Type de bourse", key: "type", width: 20 }, { header: "Établissement qui accorde", key: "etab", width: 24 },
+      { header: "Province", key: "province", width: 26 }, { header: "Région", key: "region", width: 22 },
+      ...PIECES_BOURSE.map((piece) => ({ header: piece.libelle, key: piece.champ, width: 18 })),
+      { header: "Date de dépôt", key: "date", width: 13 },
+    ];
+    for (const d of boursiers) {
+      const pers = d.personne || {};
+      const voeu = d.scoped_voeu;
+      const ligne = feuille.addRow({
+        nom: pers.nom, prenom: pers.prenom, cne: d.cne, piece: pers.cin || pers.titre_sejour || pers.passeport,
+        email: pers.email_personnel || pers.email_academique, tel: pers.telephone,
+        ecole: voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom, formation: voeu?.filiere?.nom, campus: voeu?.campus?.nom || d.campus?.nom,
+        type: TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type || "", etab: d.bourse_etablissement,
+        province: d.bourse_province, region: d.bourse_region,
+        ...Object.fromEntries(PIECES_BOURSE.map((piece) => [piece.champ, d[piece.champ] ? "Fourni" : "Manquant"])),
+        date: d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : "",
+      });
+      for (const piece of PIECES_BOURSE) {
+        const cellule = ligne.getCell(piece.champ);
+        cellule.font = { bold: true, color: { argb: cellule.value === "Fourni" ? "FF047857" : "FFB91C1C" } };
+      }
+    }
+    feuille.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    feuille.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00599C" } };
+    feuille.views = [{ state: "frozen", ySplit: 1 }];
+    feuille.autoFilter = { from: "A1", to: { row: 1, column: feuille.columnCount } };
+    const date = new Date().toISOString().slice(0, 10);
+    return { buffer: Buffer.from(await classeur.xlsx.writeBuffer()), nom: `boursiers_${date}.xlsx`, total: boursiers.length };
   }
 
   async updateStatus(id: number, statut: string, ecoleId?: number, campusId?: number) {

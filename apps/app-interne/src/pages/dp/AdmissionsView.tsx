@@ -17,6 +17,7 @@ import { API_URL, api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { HANDICAPS, MENTIONS } from '../scolarite/ministereLibelles';
 import { PIECES_BOURSE, typeBourseLabel } from './bourse';
+import { BoursiersExcelButton, DossierZipButton } from './ExportsDossiers';
 
 type PendingDecision = {
   statut: 'ADMIS' | 'REFUSE' | 'EN_ETUDE';
@@ -126,6 +127,7 @@ const AdmissionsView: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Admissions & Dossiers</h1>
           <p className="text-sm text-gray-500 mt-1">Campagne 2025-26 - {admissions.length} candidatures reçues</p>
         </div>
+        <BoursiersExcelButton />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -199,7 +201,8 @@ const AdmissionsView: React.FC = () => {
                       {c.statut}
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-5 py-3 text-right whitespace-nowrap space-x-2">
+                    <DossierZipButton dossier={c} onDone={fetchAdmissions} compact />
                     <button
                       onClick={() => openDossier(c)}
                       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-indigo-100 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition-colors"
@@ -222,7 +225,13 @@ const AdmissionsView: React.FC = () => {
                 <h2 className="text-xl font-bold text-gray-900">Dossier de candidature</h2>
                 <p className="text-sm text-gray-500">{fullName(selectedDossier)} - {selectedDossier.candidat_id ? `Candidat #${selectedDossier.candidat_id}` : 'Candidat'}</p>
               </div>
-              <button onClick={() => setSelectedDossier(null)} className="p-2 text-gray-400 hover:text-gray-700 rounded-lg"><X size={20} /></button>
+              <div className="flex items-center gap-2">
+                <DossierZipButton
+                  dossier={selectedDossier}
+                  onDone={async () => syncSelectedDossier(await fetchAdmissions(), selectedDossier.id_dossier)}
+                />
+                <button onClick={() => setSelectedDossier(null)} className="p-2 text-gray-400 hover:text-gray-700 rounded-lg"><X size={20} /></button>
+              </div>
             </div>
 
             <div className="p-6 overflow-y-auto max-h-[calc(90vh-76px)] space-y-6 bg-gray-50/60">

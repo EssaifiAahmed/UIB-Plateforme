@@ -238,6 +238,7 @@ export class PrismaService
         ADD COLUMN IF NOT EXISTS "bourse_attestation_travail_url" TEXT,
         ADD COLUMN IF NOT EXISTS "bourse_releve_bancaire_url" TEXT,
         ADD COLUMN IF NOT EXISTS "bourse_attestation_revenu_url" TEXT`,
+    `ALTER TABLE "DossierCandidature" ADD COLUMN IF NOT EXISTS "telecharge_le" TIMESTAMP(3)`,
     ];
     for (const sql of statements) await this.$executeRawUnsafe(sql);
   }

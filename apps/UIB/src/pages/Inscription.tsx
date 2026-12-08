@@ -37,7 +37,8 @@ export default function InscriptionPage() {
                 if (dossierResponse.data) {
                     const dossier = dossierResponse.data;
                     const hasAcceptedChoice = (dossier.voeux || []).some((voeu: any) => voeu.statut === "ADMIS");
-                    if (dossier.statut === "ADMIS" || hasAcceptedChoice) {
+                    // Admis, ou dossier déjà téléchargé par l'école : plus de modification.
+                    if (dossier.statut === "ADMIS" || hasAcceptedChoice || dossier.telecharge_le) {
                         setAdmissionLocked(true);
                         setIsHydrated(true);
                         return;

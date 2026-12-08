@@ -48,6 +48,7 @@ import StudentProfileAccess from './pages/super-admin/StudentProfileAccess';
 import DpLayout from './components/layout/DpLayout';
 import DashboardDP from './pages/dp/DashboardDP';
 import AdmissionsView from './pages/dp/AdmissionsView';
+import DossiersEtudiants from './pages/dp/ExportsDossiers';
 import EtudiantsList from './pages/dp/EtudiantsList';
 import ProfesseursManage from './pages/dp/ProfesseursManage';
 import FormationsManage from './pages/dp/FormationsManage';
@@ -92,6 +93,7 @@ function App() {
             <Route index element={<Navigate to="/president/dashboard" replace />} />
             <Route path="dashboard" element={<PresidentDashboard />} />
             <Route path="campus/:campusSlug" element={<PresidentCampusKpis />} />
+            <Route path="dossiers" element={<DossiersEtudiants choixEcole />} />
           </Route>
 
           <Route path="/super-admin" element={
@@ -194,6 +196,7 @@ function App() {
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="prepa-transition" element={<PrepaTransitionPage />} />
             <Route path="inscriptions" element={<InscriptionsPage />} />
+            <Route path="dossiers" element={<DossiersEtudiants />} />
             <Route path="ministere" element={<DeclarationMinistere />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>

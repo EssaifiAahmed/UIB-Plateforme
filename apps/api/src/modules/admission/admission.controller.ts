@@ -12,7 +12,9 @@ import {
   UseGuards,
   Request,
   ForbiddenException,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import {
   ApiTags,
   ApiOperation,
@@ -58,6 +60,35 @@ export class AdmissionController {
   findAll(@Query() query: PaginationQueryDto, @Request() req: any) {
     const { ecoleId, campusId } = perimetreAdmission(req, query);
     return this.admissionService.findAll(query.page, query.limit, ecoleId, campusId);
+  }
+
+  @Get("export/boursiers")
+  @Roles(...LECTURE)
+  @UseGuards(RolesGuard)
+  @ApiOperation({ summary: "Excel des boursiers du périmètre : une ligne par étudiant, « Fourni / Manquant » par pièce" })
+  async exportBoursiers(@Query() query: PaginationQueryDto, @Request() req: any, @Res() res: Response) {
+    const { buffer, nom, total } = await this.admissionService.exporterBoursiers(perimetreAdmission(req, query));
+    res.set({
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${nom}"`,
+      "Access-Control-Expose-Headers": "Content-Disposition, X-Total",
+      "X-Total": String(total),
+    });
+    res.send(buffer);
+  }
+
+  @Get(":id/zip")
+  @Roles(...LECTURE)
+  @UseGuards(RolesGuard)
+  @ApiOperation({ summary: "Dossier complet du candidat (ZIP « Nom_Cycle_Année ») ; verrouille la candidature" })
+  async exportDossierZip(@Param("id", ParseIntPipe) id: number, @Request() req: any, @Res() res: Response) {
+    const { buffer, nom } = await this.admissionService.exporterDossierZip(id, perimetreAdmission(req));
+    res.set({
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${nom}"`,
+      "Access-Control-Expose-Headers": "Content-Disposition",
+    });
+    res.send(buffer);
   }
 
   @Get("drafts")

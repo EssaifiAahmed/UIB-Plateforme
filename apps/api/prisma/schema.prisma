@@ -1187,6 +1187,8 @@ model DossierCandidature {
   bourse_releve_bancaire_url     String?  // relevé bancaire des 3 derniers mois des parents
   bourse_attestation_revenu_url  String?  // attestation de revenu (Trésorerie Générale / DGI)
 
+  telecharge_le  DateTime?  // 1er téléchargement du dossier (ZIP) par l'école : candidature verrouillée
+
   // Informations Ministère saisies par le candidat (recopiées dans Etudiant à l'admission)
   pays_origine             String?
   diplome_acces            String?

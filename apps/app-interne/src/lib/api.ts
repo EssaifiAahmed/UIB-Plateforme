@@ -59,6 +59,15 @@ async function getErrorMessage(res: Response, fallback: string) {
   return text || fallback;
 }
 
+/** Enregistre la réponse comme fichier, sous le nom donné par le serveur (Content-Disposition). */
+async function saveDownload(res: Response, fallbackName: string) {
+  const name = res.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  URL.revokeObjectURL(url);
+  return name;
+}
+
 export const api = {
   // --- Auth ---
   async login(email: string, pass: string) {
@@ -313,6 +322,20 @@ export const api = {
     const res = await fetch(`${API_URL}/admissions?${query}`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to fetch admissions');
     return res.json();
+  },
+  /** Dossier complet du candidat (ZIP « Nom_Cycle_Année ») ; le 1er téléchargement verrouille sa candidature. */
+  async downloadAdmissionZip(id: number) {
+    const res = await fetch(`${API_URL}/admissions/${id}/zip`, { headers: getUploadHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Téléchargement du dossier impossible'));
+    return saveDownload(res, `dossier_${id}.zip`);
+  },
+  /** Excel des boursiers du périmètre (président : toutes les écoles, ou celle choisie). */
+  async downloadBoursiersExcel(params?: { ecoleId?: number }) {
+    const query = params?.ecoleId ? `?ecoleId=${params.ecoleId}` : '';
+    const res = await fetch(`${API_URL}/admissions/export/boursiers${query}`, { headers: getUploadHeaders() });
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Export des boursiers impossible'));
+    await saveDownload(res, 'boursiers.xlsx');
+    return { total: Number(res.headers.get('x-total') || 0) };
   },
   async getAdmissionDrafts(params?: { page?: number; limit?: number }) {
     const query = new URLSearchParams(params as any).toString();

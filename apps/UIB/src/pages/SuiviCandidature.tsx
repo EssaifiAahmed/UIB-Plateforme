@@ -142,7 +142,7 @@ export default function SuiviCandidature() {
                       <Printer className="h-4 w-4" />
                       Pièces à fournir (PDF)
                     </Link>
-                    {!isAdmitted ? (
+                    {!isAdmitted && !dossier.telecharge_le ? (
                       <Link
                         to="/inscription"
                         className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
@@ -152,7 +152,7 @@ export default function SuiviCandidature() {
                       </Link>
                     ) : (
                       <p className="mt-3 rounded-xl bg-white/70 px-4 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-100">
-                        Admission validée, modification désactivée.
+                        {isAdmitted ? "Admission validée" : "Dossier pris en charge par l'école"}, modification désactivée.
                       </p>
                     )}
                   </div>
