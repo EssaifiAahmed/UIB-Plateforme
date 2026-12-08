@@ -151,11 +151,12 @@ export const step3Schema = z.object({
   }
 
   const marocain = data.paysOrigine === "Maroc";
+  // Ministère : Massar/CNE obligatoire pour le système éducatif marocain, « be » pour les autres (case « bac étranger »).
   const cne = data.cne?.trim().toUpperCase() || "";
   if (data.bacEtranger) {
     // « be » : rien à contrôler.
-  } else if (marocain && !cne) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis pour les candidats marocains (cochez « bac étranger » sinon)", path: ["cne"] });
+  } else if (!cne) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis (cochez « bac étranger » si votre bac est hors système marocain)", path: ["cne"] });
   } else if (cne && !massarRegex.test(cne)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format attendu : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres", path: ["cne"] });
   }

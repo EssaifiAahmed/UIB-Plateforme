@@ -283,20 +283,24 @@ export const Step3PersonalInfo: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="cne" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Massar / CNE {marocain && !bacEtranger && <span className="text-red-500">*</span>}</label>
+          <label htmlFor="cne" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">N° Massar / CNE <span className="text-red-500">*</span></label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <FileText size={16} />
               </span>
-            <input id="cne" {...register("cne")} disabled={bacEtranger} maxLength={10} placeholder={bacEtranger ? "be" : "Ex : R130000000"} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all uppercase disabled:opacity-60" />
+            {/* Bac hors système marocain : le champ contient « be » (code du Ministère) et ne se modifie plus. */}
+            <input id="cne" {...register("cne")} readOnly={bacEtranger} maxLength={10} placeholder="Ex : R130000000" className={`w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none transition-all ${bacEtranger ? "bg-slate-100 text-slate-600 cursor-not-allowed lowercase" : "bg-slate-50 focus:bg-white focus:border-[#00599C] uppercase"}`} />
           </div>
           <label className="mt-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
-            <input type="checkbox" {...register("bacEtranger")} className="h-4 w-4 accent-[#00599C]" />
+            <input
+              type="checkbox"
+              {...register("bacEtranger", {
+                onChange: (event) => setValue("cne", event.target.checked ? "be" : "", { shouldValidate: true, shouldDirty: true }),
+              })}
+              className="h-4 w-4 accent-[#00599C]"
+            />
             Bac étranger / hors système marocain (code « be »)
           </label>
-          <p className="text-[10px] text-slate-400 font-semibold mt-1">
-            {bacEtranger ? "Pas de code Massar : « be » sera déclaré au Ministère." : marocain ? "Une lettre suivie de 9 chiffres, ou 10 chiffres." : "Facultatif si vous n'avez pas été scolarisé(e) au Maroc."}
-          </p>
           {errors.cne && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.cne.message}</p>}
         </div>
       </div>
