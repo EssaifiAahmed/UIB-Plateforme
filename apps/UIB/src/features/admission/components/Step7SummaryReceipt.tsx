@@ -79,6 +79,13 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           adresse: formData.address || "",
           sexe: formData.gender || "M",
           lieu_naissance: formData.lieuNaissance || undefined,
+          situation_familiale: formData.situationFamiliale || undefined,
+          pere_vivant: formData.pereVivant ?? true,
+          nom_pere: formData.pereVivant === false ? undefined : formData.nomPere || undefined,
+          cin_pere: formData.pereVivant === false ? undefined : formData.cinPere || undefined,
+          mere_vivante: formData.mereVivante ?? true,
+          nom_mere: formData.mereVivante === false ? undefined : formData.nomMere || undefined,
+          cin_mere: formData.mereVivante === false ? undefined : formData.cinMere || undefined,
           nationalite: formData.nationality || "",
           photo_url: formData.profilePhotoUrl || undefined,
           diplomaType: formData.diplomaType || "bac",
@@ -326,6 +333,9 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
               <p className="text-slate-600 font-medium">Situation de handicap : <span className="font-medium text-slate-850">{HANDICAPS[recu.handicap || ""] || "—"}</span></p>
               <p className="text-slate-600 font-medium">Fonctionnaire : <span className="font-medium text-slate-850">{recu.fonctionnaire === "O" ? "Oui" : "Non"}</span></p>
               <p className="text-slate-600 font-medium">Adresse : <span className="font-medium text-slate-850">{recu.address || "—"}</span></p>
+              <p className="text-slate-600 font-medium">Situation familiale : <span className="font-medium text-slate-850">{recu.situationFamiliale || "—"}</span></p>
+              <p className="text-slate-600 font-medium">Père : <span className="font-medium text-slate-850">{recu.pereVivant === false ? "Décédé" : recu.nomPere ? `${recu.nomPere} (CIN ${recu.cinPere || "—"})` : "—"}</span></p>
+              <p className="text-slate-600 font-medium">Mère : <span className="font-medium text-slate-850">{recu.mereVivante === false ? "Décédée" : recu.nomMere ? `${recu.nomMere} (CIN ${recu.cinMere || "—"})` : "—"}</span></p>
             </div>
           </div>
 

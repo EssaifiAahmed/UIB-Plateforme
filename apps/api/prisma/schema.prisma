@@ -240,6 +240,13 @@ model Personne {
   passeport        String?                @unique
   date_naissance   DateTime?              @db.Date
   lieu_naissance   String?
+  situation_familiale String?
+  pere_vivant         Boolean @default(true)
+  nom_pere            String?
+  cin_pere            String?
+  mere_vivante        Boolean @default(true)
+  nom_mere            String?
+  cin_mere            String?
   nationalite      String?
   sexe             String?
   adresse          String?

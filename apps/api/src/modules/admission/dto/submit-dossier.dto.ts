@@ -69,6 +69,41 @@ export class SubmitDossierDto {
   @IsOptional()
   lieu_naissance?: string;
 
+  @ApiPropertyOptional({ example: "Célibataire", enum: ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"] })
+  @IsString()
+  @IsOptional()
+  situation_familiale?: string;
+
+  @ApiPropertyOptional({ example: true, description: "Faux si le père est décédé" })
+  @IsBoolean()
+  @IsOptional()
+  pere_vivant?: boolean;
+
+  @ApiPropertyOptional({ example: "Ahmed El Amrani" })
+  @IsString()
+  @IsOptional()
+  nom_pere?: string;
+
+  @ApiPropertyOptional({ example: "AB123456" })
+  @IsString()
+  @IsOptional()
+  cin_pere?: string;
+
+  @ApiPropertyOptional({ example: true, description: "Faux si la mère est décédée" })
+  @IsBoolean()
+  @IsOptional()
+  mere_vivante?: boolean;
+
+  @ApiPropertyOptional({ example: "Fatima Benali" })
+  @IsString()
+  @IsOptional()
+  nom_mere?: string;
+
+  @ApiPropertyOptional({ example: "CD654321" })
+  @IsString()
+  @IsOptional()
+  cin_mere?: string;
+
   @ApiPropertyOptional({ example: "Rue 123, Casablanca" })
   @IsString()
   @IsOptional()

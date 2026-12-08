@@ -34,7 +34,7 @@ Les informations du Ministère sont saisies **par le candidat lui-même**, dans 
 
 | Page du formulaire | Champs ajoutés |
 |---|---|
-| Page 1 — Informations personnelles | Nom et prénom en arabe, lieu de naissance, sexe F / M (âge de 14 à 70 ans), pays d'origine (liste officielle), situation de handicap, fonctionnaire (oui / non). La pièce d'identité suit le pays (CNIE pour le Maroc, passeport sinon). CNE / Massar et nom en arabe obligatoires pour un candidat marocain ; case « Baccalauréat obtenu hors du système marocain » : Massar déclaré `be`. |
+| Page 1 — Informations personnelles | Nom et prénom en arabe, lieu de naissance, sexe F / M (âge de 14 à 70 ans), pays d'origine (liste officielle), situation de handicap, fonctionnaire (oui / non). La pièce d'identité suit le pays (CNIE pour le Maroc, passeport sinon). Situation familiale et parents (nom complet et CIN de chaque parent vivant, revérifiés par le serveur). CNE / Massar et nom en arabe obligatoires pour un candidat marocain ; case « Baccalauréat obtenu hors du système marocain » : Massar déclaré `be`. |
 | Page 2 — Choix de formation & cursus | Série du bac (143 séries officielles, groupées marocain / étranger ; seulement les séries étrangères pour un bac étranger), année du bac, mention, lieu d'obtention (province ou « Province étrangère »). Candidat Bac+2 / Bac+3 : diplôme obtenu (liste officielle de son niveau), spécialité, année, établissement, mention et province du bac. **Vœux** : chaque vœu a son campus ; seules les écoles du campus et les filières accréditées sur ce campus sont proposées. |
 
 Parcours des données :
@@ -112,6 +112,7 @@ Migrations suivantes (toutes additives) :
 | `20261207040000_add_filiere_doctorat` | valeur `DOCTORAT` du type de filière |
 | `20261207050000_add_accreditation_filiere` | table `AccreditationFiliere` |
 | `20261207060000_add_voeu_campus` | `VoeuCandidature.campus_id` (repris du dossier pour les vœux existants) ; unicité (dossier, campus, filière) |
+| `20261208000000_add_personne_famille` | `Personne` : `situation_familiale`, `pere_vivant`, `nom_pere`, `cin_pere`, `mere_vivante`, `nom_mere`, `cin_mere` |
 
 Uniquement des ajouts de colonnes, toutes optionnelles ou avec une valeur par défaut, donc **sans impact sur les
 autres modules**. Comme pour les migrations précédentes du projet, les mêmes `ADD COLUMN IF NOT EXISTS` sont appliqués

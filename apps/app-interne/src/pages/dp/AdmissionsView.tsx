@@ -274,6 +274,9 @@ const AdmissionsView: React.FC = () => {
                   <Info label="CNE / Code Massar" value={selectedDossier.cne || '-'} />
                   <Info label="Date naissance" value={formatDate(selectedDossier.personne?.date_naissance) || '-'} />
                   <Info label="Lieu de naissance" value={selectedDossier.personne?.lieu_naissance || '-'} />
+                  <Info label="Situation familiale" value={selectedDossier.personne?.situation_familiale || '-'} />
+                  <Info label="Père" value={selectedDossier.personne?.pere_vivant === false ? 'Décédé' : selectedDossier.personne?.nom_pere ? `${selectedDossier.personne.nom_pere} (CIN ${selectedDossier.personne?.cin_pere || '-'})` : '-'} />
+                  <Info label="Mère" value={selectedDossier.personne?.mere_vivante === false ? 'Décédée' : selectedDossier.personne?.nom_mere ? `${selectedDossier.personne.nom_mere} (CIN ${selectedDossier.personne?.cin_mere || '-'})` : '-'} />
                   <Info label="Nationalité" value={selectedDossier.personne?.nationalite || '-'} />
                   <Info label="Sexe" value={selectedDossier.personne?.sexe || '-'} />
                   <Info label="Téléphone" value={selectedDossier.personne?.telephone || '-'} />

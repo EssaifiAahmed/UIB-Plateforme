@@ -112,6 +112,14 @@ export const step3Schema = z.object({
   paysOrigine: z.string().min(1, "Pays d'origine requis"),
   handicap: z.string().min(1, "Indiquez votre situation de handicap"),
   fonctionnaire: z.enum(["N", "O"], { message: "Indiquez si vous êtes fonctionnaire" }),
+  // Situation familiale et parents
+  situationFamiliale: z.enum(["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"], { message: "Sélectionnez la situation familiale" }),
+  pereVivant: z.boolean(),
+  nomPere: z.string().optional(),
+  cinPere: z.string().optional(),
+  mereVivante: z.boolean(),
+  nomMere: z.string().optional(),
+  cinMere: z.string().optional(),
   cniDocument: z.any().optional(),
   cniDocumentUrl: z.string().optional(),
   profilePhoto: z.any().optional(),
@@ -129,6 +137,17 @@ export const step3Schema = z.object({
 
   if (!isValidPhoneForCountry(data.phone, data.phoneCountryCode)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Numéro de téléphone invalide pour l'indicatif sélectionné", path: ["phone"] });
+  }
+
+  const parents = [["Pere", data.pereVivant, data.nomPere, data.cinPere, "du père"], ["Mere", data.mereVivante, data.nomMere, data.cinMere, "de la mère"]] as const;
+  for (const [cle, vivant, nom, cin, qui] of parents) {
+    if (!vivant) continue;
+    if (!nom || nom.trim().length < 3 || /\d/.test(nom)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Nom complet ${qui} requis (sans chiffres)`, path: [`nom${cle}`] });
+    }
+    if (!/^[A-Z0-9]{4,12}$/.test(cin?.trim().toUpperCase() || "")) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `CIN ${qui} : 4 à 12 lettres ou chiffres (ex. AB123456)`, path: [`cin${cle}`] });
+    }
   }
 
   const marocain = data.paysOrigine === "Maroc";

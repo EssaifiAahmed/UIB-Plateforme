@@ -42,6 +42,9 @@ export const Step3PersonalInfo: React.FC = () => {
       paysOrigine: formData.paysOrigine || initialCountry?.name || PAYS_MAROC,
       handicap: formData.handicap || "N",
       fonctionnaire: formData.fonctionnaire || "N",
+      situationFamiliale: formData.situationFamiliale || "Célibataire",
+      pereVivant: formData.pereVivant ?? true,
+      mereVivante: formData.mereVivante ?? true,
     } as Step3Data,
   });
 
@@ -50,6 +53,8 @@ export const Step3PersonalInfo: React.FC = () => {
   const paysOrigine = useWatch({ control, name: "paysOrigine" });
   const marocain = paysOrigine === PAYS_MAROC;
   const bacEtranger = useWatch({ control, name: "bacEtranger" });
+  const pereVivant = useWatch({ control, name: "pereVivant" });
+  const mereVivante = useWatch({ control, name: "mereVivante" });
   const selectedCountry = findCountryByName(selectedNationality) || defaultCountry;
   const filteredCountries = useMemo(() => {
     const query = normalizeCountrySearch(countrySearch);
@@ -107,6 +112,10 @@ export const Step3PersonalInfo: React.FC = () => {
         ...cleanData,
         identityDocumentNumber: cleanData.identityDocumentNumber.trim().toUpperCase(),
         lieuNaissance: cleanData.lieuNaissance.trim(),
+        nomPere: cleanData.pereVivant ? cleanData.nomPere?.trim() || "" : "",
+        cinPere: cleanData.pereVivant ? cleanData.cinPere?.trim().toUpperCase() || "" : "",
+        nomMere: cleanData.mereVivante ? cleanData.nomMere?.trim() || "" : "",
+        cinMere: cleanData.mereVivante ? cleanData.cinMere?.trim().toUpperCase() || "" : "",
         cne: cleanData.bacEtranger ? "be" : cleanData.cne?.trim().toUpperCase() || "",
         nomAr: cleanData.nomAr?.trim() || "",
         prenomAr: cleanData.prenomAr?.trim() || "",
@@ -410,6 +419,42 @@ export const Step3PersonalInfo: React.FC = () => {
           <textarea {...register("address")} rows={2} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all" />
         </div>
         {errors.address && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.address.message}</p>}
+      </div>
+
+      <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-4">
+        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-widest">Situation familiale & parents</h3>
+        <div className="max-w-xs">
+          <label htmlFor="situationFamiliale" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Situation familiale <span className="text-red-500">*</span></label>
+          <select id="situationFamiliale" {...register("situationFamiliale")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+            {["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"].map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          {errors.situationFamiliale && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors.situationFamiliale.message}</p>}
+        </div>
+        {([
+          { cle: "Pere", vivant: "pereVivant", estVivant: pereVivant, libelle: "Le père est vivant", qui: "du père", exemple: "AB123456" },
+          { cle: "Mere", vivant: "mereVivante", estVivant: mereVivante, libelle: "La mère est vivante", qui: "de la mère", exemple: "CD654321" },
+        ] as const).map((p) => (
+          <div key={p.cle} className="pt-3 border-t border-slate-200/70 space-y-3">
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" {...register(p.vivant)} className="h-4 w-4 rounded border-slate-300 text-[#00599C]" />
+              <span className="text-xs font-bold text-slate-700">{p.libelle}</span>
+            </label>
+            {p.estVivant && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor={`nom${p.cle}`} className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nom complet {p.qui} <span className="text-red-500">*</span></label>
+                  <input id={`nom${p.cle}`} {...register(`nom${p.cle}`)} placeholder="Nom et prénom" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                  {errors[`nom${p.cle}`] && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors[`nom${p.cle}`]?.message}</p>}
+                </div>
+                <div>
+                  <label htmlFor={`cin${p.cle}`} className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">CIN {p.qui} <span className="text-red-500">*</span></label>
+                  <input id={`cin${p.cle}`} {...register(`cin${p.cle}`)} placeholder={`Ex : ${p.exemple}`} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm uppercase focus:border-[#00599C] outline-none transition-all" />
+                  {errors[`cin${p.cle}`] && <p className="text-red-500 text-[10px] mt-1 font-semibold">{errors[`cin${p.cle}`]?.message}</p>}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

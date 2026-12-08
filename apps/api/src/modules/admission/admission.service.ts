@@ -11,6 +11,8 @@ import {
 import { autoAssignSections } from "../../common/auto-section-assignment";
 import { DIPLOME_BAC, MASSAR_HORS_SYSTEME, formatAnneeUniversitaire, validerSaisieCandidat } from "../ministere/ministere.rules";
 
+const SITUATIONS_FAMILIALES = ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"];
+
 @Injectable()
 export class AdmissionService {
   private readonly logger = new Logger(AdmissionService.name);
@@ -64,6 +66,29 @@ export class AdmissionService {
         name.includes("securite")
       )
     );
+  }
+
+  /** Situation familiale et parents : nom et CIN obligatoires pour un parent vivant. */
+  private validerFamille(dto: SubmitDossierDto) {
+    const situation = dto.situation_familiale?.trim() || "";
+    if (!SITUATIONS_FAMILIALES.includes(situation)) {
+      throw new BadRequestException(`Situation familiale invalide : choisissez ${SITUATIONS_FAMILIALES.join(", ")}.`);
+    }
+    const parent = (vivant: boolean | undefined, nom: string | undefined, cin: string | undefined, qui: string) => {
+      if (vivant === false) return { vivant: false, nom: null, cin: null };
+      const n = nom?.trim().replace(/\s+/g, " ") || "";
+      const c = cin?.trim().toUpperCase() || "";
+      if (n.length < 3 || /\d/.test(n)) throw new BadRequestException(`Nom complet ${qui} requis (sans chiffres).`);
+      if (!/^[A-Z0-9]{4,12}$/.test(c)) throw new BadRequestException(`CIN ${qui} invalide : 4 à 12 lettres ou chiffres (ex. AB123456).`);
+      return { vivant: true, nom: n, cin: c };
+    };
+    const pere = parent(dto.pere_vivant, dto.nom_pere, dto.cin_pere, "du père");
+    const mere = parent(dto.mere_vivante, dto.nom_mere, dto.cin_mere, "de la mère");
+    return {
+      situation_familiale: situation,
+      pere_vivant: pere.vivant, nom_pere: pere.nom, cin_pere: pere.cin,
+      mere_vivante: mere.vivant, nom_mere: mere.nom, cin_mere: mere.cin,
+    };
   }
 
   private async assertAdmissionCanStillBeEdited(personneId: number, candidatId?: number) {
@@ -390,6 +415,13 @@ export class AdmissionService {
                   nom_ar: true,
                   prenom_ar: true,
                   lieu_naissance: true,
+                  situation_familiale: true,
+                  pere_vivant: true,
+                  nom_pere: true,
+                  cin_pere: true,
+                  mere_vivante: true,
+                  nom_mere: true,
+                  cin_mere: true,
                 },
               },
             },
@@ -898,6 +930,8 @@ export class AdmissionService {
       throw new BadRequestException("Le lieu de naissance est obligatoire.");
     }
 
+    const famille = this.validerFamille(dto);
+
     // Informations Ministère : contrôlées avec les nomenclatures officielles (CNE obligatoire pour un marocain).
     const ministere = validerSaisieCandidat({
       pays: dto.pays_origine,
@@ -1180,6 +1214,7 @@ export class AdmissionService {
           adresse: dto.adresse || null,
           sexe: normalizedSexe,
           lieu_naissance: dto.lieu_naissance?.trim() || null,
+          ...famille,
           nationalite: dto.nationalite || null,
           date_naissance: dto.date_naissance ? new Date(dto.date_naissance) : null,
           photo_url: dto.photo_url || null,
@@ -1352,6 +1387,13 @@ export class AdmissionService {
                 nom_ar: true,
                 prenom_ar: true,
                 lieu_naissance: true,
+                situation_familiale: true,
+                pere_vivant: true,
+                nom_pere: true,
+                cin_pere: true,
+                mere_vivante: true,
+                nom_mere: true,
+                cin_mere: true,
               },
             },
           },
