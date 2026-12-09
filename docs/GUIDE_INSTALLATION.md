@@ -69,8 +69,8 @@ Comptes de démonstration (mot de passe **`password123`**) :
 | Compte | Rôle | Ce qu'il voit |
 |---|---|---|
 | `scolarite@uib.ma` | Agent de scolarité — Suptech Santé | Menu **Déclaration Ministère** (compte principal de la démo) |
-| `scolarite.info@uib.ma` / `scolarite.envi@uib.ma` | Scolarité Informatique / Environnement | Dossiers (ZIP) et Excel des boursiers de **leur** école uniquement |
-| `dp.sante@uib.ma` | Directeur pédagogique Santé | Même page, menu DP |
+| `scolarite.info@uib.ma` / `scolarite.envi@uib.ma` / `scolarite.fms@uib.ma` | Scolarité Informatique / Environnement / Faculté des Métiers de la Santé | Dossiers (ZIP) et Excel des boursiers de **leur** école uniquement |
+| `dp.sante@uib.ma` / `dp.envi@uib.ma` / `dp.info@uib.ma` / `dp.fms@uib.ma` | Directeurs pédagogiques Santé / Environnement / Informatique / Faculté des Métiers de la Santé | Menu « Admissions & Dossiers » : dossiers (ZIP) et Excel des boursiers de **leur** école |
 | `superadmin@uib.ma` | Super administrateur | Toutes les écoles |
 
 > Pour lancer **tous** les sites de la plateforme (portail UIB, sites Suptech, Payload) : `scripts\launch.ps1`.

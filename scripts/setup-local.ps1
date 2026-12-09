@@ -65,6 +65,7 @@ if ($count -eq "0") {
 } else { Write-Host "  base deja remplie ($count universite) : seed principal ignore (utilisez -Reset pour repartir de zero)" }
 Run "node scripts/seed-demo-ministere.js"
 Run "node scripts/sync-filieres-accreditees.js"
+Run "node scripts/seed-comptes-ecoles.js"
 
 Write-Host "`nInstallation terminee." -ForegroundColor Green
 Write-Host "Demarrer la demo : powershell -ExecutionPolicy Bypass -File scripts\start-demo.ps1"
