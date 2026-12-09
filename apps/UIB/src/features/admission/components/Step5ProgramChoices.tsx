@@ -388,7 +388,7 @@ export const Step5ProgramChoices: React.FC = () => {
                 <FileUp size={16} />
               </span>
               <select
-                {...register("diplomaType")}
+                {...register("diplomaType", { onChange: () => setValue("diplomeAcces", "") })}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#00599C] focus:border-[#00599C] outline-none transition-all"
               >
                 {Object.entries(NIVEAUX_LIBELLES).map(([value, libelle]) => <option key={value} value={value}>{libelle}</option>)}
@@ -399,10 +399,10 @@ export const Step5ProgramChoices: React.FC = () => {
           {diplomaType !== "bac" && (
             <div className="md:col-span-2">
               <label htmlFor="diplomeAcces" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Diplôme obtenu ({niveauDiplome}) <span className="text-red-500">*</span></label>
-              <input id="diplomeAcces" {...register("diplomeAcces")} list="liste-diplomes-officiels" autoComplete="off" placeholder="Tapez pour chercher (ex. Licence)" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              <datalist id="liste-diplomes-officiels">
-                {refs?.diplomesParNiveau[diplomaType]?.map((d) => <option key={d} value={d} />)}
-              </datalist>
+              <select id="diplomeAcces" {...register("diplomeAcces")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+                <option value="">{refs ? "Sélectionner votre diplôme" : "Chargement des diplômes officiels…"}</option>
+                {refs?.diplomesParNiveau[diplomaType]?.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
               {errors.diplomeAcces && <p className="text-red-500 text-[9px] mt-1">{errors.diplomeAcces.message}</p>}
             </div>
           )}
