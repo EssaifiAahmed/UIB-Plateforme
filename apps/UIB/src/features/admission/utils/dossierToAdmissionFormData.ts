@@ -37,12 +37,17 @@ export const dossierToAdmissionFormData = (
     nationality: personne?.nationalite || seedData.nationality || "Maroc",
     lieuNaissance: personne?.lieu_naissance || "",
     situationFamiliale: personne?.situation_familiale || seedData.situationFamiliale || "Célibataire",
+    parentsSepares: personne?.parents_separes ?? seedData.parentsSepares ?? false,
     pereVivant: personne?.pere_vivant ?? seedData.pereVivant ?? true,
     nomPere: personne?.nom_pere || "",
     cinPere: personne?.cin_pere || "",
+    professionPere: personne?.profession_pere || "",
+    revenuBrutPere: personne?.revenu_brut_pere !== null && personne?.revenu_brut_pere !== undefined ? String(personne.revenu_brut_pere) : "",
     mereVivante: personne?.mere_vivante ?? seedData.mereVivante ?? true,
     nomMere: personne?.nom_mere || "",
     cinMere: personne?.cin_mere || "",
+    professionMere: personne?.profession_mere || "",
+    revenuBrutMere: personne?.revenu_brut_mere !== null && personne?.revenu_brut_mere !== undefined ? String(personne.revenu_brut_mere) : "",
     gender: personne?.sexe === "F" || personne?.sexe === "M" ? personne.sexe : seedData.gender === "F" ? "F" : "M",
     address: personne?.adresse || "",
     phone: personne?.telephone || seedData.phone || "",
@@ -60,6 +65,13 @@ export const dossierToAdmissionFormData = (
     handicap: dossier?.handicap || "N",
     fonctionnaire: dossier?.est_fonctionnaire ? "O" : "N",
 
+    bourseStatut:
+      dossier?.bourse_statut === "DEJA_ATTRIBUEE" || dossier?.bourse_statut === "DEMANDE" || dossier?.bourse_statut === "NON"
+        ? dossier.bourse_statut
+        : dossier?.demande_bourse
+          ? "DEMANDE"
+          : "NON",
+    bourseRsu: dossier?.bourse_rsu || "",
     scholarshipRequested: Boolean(dossier?.demande_bourse),
     rsuDocumentUrl: dossier?.fich_rsu || "",
     bourseType: dossier?.bourse_type || "",
@@ -69,7 +81,8 @@ export const dossierToAdmissionFormData = (
     attestationTravailUrl: dossier?.bourse_attestation_travail_url || "",
     releveBancaireUrl: dossier?.bourse_releve_bancaire_url || "",
     attestationRevenuUrl: dossier?.bourse_attestation_revenu_url || "",
-    financialJustificationUrl: dossier?.justificatif_bourse_url || "",
+    financialJustificationUrl: dossier?.bourse_statut !== "DEMANDE" ? dossier?.justificatif_bourse_url || "" : "",
+    bourseAutreDocumentUrl: dossier?.bourse_statut === "DEMANDE" ? dossier?.justificatif_bourse_url || "" : "",
 
     diplomaType: dossier?.diploma_type || "bac",
     bacType: dossier?.bac_type || "",
