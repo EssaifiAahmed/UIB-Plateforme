@@ -43,7 +43,7 @@ export const BoursiersExcelButton: React.FC<{ ecoleId?: number }> = ({ ecoleId }
       const { total } = await api.downloadBoursiersExcel(ecoleId ? { ecoleId } : undefined);
       if (!total) alert('Aucune demande de bourse dans votre périmètre : le fichier est vide.');
     } catch (err: any) {
-      alert(err.message || 'Export des boursiers impossible.');
+      alert(err.message || 'Export des demandes de bourse impossible.');
     } finally {
       setBusy(false);
     }
@@ -55,7 +55,7 @@ export const BoursiersExcelButton: React.FC<{ ecoleId?: number }> = ({ ecoleId }
       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-60"
     >
       {busy ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
-      Exporter les boursiers (Excel)
+      Exporter les demandes de bourse (Excel)
     </button>
   );
 };
@@ -94,7 +94,7 @@ const DossiersEtudiants: React.FC<{ choixEcole?: boolean }> = ({ choixEcole }) =
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dossiers des étudiants</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Un fichier ZIP par étudiant (Nom_Cycle_Année) et la liste Excel des boursiers. Un dossier téléchargé n'est plus modifiable par le candidat.
+            Un fichier ZIP par étudiant (Nom_Cycle_Année) et la liste Excel des demandes de bourse. Un dossier téléchargé n'est plus modifiable par le candidat.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

@@ -69,8 +69,8 @@ Comptes de démonstration (mot de passe **`password123`**) :
 | Compte | Rôle | Ce qu'il voit |
 |---|---|---|
 | `scolarite@uib.ma` | Agent de scolarité — Suptech Santé | Menu **Déclaration Ministère** (compte principal de la démo) |
-| `scolarite.info@uib.ma` / `scolarite.envi@uib.ma` / `scolarite.fms@uib.ma` | Scolarité Informatique / Environnement / Faculté des Métiers de la Santé | Dossiers (ZIP) et Excel des boursiers de **leur** école uniquement |
-| `dp.sante@uib.ma` / `dp.envi@uib.ma` / `dp.info@uib.ma` / `dp.fms@uib.ma` | Directeurs pédagogiques Santé / Environnement / Informatique / Faculté des Métiers de la Santé | Menu « Admissions & Dossiers » : dossiers (ZIP) et Excel des boursiers de **leur** école |
+| `scolarite.info@uib.ma` / `scolarite.envi@uib.ma` / `scolarite.fms@uib.ma` | Scolarité Informatique / Environnement / Faculté des Métiers de la Santé | Dossiers (ZIP) et Excel des demandes de bourse de **leur** école uniquement |
+| `dp.sante@uib.ma` / `dp.envi@uib.ma` / `dp.info@uib.ma` / `dp.fms@uib.ma` | Directeurs pédagogiques Santé / Environnement / Informatique / Faculté des Métiers de la Santé | Menu « Admissions & Dossiers » : dossiers (ZIP) et Excel des demandes de bourse de **leur** école |
 | `superadmin@uib.ma` | Super administrateur | Toutes les écoles |
 
 **Candidatures de test** : une fois l'application lancée, dans un autre PowerShell à la racine du projet :
@@ -79,7 +79,7 @@ Comptes de démonstration (mot de passe **`password123`**) :
 node scripts/demo-candidatures.js
 ```
 
-Crée 3 candidatures déposées par école (sans bourse, bourse sociale complète, étudiant étranger avec bourse et pièces manquantes), avec leurs fichiers. On peut alors tester avec chaque compte la liste des dossiers, le ZIP et l'Excel des boursiers. Relancer ne crée pas de doublon.
+Crée 3 candidatures déposées par école (sans bourse, bourse sociale complète, étudiant étranger avec bourse et pièces manquantes), avec leurs fichiers. On peut alors tester avec chaque compte la liste des dossiers, le ZIP et l'Excel des demandes de bourse. Relancer ne crée pas de doublon.
 
 > Pour lancer **tous** les sites de la plateforme (portail UIB, sites Suptech, Payload) : `scripts\launch.ps1`.
 

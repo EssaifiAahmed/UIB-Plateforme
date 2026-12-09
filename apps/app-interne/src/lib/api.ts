@@ -333,8 +333,8 @@ export const api = {
   async downloadBoursiersExcel(params?: { ecoleId?: number }) {
     const query = params?.ecoleId ? `?ecoleId=${params.ecoleId}` : '';
     const res = await fetch(`${API_URL}/admissions/export/boursiers${query}`, { headers: getUploadHeaders() });
-    if (!res.ok) throw new Error(await getErrorMessage(res, 'Export des boursiers impossible'));
-    await saveDownload(res, 'boursiers.xlsx');
+    if (!res.ok) throw new Error(await getErrorMessage(res, 'Export des demandes de bourse impossible'));
+    await saveDownload(res, 'demandes_bourse.xlsx');
     return { total: Number(res.headers.get('x-total') || 0) };
   },
   async getAdmissionDrafts(params?: { page?: number; limit?: number }) {

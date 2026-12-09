@@ -791,7 +791,7 @@ export class AdmissionService {
   async exporterBoursiers(p: { ecoleId?: number; campusId?: number }) {
     const boursiers = (await this.dossiersPerimetre(p)).filter((d) => d.demande_bourse);
     const classeur = new ExcelJS.Workbook();
-    const feuille = classeur.addWorksheet("Boursiers");
+    const feuille = classeur.addWorksheet("Demandes de bourse");
     feuille.columns = [
       { header: "Nom", key: "nom", width: 18 }, { header: "Prénom", key: "prenom", width: 18 }, { header: "CNE / Massar", key: "cne", width: 14 },
       { header: "Pièce d'identité", key: "piece", width: 16 }, { header: "Email", key: "email", width: 28 }, { header: "Téléphone", key: "tel", width: 15 },
@@ -823,7 +823,7 @@ export class AdmissionService {
     feuille.views = [{ state: "frozen", ySplit: 1 }];
     feuille.autoFilter = { from: "A1", to: { row: 1, column: feuille.columnCount } };
     const date = new Date().toISOString().slice(0, 10);
-    return { buffer: Buffer.from(await classeur.xlsx.writeBuffer()), nom: `boursiers_${date}.xlsx`, total: boursiers.length };
+    return { buffer: Buffer.from(await classeur.xlsx.writeBuffer()), nom: `demandes_bourse_${date}.xlsx`, total: boursiers.length };
   }
 
   async updateStatus(id: number, statut: string, ecoleId?: number, campusId?: number) {

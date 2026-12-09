@@ -342,7 +342,7 @@ const AdmissionsView: React.FC = () => {
                       ))}
                       {selectedDossier.justificatif_bourse_url && <DocumentLink label="Justificatif (ancien dépôt)" url={selectedDossier.justificatif_bourse_url} />}
                     </div>
-                    <p className="text-xs text-gray-500">La décision de bourse est traitée à partir de l'export Excel des boursiers.</p>
+                    <p className="text-xs text-gray-500">La décision de bourse est traitée à partir de l'export Excel des demandes de bourse.</p>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-gray-100 bg-white p-4 text-sm text-gray-500">Aucune bourse demandée par ce candidat.</div>
