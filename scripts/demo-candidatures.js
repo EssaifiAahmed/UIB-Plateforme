@@ -1,6 +1,6 @@
 /**
- * Candidatures de test : 3 par école (sans bourse, bourse sociale complète, étranger avec bourse
- * et pièces manquantes), avec de vrais fichiers, pour tester la liste des dossiers, le ZIP et
+ * Candidatures de test : 3 par école (sans bourse, demande de bourse complète, étranger avec une
+ * bourse déjà attribuée), avec de vrais fichiers, pour tester la liste des dossiers, le ZIP et
  * l'Excel des demandes de bourse avec chaque compte (président, directeurs, scolarités).
  *
  * L'API doit tourner (scripts\start-demo.ps1), puis :
@@ -143,27 +143,31 @@ async function main() {
           handicap: "N",
           est_fonctionnaire: false,
           programChoices: [{ programType: "LICENCE", campusId: v.campus_id, schoolId: v.ecole_id, formationId: v.id_filiere }],
+          bourse_statut: ["NON", "DEMANDE", "DEJA_ATTRIBUEE"][k],
           demande_bourse: k > 0,
         };
         if (k === 1) {
-          // Bourse sociale, toutes les pièces fournies.
+          // Demande de bourse : RSU, parents (profession, revenu) et les 4 pièces obligatoires.
           Object.assign(body, {
-            bourse_type: "SOCIALE", bourse_etablissement: "UIB", bourse_province: "Préfecture: Rabat", bourse_region: "Rabat-Salé-Kénitra",
+            bourse_rsu: `RSU-${String(500000 + n)}`,
+            parents_separes: false,
+            profession_pere: "Commerçant", revenu_brut_pere: 48000,
+            profession_mere: "Sans emploi", revenu_brut_mere: 0,
             fich_rsu: await pdf("rsu.pdf"),
+            bourse_attestation_revenu_url: await pdf("attestation_revenu.pdf"),
             bourse_attestation_travail_url: await pdf("attestation_travail.pdf"),
             bourse_releve_bancaire_url: await pdf("releve_bancaire.pdf"),
-            bourse_attestation_revenu_url: await pdf("attestation_revenu.pdf"),
           });
         }
         if (k === 2) {
-          // Bourse d'excellence, seule l'attestation de revenu : les autres pièces sont « Manquant » dans l'Excel.
+          // Bourse déjà attribuée : organisme, province et copie du dossier de bourse.
           Object.assign(body, {
-            bourse_type: "EXCELLENCE", bourse_etablissement: "AMCI", bourse_province: "Préfecture: Fès", bourse_region: "Fès-Meknès",
-            bourse_attestation_revenu_url: await pdf("attestation_revenu.pdf"),
+            bourse_etablissement: "AMCI (Agence Marocaine de Coopération Internationale)", bourse_province: "Préfecture: Rabat",
+            justificatif_bourse_url: await pdf("dossier_bourse.pdf"),
           });
         }
         await appel("POST", "/admissions/submit", body, token);
-        const bourse = k === 0 ? "sans bourse" : k === 1 ? "bourse sociale complète" : "étranger, bourse avec pièces manquantes";
+        const bourse = k === 0 ? "sans bourse" : k === 1 ? "demande de bourse complète" : "étranger, bourse déjà attribuée";
         console.log(`  ${prenom} ${nom} (${v.ecole}) : ${bourse}`);
       }
     }

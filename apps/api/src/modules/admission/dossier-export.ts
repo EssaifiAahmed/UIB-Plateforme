@@ -85,14 +85,49 @@ export function piecesDossier(d: any): { nom: string; url?: string | null }[] {
     { nom: `Diplome_${sup}`, url: d.diplome_bac3_url },
     { nom: `Releve_notes_${sup}`, url: d.releve_notes_bac3_url },
     ...PIECES_BOURSE.map((p) => ({ nom: p.fichier, url: d[p.champ] })),
-    { nom: "Bourse_Justificatif", url: d.justificatif_bourse_url },
   ].map((p, i) => ({ ...p, nom: `${String(i + 1).padStart(2, "0")}_${p.nom}` }));
 }
 
-/** Pièces de la demande de bourse (colonnes « Fourni / Manquant » de l'export des boursiers). */
+/** Pièces de la bourse (colonnes « Fourni / Manquant » de l'export) ; les 4 premières sont exigées pour une demande. */
 export const PIECES_BOURSE = [
-  { champ: "fich_rsu", fichier: "Bourse_RSU", libelle: "RSU" },
-  { champ: "bourse_attestation_travail_url", fichier: "Bourse_Attestation_travail_salaire", libelle: "Attestation travail / salaire (ou non-travail)" },
-  { champ: "bourse_releve_bancaire_url", fichier: "Bourse_Releve_bancaire_3_mois", libelle: "Relevé bancaire 3 mois" },
-  { champ: "bourse_attestation_revenu_url", fichier: "Bourse_Attestation_revenu", libelle: "Attestation de revenu" },
+  { champ: "fich_rsu", fichier: "Bourse_RSU", libelle: "Attestation RSU", obligatoire: true },
+  { champ: "bourse_attestation_revenu_url", fichier: "Bourse_Attestation_revenu_DGI", libelle: "Attestation de revenu (DGI)", obligatoire: true },
+  { champ: "bourse_attestation_travail_url", fichier: "Bourse_Attestation_travail_salaire", libelle: "Attestation travail / salaire (ou non-travail)", obligatoire: true },
+  { champ: "bourse_releve_bancaire_url", fichier: "Bourse_Releve_bancaire_3_mois", libelle: "Relevé bancaire 3 mois", obligatoire: true },
+  { champ: "justificatif_bourse_url", fichier: "Bourse_Justificatif", libelle: "Autre justificatif / copie du dossier de bourse", obligatoire: false },
 ] as const;
+
+/** Situation de bourse choisie par le candidat (mêmes libellés que le site). */
+export const BOURSE_STATUTS = { DEJA_ATTRIBUEE: "Bourse déjà attribuée", DEMANDE: "Demande de bourse", NON: "Non" } as const;
+
+/** Dossiers déposés avant les 3 choix : « demande de bourse » si une bourse avait été demandée. */
+export const statutBourse = (d: any): keyof typeof BOURSE_STATUTS =>
+  d.bourse_statut in BOURSE_STATUTS ? d.bourse_statut : d.demande_bourse ? "DEMANDE" : "NON";
+
+/** Colonnes de l'Excel et lignes de la fiche du ZIP, dans cet ordre. */
+export const COLONNES_BOURSE = [
+  "Identifiant / score RSU", "Organisme qui a attribué la bourse", "Province", "Parents séparés",
+  "Père", "CIN du père", "Profession du père", "Revenu brut annuel du père (DH)",
+  "Mère", "CIN de la mère", "Profession de la mère", "Revenu brut annuel de la mère (DH)",
+] as const;
+
+/** Informations de bourse saisies par le candidat (page 3 du formulaire). */
+export function infosBourse(d: any): Record<(typeof COLONNES_BOURSE)[number], string | number> {
+  const p = d.personne || {};
+  const revenu = (v: unknown) => (v === null || v === undefined ? "" : Number(v));
+  const parent = (vivant: boolean | null | undefined, valeur: unknown) => (vivant === false ? "Décédé(e)" : (valeur as string | number) ?? "");
+  return {
+    "Identifiant / score RSU": d.bourse_rsu || "",
+    "Organisme qui a attribué la bourse": d.bourse_etablissement || "",
+    Province: d.bourse_province || "",
+    "Parents séparés": p.parents_separes ? "Oui" : "Non",
+    Père: parent(p.pere_vivant, p.nom_pere),
+    "CIN du père": parent(p.pere_vivant, p.cin_pere),
+    "Profession du père": parent(p.pere_vivant, p.profession_pere),
+    "Revenu brut annuel du père (DH)": parent(p.pere_vivant, revenu(p.revenu_brut_pere)),
+    Mère: parent(p.mere_vivante, p.nom_mere),
+    "CIN de la mère": parent(p.mere_vivante, p.cin_mere),
+    "Profession de la mère": parent(p.mere_vivante, p.profession_mere),
+    "Revenu brut annuel de la mère (DH)": parent(p.mere_vivante, revenu(p.revenu_brut_mere)),
+  };
+}

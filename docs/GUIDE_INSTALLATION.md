@@ -79,7 +79,7 @@ Comptes de démonstration (mot de passe **`password123`**) :
 node scripts/demo-candidatures.js
 ```
 
-Crée 3 candidatures déposées par école (sans bourse, bourse sociale complète, étudiant étranger avec bourse et pièces manquantes), avec leurs fichiers. On peut alors tester avec chaque compte la liste des dossiers, le ZIP et l'Excel des demandes de bourse. Relancer ne crée pas de doublon.
+Crée 3 candidatures déposées par école (sans bourse, demande de bourse complète, étudiant étranger avec une bourse déjà attribuée), avec leurs fichiers. On peut alors tester avec chaque compte la liste des dossiers, le ZIP et l'Excel des demandes de bourse. Relancer ne crée pas de doublon.
 
 > Pour lancer **tous** les sites de la plateforme (portail UIB, sites Suptech, Payload) : `scripts\launch.ps1`.
 

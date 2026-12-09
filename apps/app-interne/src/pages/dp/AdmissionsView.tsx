@@ -16,7 +16,7 @@ import {
 import { API_URL, api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { HANDICAPS, MENTIONS } from '../scolarite/ministereLibelles';
-import { PIECES_BOURSE, typeBourseLabel } from './bourse';
+import { PIECES_BOURSE, statutBourse, typeBourseLabel } from './bourse';
 import { BoursiersExcelButton, DossierZipButton } from './ExportsDossiers';
 
 type PendingDecision = {
@@ -330,18 +330,43 @@ const AdmissionsView: React.FC = () => {
               <StepCard number="5" title="Demande de bourse" icon={<Award size={18} />}>
                 {selectedDossier.demande_bourse ? (
                   <div className="space-y-4">
-                    <div className="grid md:grid-cols-4 gap-3">
-                      <Info label="Type de bourse" value={typeBourseLabel(selectedDossier)} />
-                      <Info label="Établissement qui accorde" value={selectedDossier.bourse_etablissement || '-'} />
-                      <Info label="Province" value={selectedDossier.bourse_province || '-'} />
-                      <Info label="Région" value={selectedDossier.bourse_region || '-'} />
-                    </div>
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {PIECES_BOURSE.map((piece) => (
-                        <DocumentLink key={piece.champ} label={piece.libelle} url={selectedDossier[piece.champ]} />
-                      ))}
-                      {selectedDossier.justificatif_bourse_url && <DocumentLink label="Justificatif (ancien dépôt)" url={selectedDossier.justificatif_bourse_url} />}
-                    </div>
+                    {statutBourse(selectedDossier) === 'DEJA_ATTRIBUEE' ? (
+                      <div className="grid md:grid-cols-3 gap-3">
+                        <Info label="Situation" value={typeBourseLabel(selectedDossier)} />
+                        <Info label="Organisme qui a attribué la bourse" value={selectedDossier.bourse_etablissement || '-'} />
+                        <Info label="Province" value={selectedDossier.bourse_province || '-'} />
+                        <DocumentLink label="Copie du dossier de bourse" url={selectedDossier.justificatif_bourse_url} />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid md:grid-cols-3 gap-3">
+                          <Info label="Situation" value={typeBourseLabel(selectedDossier)} />
+                          <Info label="Identifiant / score RSU" value={selectedDossier.bourse_rsu || '-'} />
+                          <Info label="Parents séparés" value={selectedDossier.personne?.parents_separes ? 'Oui' : 'Non'} />
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-3">
+                          {[
+                            { titre: 'Père', vivant: selectedDossier.personne?.pere_vivant, nom: 'nom_pere', cin: 'cin_pere', prof: 'profession_pere', rev: 'revenu_brut_pere' },
+                            { titre: 'Mère', vivant: selectedDossier.personne?.mere_vivante, nom: 'nom_mere', cin: 'cin_mere', prof: 'profession_mere', rev: 'revenu_brut_mere' },
+                          ].map((p) => (
+                            <Info
+                              key={p.titre}
+                              label={p.titre}
+                              value={p.vivant === false ? 'Décédé(e)' : [
+                                selectedDossier.personne?.[p.nom], selectedDossier.personne?.[p.cin], selectedDossier.personne?.[p.prof],
+                                selectedDossier.personne?.[p.rev] != null ? `${Number(selectedDossier.personne[p.rev]).toLocaleString('fr-FR')} DH/an` : null,
+                              ].filter(Boolean).join(' · ') || '-'}
+                            />
+                          ))}
+                        </div>
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          {PIECES_BOURSE.map((piece) => (
+                            <DocumentLink key={piece.champ} label={piece.libelle} url={selectedDossier[piece.champ]} />
+                          ))}
+                          {selectedDossier.justificatif_bourse_url && <DocumentLink label="Autre justificatif" url={selectedDossier.justificatif_bourse_url} />}
+                        </div>
+                      </>
+                    )}
                     <p className="text-xs text-gray-500">La décision de bourse est traitée à partir de l'export Excel des demandes de bourse.</p>
                   </div>
                 ) : (

@@ -12,7 +12,7 @@ import { autoAssignSections } from "../../common/auto-section-assignment";
 import { readFile } from "fs/promises";
 import { extname, resolve, sep } from "path";
 import ExcelJS from "exceljs";
-import { PIECES_BOURSE, creerZip, nomZipDossier, piecesDossier } from "./dossier-export";
+import { BOURSE_STATUTS, COLONNES_BOURSE, PIECES_BOURSE, creerZip, infosBourse, nomZipDossier, piecesDossier, statutBourse } from "./dossier-export";
 import {
   DIPLOME_BAC, MASSAR_HORS_SYSTEME, REGIONS_MAROC, TYPES_BOURSE, formatAnneeUniversitaire, pieceIdentiteAttendue, trouverProvince, validerSaisieCandidat,
 } from "../ministere/ministere.rules";
@@ -452,12 +452,17 @@ export class AdmissionService {
                   prenom_ar: true,
                   lieu_naissance: true,
                   situation_familiale: true,
+                  parents_separes: true,
                   pere_vivant: true,
                   nom_pere: true,
                   cin_pere: true,
+                  profession_pere: true,
+                  revenu_brut_pere: true,
                   mere_vivante: true,
                   nom_mere: true,
                   cin_mere: true,
+                  profession_mere: true,
+                  revenu_brut_mere: true,
                 },
               },
             },
@@ -797,11 +802,8 @@ export class AdmissionService {
       ["Dernier diplôme", d.diploma_type], ["Diplôme d'accès", d.diplome_acces], ["Série du bac", d.bac_type || d.bac_serie], ["Année du bac", d.bac_annee],
       ["Vœu retenu", voeu?.filiere?.nom], ["École", voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom], ["Campus", voeu?.campus?.nom || d.campus?.nom],
       ["Statut", d.statut], ["Date de dépôt", d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : ""],
-      ["Demande de bourse", d.demande_bourse ? "Oui" : "Non"],
-      ...(d.demande_bourse
-        ? ([["Type de bourse", TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type], ["Établissement qui accorde", d.bourse_etablissement],
-            ["Province", d.bourse_province], ["Région", d.bourse_region]] as [string, unknown][])
-        : []),
+      ["Situation de bourse", BOURSE_STATUTS[statutBourse(d)]],
+      ...(d.demande_bourse ? (Object.entries(infosBourse(d)) as [string, unknown][]) : []),
       ...pieces.filter((piece) => piece.url).map((piece) => [`Pièce ${piece.nom}`, piece.fichier ? "Jointe" : "Introuvable sur le serveur"] as [string, unknown]),
     ];
     const classeur = new ExcelJS.Workbook();
@@ -820,8 +822,8 @@ export class AdmissionService {
       { header: "Nom", key: "nom", width: 18 }, { header: "Prénom", key: "prenom", width: 18 }, { header: "CNE / Massar", key: "cne", width: 14 },
       { header: "Pièce d'identité", key: "piece", width: 16 }, { header: "Email", key: "email", width: 28 }, { header: "Téléphone", key: "tel", width: 15 },
       { header: "École", key: "ecole", width: 26 }, { header: "Formation (vœu)", key: "formation", width: 34 }, { header: "Campus", key: "campus", width: 18 },
-      { header: "Type de bourse", key: "type", width: 20 }, { header: "Établissement qui accorde", key: "etab", width: 24 },
-      { header: "Province", key: "province", width: 26 }, { header: "Région", key: "region", width: 22 },
+      { header: "Situation de bourse", key: "statut", width: 22 },
+      ...COLONNES_BOURSE.map((header) => ({ header, key: header, width: 20 })),
       ...PIECES_BOURSE.map((piece) => ({ header: piece.libelle, key: piece.champ, width: 18 })),
       { header: "Date de dépôt", key: "date", width: 13 },
     ];
@@ -832,14 +834,15 @@ export class AdmissionService {
         nom: pers.nom, prenom: pers.prenom, cne: d.cne, piece: pers.cin || pers.passeport || pers.titre_sejour,
         email: pers.email_personnel || pers.email_academique, tel: pers.telephone,
         ecole: voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom, formation: voeu?.filiere?.nom, campus: voeu?.campus?.nom || d.campus?.nom,
-        type: TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type || "", etab: d.bourse_etablissement,
-        province: d.bourse_province, region: d.bourse_region,
-        ...Object.fromEntries(PIECES_BOURSE.map((piece) => [piece.champ, d[piece.champ] ? "Fourni" : "Manquant"])),
+        statut: BOURSE_STATUTS[statutBourse(d)],
+        ...infosBourse(d),
+        // Pièces exigées seulement pour une demande : « - » quand la bourse est déjà attribuée.
+        ...Object.fromEntries(PIECES_BOURSE.map((piece) => [piece.champ, d[piece.champ] ? "Fourni" : piece.obligatoire && statutBourse(d) === "DEMANDE" ? "Manquant" : "-"])),
         date: d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : "",
       });
       for (const piece of PIECES_BOURSE) {
         const cellule = ligne.getCell(piece.champ);
-        cellule.font = { bold: true, color: { argb: cellule.value === "Fourni" ? "FF047857" : "FFB91C1C" } };
+        if (cellule.value !== "-") cellule.font = { bold: true, color: { argb: cellule.value === "Fourni" ? "FF047857" : "FFB91C1C" } };
       }
     }
     feuille.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
