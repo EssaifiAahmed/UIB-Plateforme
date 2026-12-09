@@ -40,10 +40,17 @@ export default function PiecesAFournir() {
         </header>
 
         <Liste titre="1. Dossier d'inscription" pieces={PIECES_INSCRIPTION} />
-        <Liste titre="2. Demande de bourse (un fichier PDF par pièce)" pieces={PIECES_BOURSE.map((p) => p.libelle)} />
+        <Liste
+          titre="2. Demande de bourse — Pièces obligatoires (PDF, max 5 Mo)"
+          pieces={PIECES_BOURSE.filter((p) => p.obligatoire).map((p) => p.libelle)}
+        />
+        <Liste
+          titre="3. Demande de bourse — Pièce facultative"
+          pieces={PIECES_BOURSE.filter((p) => !p.obligatoire).map((p) => p.libelle)}
+        />
 
         <p className="text-xs text-slate-500 border-t border-slate-200 pt-4">
-          Pour la bourse, chaque pièce est déposée séparément sur la plateforme (page 3 du formulaire) ; une pièce absente est signalée « manquante » à l'école.
+          Pour les candidats ayant déjà une bourse attribuée, seule la copie du dossier de bourse (PDF) est à déposer sur la plateforme.
         </p>
 
         <div className="mt-8 flex justify-center print:hidden">

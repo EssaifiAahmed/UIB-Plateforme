@@ -208,7 +208,7 @@ export const Step3PersonalInfo: React.FC = () => {
         </div>
         <div>
           <label htmlFor="gender" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Sexe <span className="text-red-500">*</span></label>
-          <select id="gender" {...register("gender")} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+          <select id="gender" {...register("gender")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
             <option value="">Sélectionner</option>
             <option value="F">Féminin</option>
             <option value="M">Masculin</option>
@@ -392,7 +392,7 @@ export const Step3PersonalInfo: React.FC = () => {
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <Accessibility size={16} />
               </span>
-            <select id="handicap" {...register("handicap")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+            <select id="handicap" {...register("handicap")} className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
               {Object.entries(HANDICAPS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
             </select>
           </div>
@@ -404,7 +404,7 @@ export const Step3PersonalInfo: React.FC = () => {
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                 <Briefcase size={16} />
               </span>
-            <select id="fonctionnaire" {...register("fonctionnaire")} className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-[#00599C] outline-none transition-all">
+            <select id="fonctionnaire" {...register("fonctionnaire")} className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
               <option value="N">Non</option>
               <option value="O">Oui</option>
             </select>

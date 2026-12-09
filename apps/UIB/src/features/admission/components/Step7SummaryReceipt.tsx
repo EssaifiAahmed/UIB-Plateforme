@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { deleteAdmissionDraft } from "../utils/admissionDraftApi";
 import { dossierToAdmissionFormData } from "../utils/dossierToAdmissionFormData";
 import { downloadReceiptPdf } from "../utils/downloadReceiptPdf";
+import { ReceiptConfirmModal } from "./ReceiptConfirmModal";
 import { HANDICAPS, MENTIONS } from "../utils/referentielsMinistere";
 import { PIECES_BOURSE, TYPES_BOURSE, TypeBourse } from "../schemas/admissionSchemas";
 
@@ -83,12 +84,23 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           sexe: formData.gender || "M",
           lieu_naissance: formData.lieuNaissance || undefined,
           situation_familiale: formData.situationFamiliale || undefined,
+          parents_separes: Boolean(formData.parentsSepares),
           pere_vivant: formData.pereVivant ?? true,
           nom_pere: formData.pereVivant === false ? undefined : formData.nomPere || undefined,
           cin_pere: formData.pereVivant === false ? undefined : formData.cinPere || undefined,
+          profession_pere: formData.pereVivant === false ? undefined : formData.professionPere || undefined,
+          revenu_brut_pere:
+            formData.pereVivant === false || formData.revenuBrutPere === undefined || formData.revenuBrutPere === ""
+              ? undefined
+              : Number(String(formData.revenuBrutPere).replace(",", ".")),
           mere_vivante: formData.mereVivante ?? true,
           nom_mere: formData.mereVivante === false ? undefined : formData.nomMere || undefined,
           cin_mere: formData.mereVivante === false ? undefined : formData.cinMere || undefined,
+          profession_mere: formData.mereVivante === false ? undefined : formData.professionMere || undefined,
+          revenu_brut_mere:
+            formData.mereVivante === false || formData.revenuBrutMere === undefined || formData.revenuBrutMere === ""
+              ? undefined
+              : Number(String(formData.revenuBrutMere).replace(",", ".")),
           nationalite: formData.nationality || "",
           photo_url: formData.profilePhotoUrl || undefined,
           diplomaType: formData.diplomaType || "bac",
@@ -107,11 +119,13 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           notesS4: formData.notesS4 ? parseFloat(formData.notesS4) : undefined,
           notesS5: formData.notesS5 ? parseFloat(formData.notesS5) : undefined,
           notesS6: formData.notesS6 ? parseFloat(formData.notesS6) : undefined,
-          demande_bourse: !!formData.scholarshipRequested,
+          demande_bourse: (formData.bourseStatut || (formData.scholarshipRequested ? "DEMANDE" : "NON")) !== "NON",
+          bourse_statut: formData.bourseStatut || (formData.scholarshipRequested ? "DEMANDE" : "NON"),
+          bourse_rsu: formData.bourseStatut === "DEMANDE" ? formData.bourseRsu || undefined : undefined,
           fich_rsu: formData.scholarshipRequested ? formData.rsuDocumentUrl || undefined : undefined,
           bourse_type: formData.scholarshipRequested ? formData.bourseType || undefined : undefined,
-          bourse_etablissement: formData.scholarshipRequested ? formData.bourseEtablissement || undefined : undefined,
-          bourse_province: formData.scholarshipRequested ? formData.bourseProvince || undefined : undefined,
+          bourse_etablissement: formData.bourseStatut === "DEJA_ATTRIBUEE" ? formData.bourseEtablissement || undefined : undefined,
+          bourse_province: formData.bourseStatut === "DEJA_ATTRIBUEE" ? formData.bourseProvince || undefined : undefined,
           bourse_region: formData.scholarshipRequested ? formData.bourseRegion || undefined : undefined,
           bourse_attestation_travail_url: formData.scholarshipRequested ? formData.attestationTravailUrl || undefined : undefined,
           bourse_releve_bancaire_url: formData.scholarshipRequested ? formData.releveBancaireUrl || undefined : undefined,
@@ -125,7 +139,12 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           releve_notes_bac2_url: formData.releveNotesBac2Url || undefined,
           diplome_bac3_url: formData.diplomeBac3Url || undefined,
           releve_notes_bac3_url: formData.releveNotesBac3Url || undefined,
-          justificatif_bourse_url: formData.scholarshipRequested ? formData.financialJustificationUrl || undefined : undefined,
+          justificatif_bourse_url:
+            formData.bourseStatut === "DEJA_ATTRIBUEE"
+              ? formData.financialJustificationUrl || undefined
+              : formData.bourseStatut === "DEMANDE"
+                ? formData.bourseAutreDocumentUrl || undefined
+                : undefined,
           // Informations exigées par le Ministère (contrôlées par l'ERP avec les nomenclatures officielles)
           nom_ar: formData.nomAr || undefined,
           prenom_ar: formData.prenomAr || undefined,
@@ -167,17 +186,29 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
   };
 
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [confirmPdfOpen, setConfirmPdfOpen] = useState(false);
 
-  const handleDownloadPdf = async () => {
+  const executeDownloadPdf = async () => {
     setDownloadingPdf(true);
     try {
       await downloadReceiptPdf(receiptNumber);
+      setSubmittedDossier((prev: any) => (prev ? { ...prev, recu_telecharge_le: prev.recu_telecharge_le || new Date().toISOString() } : prev));
+      setConfirmPdfOpen(false);
+      toast.success("Reçu téléchargé. Votre candidature est désormais verrouillée.");
     } catch (err) {
       console.error("Erreur téléchargement PDF", err);
       toast.error("Impossible de télécharger le reçu PDF. Veuillez réessayer.");
     } finally {
       setDownloadingPdf(false);
     }
+  };
+
+  const handleDownloadPdf = () => {
+    if (submittedDossier?.recu_telecharge_le) {
+      void executeDownloadPdf();
+      return;
+    }
+    setConfirmPdfOpen(true);
   };
 
   if (loading) {
@@ -490,6 +521,12 @@ export const Step7SummaryReceipt: React.FC<{ consultation?: boolean }> = ({ cons
           <span>Suivre ma candidature</span>
         </button>
       </div>
+      <ReceiptConfirmModal
+        open={confirmPdfOpen}
+        loading={downloadingPdf}
+        onCancel={() => setConfirmPdfOpen(false)}
+        onConfirm={() => void executeDownloadPdf()}
+      />
     </div>
   );
 };

@@ -92,20 +92,37 @@ export class AdmissionService {
     if (!SITUATIONS_FAMILIALES.includes(situation)) {
       throw new BadRequestException(`Situation familiale invalide : choisissez ${SITUATIONS_FAMILIALES.join(", ")}.`);
     }
-    const parent = (vivant: boolean | undefined, nom: string | undefined, cin: string | undefined, qui: string) => {
-      if (vivant === false) return { vivant: false, nom: null, cin: null };
+    const parent = (
+      vivant: boolean | undefined,
+      nom: string | undefined,
+      cin: string | undefined,
+      profession: string | undefined,
+      revenuBrut: number | undefined,
+      qui: string,
+      exigerRevenuProfession: boolean,
+    ) => {
+      if (vivant === false) return { vivant: false, nom: null, cin: null, profession: null, revenu: null };
       const n = nom?.trim().replace(/\s+/g, " ") || "";
       const c = cin?.trim().toUpperCase() || "";
       if (n.length < 3 || /\d/.test(n)) throw new BadRequestException(`Nom complet ${qui} requis (sans chiffres).`);
       if (!/^[A-Z0-9]{4,12}$/.test(c)) throw new BadRequestException(`CIN ${qui} invalide : 4 à 12 lettres ou chiffres (ex. AB123456).`);
-      return { vivant: true, nom: n, cin: c };
+      const prof = profession?.trim() || null;
+      const rev = revenuBrut !== undefined && revenuBrut !== null && !Number.isNaN(Number(revenuBrut)) ? Number(revenuBrut) : null;
+      if (exigerRevenuProfession) {
+        if (!prof) throw new BadRequestException(`Profession ${qui} requise pour la demande de bourse.`);
+        if (rev === null || rev < 0) throw new BadRequestException(`Revenu brut annuel ${qui} requis (0 si néant).`);
+      }
+      return { vivant: true, nom: n, cin: c, profession: prof, revenu: rev };
     };
-    const pere = parent(dto.pere_vivant, dto.nom_pere, dto.cin_pere, "du père");
-    const mere = parent(dto.mere_vivante, dto.nom_mere, dto.cin_mere, "de la mère");
+    const bourseStatut = dto.bourse_statut?.trim().toUpperCase();
+    const exigerInfosBourse = bourseStatut === "DEMANDE";
+    const pere = parent(dto.pere_vivant, dto.nom_pere, dto.cin_pere, dto.profession_pere, dto.revenu_brut_pere, "du père", exigerInfosBourse);
+    const mere = parent(dto.mere_vivante, dto.nom_mere, dto.cin_mere, dto.profession_mere, dto.revenu_brut_mere, "de la mère", exigerInfosBourse);
     return {
       situation_familiale: situation,
-      pere_vivant: pere.vivant, nom_pere: pere.nom, cin_pere: pere.cin,
-      mere_vivante: mere.vivant, nom_mere: mere.nom, cin_mere: mere.cin,
+      parents_separes: Boolean(dto.parents_separes),
+      pere_vivant: pere.vivant, nom_pere: pere.nom, cin_pere: pere.cin, profession_pere: pere.profession, revenu_brut_pere: pere.revenu,
+      mere_vivante: mere.vivant, nom_mere: mere.nom, cin_mere: mere.cin, profession_mere: mere.profession, revenu_brut_mere: mere.revenu,
     };
   }
 
@@ -130,6 +147,7 @@ export class AdmissionService {
                 { statut: "ADMIS" },
                 { voeux: { some: { statut: "ADMIS" } } },
                 { telecharge_le: { not: null } },
+                { recu_telecharge_le: { not: null } },
               ],
             },
             select: { id_dossier: true },
@@ -138,7 +156,7 @@ export class AdmissionService {
     ]);
 
     if (existingStudent || acceptedDossier) {
-      throw new BadRequestException("Votre dossier est déjà pris en charge par l'école (admission validée ou dossier téléchargé) : la candidature ne peut plus être modifiée.");
+      throw new BadRequestException("Votre dossier est déjà verrouillé (admission validée, dossier pris en charge par l'école ou reçu téléchargé) : la candidature ne peut plus être modifiée.");
     }
   }
 
@@ -573,6 +591,8 @@ export class AdmissionService {
         etablissement_diplome_acces: string | null;
         bac_mention: string | null;
         bac_province: string | null;
+        bourse_statut: string | null;
+        bourse_rsu: string | null;
         bourse_type: string | null;
         bourse_etablissement: string | null;
         bourse_province: string | null;
@@ -617,6 +637,8 @@ export class AdmissionService {
           etablissement_diplome_acces,
           bac_mention,
           bac_province,
+          bourse_statut,
+          bourse_rsu,
           bourse_type,
           bourse_etablissement,
           bourse_province,
@@ -693,6 +715,8 @@ export class AdmissionService {
         etablissement_diplome_acces: extras?.etablissement_diplome_acces || null,
         bac_mention: extras?.bac_mention || null,
         bac_province: extras?.bac_province || null,
+        bourse_statut: extras?.bourse_statut || null,
+        bourse_rsu: extras?.bourse_rsu || null,
         bourse_type: extras?.bourse_type || null,
         bourse_etablissement: extras?.bourse_etablissement || null,
         bourse_province: extras?.bourse_province || null,
@@ -1176,31 +1200,51 @@ export class AdmissionService {
     validateNote(dto.notesS5, "La note S5", dto.diplomaType === "bac+3");
     validateNote(dto.notesS6, "La note S6", dto.diplomaType === "bac+3");
 
-    // Bourse : type, établissement, province et région obligatoires ; RSU obligatoire pour une bourse sociale.
-    // Les autres pièces peuvent manquer au dépôt : elles apparaissent « Manquant » dans l'export des boursiers.
-    const bourse = dto.demande_bourse
+    // Bourse : 3 statuts possibles (DEJA_ATTRIBUEE | DEMANDE | NON).
+    const bourseStatut = (dto.bourse_statut?.trim().toUpperCase() || (dto.demande_bourse ? "DEMANDE" : "NON")) as
+      | "DEJA_ATTRIBUEE"
+      | "DEMANDE"
+      | "NON";
+    if (!["DEJA_ATTRIBUEE", "DEMANDE", "NON"].includes(bourseStatut)) {
+      throw new BadRequestException("Statut de bourse invalide (DEJA_ATTRIBUEE, DEMANDE ou NON).");
+    }
+    const hasBourse = bourseStatut !== "NON";
+    const bourse = hasBourse
       ? {
-          type: dto.bourse_type?.trim().toUpperCase() || "",
-          etablissement: dto.bourse_etablissement?.trim() || "",
-          province: trouverProvince(dto.bourse_province),
-          region: REGIONS_MAROC.find((r) => r === dto.bourse_region?.trim()) ?? null,
+          statut: bourseStatut,
+          rsu: dto.bourse_rsu?.trim() || null,
+          type: dto.bourse_type?.trim().toUpperCase() || (bourseStatut === "DEMANDE" ? "SOCIALE" : "AUTRE"),
+          etablissement: dto.bourse_etablissement?.trim() || null,
+          province: dto.bourse_province ? trouverProvince(dto.bourse_province) : null,
+          region: dto.bourse_region ? (REGIONS_MAROC.find((r) => r === dto.bourse_region?.trim()) ?? null) : null,
         }
       : null;
-    if (bourse) {
-      if (!(bourse.type in TYPES_BOURSE)) {
-        throw new BadRequestException("Choisissez le type de bourse : excellence, sociale ou autre.");
-      }
+    if (bourse?.statut === "DEJA_ATTRIBUEE") {
       if (!bourse.etablissement) {
-        throw new BadRequestException("Indiquez l'établissement qui accorde la bourse.");
+        throw new BadRequestException("Indiquez la fondation ou l'organisme qui a attribué la bourse.");
       }
       if (!bourse.province) {
         throw new BadRequestException("Choisissez la province dans la liste officielle (bourse).");
       }
-      if (!bourse.region) {
-        throw new BadRequestException("Choisissez la région dans la liste proposée (bourse).");
+      if (!hasFile(dto.justificatif_bourse_url)) {
+        throw new BadRequestException("La copie du dossier de bourse (PDF) est obligatoire.");
       }
-      if (bourse.type === "SOCIALE" && !hasFile(normalizedRsuDocumentUrl)) {
-        throw new BadRequestException("Le document RSU est obligatoire pour une bourse sociale.");
+    }
+    if (bourse?.statut === "DEMANDE") {
+      if (!bourse.rsu) {
+        throw new BadRequestException("Le numéro / score RSU est obligatoire pour une demande de bourse.");
+      }
+      if (!hasFile(normalizedRsuDocumentUrl)) {
+        throw new BadRequestException("L'attestation RSU (PDF) est obligatoire pour une demande de bourse.");
+      }
+      if (!hasFile(dto.bourse_attestation_revenu_url)) {
+        throw new BadRequestException("L'attestation de revenu des parents (DGI) en PDF est obligatoire.");
+      }
+      if (!hasFile(dto.bourse_attestation_travail_url)) {
+        throw new BadRequestException("L'attestation de travail et de salaire (ou de non-travail) des parents en PDF est obligatoire.");
+      }
+      if (!hasFile(dto.bourse_releve_bancaire_url)) {
+        throw new BadRequestException("Le relevé bancaire des 3 derniers mois des parents en PDF est obligatoire.");
       }
     }
     const pieceBourse = (url?: string) => (bourse && hasFile(url) ? url!.trim() : null);
@@ -1409,7 +1453,7 @@ export class AdmissionService {
         campus_id: firstChoice.campusId,
         ecole_id: firstChoice.schoolId || firstFiliere.departement.ecole_id,
         statut: "SOUMIS",
-        demande_bourse: dto.demande_bourse,
+        demande_bourse: hasBourse,
         fich_rsu: pieceBourse(normalizedRsuDocumentUrl),
         cin_url: dto.cin_url || null,
         bac_url: dto.bac_url || null,
@@ -1458,6 +1502,8 @@ export class AdmissionService {
           diplome_bac3_url = ${dto.diplome_bac3_url || null},
           releve_notes_bac3_url = ${dto.releve_notes_bac3_url || null},
           justificatif_bourse_url = ${pieceBourse(dto.justificatif_bourse_url)},
+          bourse_statut = ${bourse?.statut || "NON"},
+          bourse_rsu = ${bourse?.rsu || null},
           bourse_type = ${bourse?.type || null},
           bourse_etablissement = ${bourse?.etablissement || null},
           bourse_province = ${bourse?.province || null},
@@ -1579,12 +1625,17 @@ export class AdmissionService {
                 prenom_ar: true,
                 lieu_naissance: true,
                 situation_familiale: true,
+                parents_separes: true,
                 pere_vivant: true,
                 nom_pere: true,
                 cin_pere: true,
+                profession_pere: true,
+                revenu_brut_pere: true,
                 mere_vivante: true,
                 nom_mere: true,
                 cin_mere: true,
+                profession_mere: true,
+                revenu_brut_mere: true,
               },
             },
           },
@@ -1616,7 +1667,9 @@ export class AdmissionService {
     if (!dossier) {
       throw new NotFoundException("Aucun dossier de candidature trouvé pour ce compte.");
     }
-    return buildAdmissionReceiptPdf(dossier);
+    const result = await buildAdmissionReceiptPdf(dossier);
+    await this.prisma.$executeRaw`UPDATE "DossierCandidature" SET recu_telecharge_le = COALESCE(recu_telecharge_le, now()) WHERE id_dossier = ${dossier.id_dossier}`;
+    return result;
   }
 
   private async ensureStudentForAdmittedDossier(tx: any, dossierId: number) {

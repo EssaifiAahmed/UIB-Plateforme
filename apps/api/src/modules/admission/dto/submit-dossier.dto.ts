@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsNotEmpty, IsOptional, IsString, IsBoolean, IsArray, ValidateNested, IsInt, Min } from "class-validator";
+import { ArrayMaxSize, IsNotEmpty, IsOptional, IsString, IsBoolean, IsArray, ValidateNested, IsInt, IsNumber, Min } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
@@ -79,6 +79,11 @@ export class SubmitDossierDto {
   @IsOptional()
   situation_familiale?: string;
 
+  @ApiPropertyOptional({ example: false, description: "Vrai si les parents sont séparés / divorcés" })
+  @IsBoolean()
+  @IsOptional()
+  parents_separes?: boolean;
+
   @ApiPropertyOptional({ example: true, description: "Faux si le père est décédé" })
   @IsBoolean()
   @IsOptional()
@@ -94,6 +99,17 @@ export class SubmitDossierDto {
   @IsOptional()
   cin_pere?: string;
 
+  @ApiPropertyOptional({ example: "Ingénieur" })
+  @IsString()
+  @IsOptional()
+  profession_pere?: string;
+
+  @ApiPropertyOptional({ example: 120000, description: "Revenu brut annuel du père (0 si néant)" })
+  @Type(() => Number)
+  @IsNumber()
+  @IsOptional()
+  revenu_brut_pere?: number;
+
   @ApiPropertyOptional({ example: true, description: "Faux si la mère est décédée" })
   @IsBoolean()
   @IsOptional()
@@ -108,6 +124,17 @@ export class SubmitDossierDto {
   @IsString()
   @IsOptional()
   cin_mere?: string;
+
+  @ApiPropertyOptional({ example: "Enseignante" })
+  @IsString()
+  @IsOptional()
+  profession_mere?: string;
+
+  @ApiPropertyOptional({ example: 0, description: "Revenu brut annuel de la mère (0 si néant)" })
+  @Type(() => Number)
+  @IsNumber()
+  @IsOptional()
+  revenu_brut_mere?: number;
 
   @ApiPropertyOptional({ example: "Rue 123, Casablanca" })
   @IsString()
@@ -300,7 +327,17 @@ export class SubmitDossierDto {
   @IsOptional()
   justificatif_bourse_url?: string;
 
-  // Demande de bourse : informations et pièces déposées séparément
+  // Demande de bourse : statut, RSU, informations et pièces
+  @ApiPropertyOptional({ example: "DEMANDE", description: "DEJA_ATTRIBUEE | DEMANDE | NON" })
+  @IsString()
+  @IsOptional()
+  bourse_statut?: string;
+
+  @ApiPropertyOptional({ example: "123456789", description: "Identifiant ou score RSU saisi par le candidat" })
+  @IsString()
+  @IsOptional()
+  bourse_rsu?: string;
+
   @ApiPropertyOptional({ example: "SOCIALE", description: "EXCELLENCE | SOCIALE | AUTRE" })
   @IsString()
   @IsOptional()

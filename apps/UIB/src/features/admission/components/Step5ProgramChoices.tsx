@@ -7,6 +7,7 @@ import { erpApi } from "../../../lib/erpApi";
 import { ArrowLeft, ArrowRight, GraduationCap, Building2, BookOpen, Calculator, FileUp, Plus, Trash2, Info } from "lucide-react";
 import { uploadAdmissionFile } from "../utils/uploadAdmissionFile";
 import { DIPLOME_BAC, MENTIONS, PROVINCE_ETRANGERE, useReferentielsMinistere, valeurOfficielle } from "../utils/referentielsMinistere";
+import { SearchableSelect } from "./SearchableSelect";
 
 type FormationType = "PREPA" | "LICENCE" | "MASTER" | "CYCLE_INGENIEUR" | "DOCTORAT";
 
@@ -103,7 +104,7 @@ const expectedFormationTypes = (programType?: string, diplomaType?: string): For
 };
 
 export const Step5ProgramChoices: React.FC = () => {
-  const { updateFormData, nextStep, prevStep, formData } = useAdmissionStore();
+  const { updateFormData, nextStep, prevStep, flushDraftToBackend, formData } = useAdmissionStore();
 
   const [campuses, setCampuses] = useState<CampusOption[]>([]);
   const [schools, setSchools] = useState<SchoolOption[]>([]);
@@ -222,9 +223,20 @@ export const Step5ProgramChoices: React.FC = () => {
   }, [watch, updateFormData]);
 
   const diplomaType = useWatch({ control, name: "diplomaType" });
+  const diplomeAccesVal = useWatch({ control, name: "diplomeAcces" });
+  const provinceBacVal = useWatch({ control, name: "provinceBac" });
+  const lieuObtentionVal = useWatch({ control, name: "lieuObtention" });
   const noteRegionaleVal = useWatch({ control, name: "noteRegionale" });
   const noteNationaleVal = useWatch({ control, name: "noteNationale" });
   const programChoicesWatch = useWatch({ control, name: "programChoices" }) || [];
+
+  useEffect(() => {
+    if (diplomaType === "bac") return;
+    const liste = refs?.diplomesParNiveau[diplomaType];
+    if (liste && diplomeAccesVal && !liste.includes(diplomeAccesVal)) {
+      setValue("diplomeAcces", "", { shouldValidate: false });
+    }
+  }, [diplomaType, diplomeAccesVal, refs, setValue]);
 
   const niveauDiplome = String(diplomaType).replace("bac", "Bac");
   const allowedProgramTypes = useMemo(() => getAllowedProgramTypes(diplomaType), [diplomaType]);
@@ -376,6 +388,83 @@ export const Step5ProgramChoices: React.FC = () => {
       </div>
 
       <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-5">
+        <div>
+          <label className="block text-xs font-black text-slate-700 uppercase tracking-widest">Informations du Baccalauréat</label>
+          <p className="text-[11px] text-slate-500 mt-1">Listes officielles du Ministère : ces informations figurent dans la déclaration des inscrits.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label htmlFor="bacSerie" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Série du baccalauréat <span className="text-red-500">*</span></label>
+            <select id="bacSerie" {...register("bacSerie")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+              <option value="">{refs ? "Sélectionner votre série" : "Chargement des séries officielles…"}</option>
+              {(formData.bacEtranger ? (["Etranger"] as const) : (["Marocain", "Etranger"] as const)).map((type) => (
+                <optgroup key={type} label={type === "Marocain" ? "Baccalauréat marocain" : "Baccalauréat étranger"}>
+                  {refs?.seriesBac.filter((x) => x.type === type).map((x) => (
+                    <option key={x.code} value={x.code}>{x.libelle}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {errors.bacSerie && <p className="text-red-500 text-[9px] mt-1">{errors.bacSerie.message}</p>}
+          </div>
+          <div>
+            <label htmlFor="bacAnnee" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Année d'obtention du bac <span className="text-red-500">*</span></label>
+            <input id="bacAnnee" type="number" min="1950" max={new Date().getFullYear()} {...register("bacAnnee")} placeholder="Ex : 2025" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+            {errors.bacAnnee && <p className="text-red-500 text-[9px] mt-1">{errors.bacAnnee.message}</p>}
+          </div>
+        </div>
+
+        {diplomaType === "bac" ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="mentionDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mention du bac <span className="text-red-500">*</span></label>
+              <select id="mentionDiplome" {...register("mentionDiplome")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+                <option value="">Sélectionner</option>
+                {Object.entries(MENTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
+              </select>
+              {errors.mentionDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.mentionDiplome.message}</p>}
+            </div>
+            <div className="md:col-span-2">
+              <label htmlFor="lieuObtention" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Province d'obtention du bac <span className="text-red-500">*</span></label>
+              <SearchableSelect
+                id="lieuObtention"
+                value={lieuObtentionVal || ""}
+                onChange={(val) => setValue("lieuObtention", val, { shouldValidate: true, shouldDirty: true })}
+                options={refs?.provinces || []}
+                placeholder="Province ou préfecture (ex. Rabat)"
+              />
+              <p className="text-[10px] text-slate-400 font-semibold mt-1">Bac obtenu hors du Maroc : choisissez « {PROVINCE_ETRANGERE} ».</p>
+              {errors.lieuObtention && <p className="text-red-500 text-[9px] mt-1">{errors.lieuObtention.message}</p>}
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="mentionBac" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mention du bac <span className="text-red-500">*</span></label>
+              <select id="mentionBac" {...register("mentionBac")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+                <option value="">Sélectionner</option>
+                {Object.entries(MENTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
+              </select>
+              {errors.mentionBac && <p className="text-red-500 text-[9px] mt-1">{errors.mentionBac.message}</p>}
+            </div>
+            <div className="md:col-span-2">
+              <label htmlFor="provinceBac" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Province d'obtention du bac <span className="text-red-500">*</span></label>
+              <SearchableSelect
+                id="provinceBac"
+                value={provinceBacVal || ""}
+                onChange={(val) => setValue("provinceBac", val, { shouldValidate: true, shouldDirty: true })}
+                options={refs?.provinces || []}
+                placeholder="Province ou préfecture (ex. Rabat)"
+              />
+              <p className="text-[10px] text-slate-400 font-semibold mt-1">Bac obtenu hors du Maroc : choisissez « {PROVINCE_ETRANGERE} ».</p>
+              {errors.provinceBac && <p className="text-red-500 text-[9px] mt-1">{errors.provinceBac.message}</p>}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-5">
         <label className="block text-xs font-black text-slate-700 uppercase tracking-widest">
           Dernier diplôme obtenu
         </label>
@@ -399,98 +488,62 @@ export const Step5ProgramChoices: React.FC = () => {
           {diplomaType !== "bac" && (
             <div className="md:col-span-2">
               <label htmlFor="diplomeAcces" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Diplôme obtenu ({niveauDiplome}) <span className="text-red-500">*</span></label>
-              <input id="diplomeAcces" {...register("diplomeAcces")} list="liste-diplomes-officiels" autoComplete="off" placeholder="Tapez pour chercher (ex. Licence)" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              <datalist id="liste-diplomes-officiels">
-                {refs?.diplomesParNiveau[diplomaType]?.map((d) => <option key={d} value={d} />)}
-              </datalist>
+              <SearchableSelect
+                id="diplomeAcces"
+                value={diplomeAccesVal || ""}
+                onChange={(val) => setValue("diplomeAcces", val, { shouldValidate: true, shouldDirty: true })}
+                options={refs?.diplomesParNiveau[diplomaType] || []}
+                placeholder="Tapez pour chercher (ex. DEUST, BTS, Licence…)"
+              />
               {errors.diplomeAcces && <p className="text-red-500 text-[9px] mt-1">{errors.diplomeAcces.message}</p>}
             </div>
           )}
         </div>
 
         {diplomaType !== "bac" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="specialiteDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filière / spécialité <span className="text-red-500">*</span></label>
-              <input id="specialiteDiplome" {...register(diplomaType === "bac+2" ? "bac2Field" : "bac3Field")} placeholder="Ex : Génie informatique, Biologie…" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              {(errors.bac2Field || errors.bac3Field) && <p className="text-red-500 text-[9px] mt-1">{(errors.bac2Field || errors.bac3Field)?.message}</p>}
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="specialiteDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filière / spécialité <span className="text-red-500">*</span></label>
+                <input id="specialiteDiplome" {...register(diplomaType === "bac+2" ? "bac2Field" : "bac3Field")} placeholder="Ex : Génie informatique, Biologie…" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                {(errors.bac2Field || errors.bac3Field) && <p className="text-red-500 text-[9px] mt-1">{(errors.bac2Field || errors.bac3Field)?.message}</p>}
+              </div>
+              <div>
+                <label htmlFor="anneeDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Année d'obtention <span className="text-red-500">*</span></label>
+                <input id="anneeDiplome" type="number" min="1950" max={new Date().getFullYear()} {...register("anneeDiplome")} placeholder="Ex : 2024" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                {errors.anneeDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.anneeDiplome.message}</p>}
+              </div>
+              <div>
+                <label htmlFor="etablissementDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Établissement d'obtention <span className="text-red-500">*</span></label>
+                <input id="etablissementDiplome" {...register("etablissementDiplome")} placeholder="Ex : EST Casablanca, FST Mohammedia…" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
+                {errors.etablissementDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.etablissementDiplome.message}</p>}
+              </div>
             </div>
-            <div>
-              <label htmlFor="anneeDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Année d'obtention <span className="text-red-500">*</span></label>
-              <input id="anneeDiplome" type="number" min="1950" max={new Date().getFullYear()} {...register("anneeDiplome")} placeholder="Ex : 2024" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              {errors.anneeDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.anneeDiplome.message}</p>}
-            </div>
-            <div>
-              <label htmlFor="etablissementDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Établissement d'obtention <span className="text-red-500">*</span></label>
-              <input id="etablissementDiplome" {...register("etablissementDiplome")} placeholder="Ex : EST Casablanca, FST Mohammedia…" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              {errors.etablissementDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.etablissementDiplome.message}</p>}
-            </div>
-          </div>
-        )}
-      </div>
 
-      <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-5">
-        <div>
-          <label className="block text-xs font-black text-slate-700 uppercase tracking-widest">Baccalauréat et diplôme d'accès</label>
-          <p className="text-[11px] text-slate-500 mt-1">Listes officielles du Ministère : ces informations figurent dans la déclaration des inscrits.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
-            <label htmlFor="bacSerie" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Série du baccalauréat <span className="text-red-500">*</span></label>
-            <select id="bacSerie" {...register("bacSerie")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
-              <option value="">{refs ? "Sélectionner votre série" : "Chargement des séries officielles…"}</option>
-              {(formData.bacEtranger ? (["Etranger"] as const) : (["Marocain", "Etranger"] as const)).map((type) => (
-                <optgroup key={type} label={type === "Marocain" ? "Baccalauréat marocain" : "Baccalauréat étranger"}>
-                  {refs?.seriesBac.filter((x) => x.type === type).map((x) => (
-                    <option key={x.code} value={x.code}>{x.libelle}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            {errors.bacSerie && <p className="text-red-500 text-[9px] mt-1">{errors.bacSerie.message}</p>}
-          </div>
-          <div>
-            <label htmlFor="bacAnnee" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Année d'obtention du bac <span className="text-red-500">*</span></label>
-            <input id="bacAnnee" type="number" min="1950" max={new Date().getFullYear()} {...register("bacAnnee")} placeholder="Ex : 2025" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-            {errors.bacAnnee && <p className="text-red-500 text-[9px] mt-1">{errors.bacAnnee.message}</p>}
-          </div>
-        </div>
-        {diplomaType !== "bac" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="mentionBac" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mention du bac <span className="text-red-500">*</span></label>
-              <select id="mentionBac" {...register("mentionBac")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
-                <option value="">Sélectionner</option>
-                {Object.entries(MENTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
-              </select>
-              {errors.mentionBac && <p className="text-red-500 text-[9px] mt-1">{errors.mentionBac.message}</p>}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="mentionDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mention du dernier diplôme <span className="text-red-500">*</span></label>
+                <select id="mentionDiplome" {...register("mentionDiplome")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
+                  <option value="">Sélectionner</option>
+                  {Object.entries(MENTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
+                </select>
+                {errors.mentionDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.mentionDiplome.message}</p>}
+              </div>
+              <div className="md:col-span-2">
+                <label htmlFor="lieuObtention" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Lieu d'obtention du dernier diplôme <span className="text-red-500">*</span></label>
+                <SearchableSelect
+                  id="lieuObtention"
+                  value={lieuObtentionVal || ""}
+                  onChange={(val) => setValue("lieuObtention", val, { shouldValidate: true, shouldDirty: true })}
+                  options={refs?.provinces || []}
+                  placeholder="Province ou préfecture (ex. Rabat)"
+                />
+                <p className="text-[10px] text-slate-400 font-semibold mt-1">Diplôme obtenu hors du Maroc : choisissez « {PROVINCE_ETRANGERE} ».</p>
+                {errors.lieuObtention && <p className="text-red-500 text-[9px] mt-1">{errors.lieuObtention.message}</p>}
+              </div>
             </div>
-            <div className="md:col-span-2">
-              <label htmlFor="provinceBac" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Province d'obtention du bac <span className="text-red-500">*</span></label>
-              <input id="provinceBac" {...register("provinceBac")} list="liste-provinces-officielles" autoComplete="off" placeholder="Province ou préfecture (ex. Rabat)" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-              {errors.provinceBac && <p className="text-red-500 text-[9px] mt-1">{errors.provinceBac.message}</p>}
-            </div>
-          </div>
+          </>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="mentionDiplome" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mention {diplomaType === "bac" ? "du bac" : "du dernier diplôme"} <span className="text-red-500">*</span></label>
-            <select id="mentionDiplome" {...register("mentionDiplome")} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all">
-              <option value="">Sélectionner</option>
-              {Object.entries(MENTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
-            </select>
-            {errors.mentionDiplome && <p className="text-red-500 text-[9px] mt-1">{errors.mentionDiplome.message}</p>}
-          </div>
-          <div className="md:col-span-2">
-            <label htmlFor="lieuObtention" className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Lieu d'obtention {diplomaType === "bac" ? "du bac" : "du dernier diplôme"} <span className="text-red-500">*</span></label>
-            <input id="lieuObtention" {...register("lieuObtention")} list="liste-provinces-officielles" autoComplete="off" placeholder="Province ou préfecture (ex. Rabat)" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-[#00599C] outline-none transition-all" />
-            <datalist id="liste-provinces-officielles">
-              {refs?.provinces.map((p) => <option key={p} value={p} />)}
-            </datalist>
-            <p className="text-[10px] text-slate-400 font-semibold mt-1">Diplôme obtenu hors du Maroc : choisissez « {PROVINCE_ETRANGERE} ».</p>
-            {errors.lieuObtention && <p className="text-red-500 text-[9px] mt-1">{errors.lieuObtention.message}</p>}
-          </div>
-        </div>
       </div>
 
       <div className="p-6 bg-slate-50 rounded-[24px] border border-slate-100 space-y-6">
@@ -730,7 +783,7 @@ export const Step5ProgramChoices: React.FC = () => {
       </div>
 
       <div className="flex justify-between items-center pt-6">
-        <button type="button" onClick={prevStep} className="flex items-center gap-2 px-8 py-3 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">
+        <button type="button" onClick={() => { void flushDraftToBackend(); prevStep(); }} className="flex items-center gap-2 px-8 py-3 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">
           <ArrowLeft size={18} /> Retour
         </button>
         <button type="submit" disabled={isUploading} className="flex items-center gap-2 bg-[#009B4D] text-white font-bold py-3 px-10 rounded-xl shadow-lg shadow-[#009B4D]/20 hover:bg-[#008040] transition-all disabled:opacity-60">

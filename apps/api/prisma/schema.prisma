@@ -242,12 +242,17 @@ model Personne {
   date_naissance   DateTime?              @db.Date
   lieu_naissance   String?
   situation_familiale String?
+  parents_separes     Boolean @default(false)
   pere_vivant         Boolean @default(true)
   nom_pere            String?
   cin_pere            String?
+  profession_pere     String?
+  revenu_brut_pere    Decimal? @db.Decimal(12, 2)
   mere_vivante        Boolean @default(true)
   nom_mere            String?
   cin_mere            String?
+  profession_mere     String?
+  revenu_brut_mere    Decimal? @db.Decimal(12, 2)
   nationalite      String?
   sexe             String?
   adresse          String?
@@ -1178,16 +1183,19 @@ model DossierCandidature {
   notes_s6                 Decimal?          @db.Decimal(4, 2)
   justificatif_bourse_url  String?  // ancien justificatif unique (dossiers antérieurs)
 
-  // Demande de bourse : informations du boursier et pièces séparées (RSU = fich_rsu)
+  // Demande de bourse : statut (DEJA_ATTRIBUEE | DEMANDE | NON), RSU et informations du boursier
+  bourse_statut                  String?  // DEJA_ATTRIBUEE | DEMANDE | NON
+  bourse_rsu                     String?  // Identifiant ou score RSU saisi par le candidat
   bourse_type                    String?  // EXCELLENCE | SOCIALE | AUTRE
-  bourse_etablissement           String?  // établissement / organisme qui accorde la bourse
+  bourse_etablissement           String?  // établissement / fondation / organisme qui accorde la bourse
   bourse_province                String?  // province (nomenclature) de la famille
   bourse_region                  String?
   bourse_attestation_travail_url String?  // attestation de travail et de salaire (ou de non-travail) des parents
   bourse_releve_bancaire_url     String?  // relevé bancaire des 3 derniers mois des parents
   bourse_attestation_revenu_url  String?  // attestation de revenu (Trésorerie Générale / DGI)
 
-  telecharge_le  DateTime?  // 1er téléchargement du dossier (ZIP) par l'école : candidature verrouillée
+  telecharge_le       DateTime?  // 1er téléchargement du dossier (ZIP) par l'école : candidature verrouillée
+  recu_telecharge_le  DateTime?  // 1er téléchargement du reçu PDF par le candidat : candidature verrouillée
 
   // Informations Ministère saisies par le candidat (recopiées dans Etudiant à l'admission)
   pays_origine             String?

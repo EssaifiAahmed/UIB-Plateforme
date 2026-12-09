@@ -199,23 +199,46 @@ export const step3Schema = z.object({
   }
 });
 
+export const BOURSE_STATUTS = {
+  DEJA_ATTRIBUEE: "Bourse déjà attribuée",
+  DEMANDE: "Demande de bourse",
+  NON: "Non",
+} as const;
+export type BourseStatut = keyof typeof BOURSE_STATUTS;
+
 export const TYPES_BOURSE = { EXCELLENCE: "Bourse d'excellence", SOCIALE: "Bourse sociale", AUTRE: "Autre bourse" } as const;
 export type TypeBourse = keyof typeof TYPES_BOURSE;
 
-/** Pièces de la demande de bourse, déposées chacune dans son propre PDF. */
+/** Liste des pièces à fournir pour une demande de bourse (un PDF par pièce, max 5 Mo). */
 export const PIECES_BOURSE = [
-  { fichier: "rsuDocument", url: "rsuDocumentUrl", court: "RSU", libelle: "Attestation RSU (Registre Social Unifié)" },
-  { fichier: "attestationTravail", url: "attestationTravailUrl", court: "Attestation travail / salaire", libelle: "Attestation de travail et de salaire des parents (ou attestation de non-travail)" },
-  { fichier: "releveBancaire", url: "releveBancaireUrl", court: "Relevé bancaire 3 mois", libelle: "Relevé bancaire des 3 derniers mois des parents" },
-  { fichier: "attestationRevenu", url: "attestationRevenuUrl", court: "Attestation de revenu", libelle: "Attestation de revenu des parents (Trésorerie Générale / DGI)" },
+  { fichier: "rsuDocument", url: "rsuDocumentUrl", court: "RSU", obligatoire: true, libelle: "Attestation RSU (Registre Social Unifié)" },
+  { fichier: "attestationRevenu", url: "attestationRevenuUrl", court: "Attestation de revenu (DGI)", obligatoire: true, libelle: "Attestation de revenu des parents (Direction Générale des Impôts / Trésorerie Générale)" },
+  { fichier: "attestationTravail", url: "attestationTravailUrl", court: "Attestation travail / salaire", obligatoire: true, libelle: "Attestation de travail et de salaire des parents (ou attestation de non-travail)" },
+  { fichier: "releveBancaire", url: "releveBancaireUrl", court: "Relevé bancaire 3 mois", obligatoire: true, libelle: "Relevé bancaire des 3 derniers mois des parents" },
+  { fichier: "bourseAutreDocument", url: "bourseAutreDocumentUrl", court: "Autre justificatif", obligatoire: false, libelle: "Autre justificatif (facultatif)" },
 ] as const;
 
 export const step4Schema = z.object({
+  bourseStatut: z.enum(["DEJA_ATTRIBUEE", "DEMANDE", "NON"]),
   scholarshipRequested: z.boolean(),
   bourseType: z.string().optional(),
   bourseEtablissement: z.string().optional(),
   bourseProvince: z.string().optional(),
   bourseRegion: z.string().optional(),
+  bourseRsu: z.string().optional(),
+  parentsSepares: z.boolean().optional(),
+  pereVivant: z.boolean().optional(),
+  nomPere: z.string().optional(),
+  cinPere: z.string().optional(),
+  professionPere: z.string().optional(),
+  revenuBrutPere: z.string().optional(),
+  mereVivante: z.boolean().optional(),
+  nomMere: z.string().optional(),
+  cinMere: z.string().optional(),
+  professionMere: z.string().optional(),
+  revenuBrutMere: z.string().optional(),
+  financialJustification: z.any().optional(),
+  financialJustificationUrl: z.string().optional(),
   rsuDocument: z.any().optional(),
   rsuDocumentUrl: z.string().optional(),
   attestationTravail: z.any().optional(),
@@ -224,19 +247,67 @@ export const step4Schema = z.object({
   releveBancaireUrl: z.string().optional(),
   attestationRevenu: z.any().optional(),
   attestationRevenuUrl: z.string().optional(),
-  // Ancien justificatif unique (dossiers déposés avant le détail des pièces) : conservé tel quel.
-  financialJustificationUrl: z.string().optional(),
+  bourseAutreDocument: z.any().optional(),
+  bourseAutreDocumentUrl: z.string().optional(),
 }).superRefine((data, ctx) => {
-  for (const piece of PIECES_BOURSE) validateOptionalPdfWithin(data[piece.fichier], piece.libelle, ctx, [piece.fichier]);
-  if (!data.scholarshipRequested) return;
-  const requis = (champ: "bourseType" | "bourseEtablissement" | "bourseProvince" | "bourseRegion", message: string) => {
-    if (!data[champ]?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [champ] });
+  if (data.bourseStatut === "DEJA_ATTRIBUEE") {
+    if (!data.bourseEtablissement?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Fondation / organisme qui a attribué la bourse requis", path: ["bourseEtablissement"] });
+    }
+    if (!data.bourseProvince?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Province requise", path: ["bourseProvince"] });
+    }
+    requirePdfWithin(data.financialJustification, data.financialJustificationUrl, "Copie du dossier de bourse (PDF)", ctx, ["financialJustification"]);
+    return;
+  }
+
+  if (data.bourseStatut !== "DEMANDE") return;
+
+  if (!data.bourseRsu?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Identifiant / score RSU requis", path: ["bourseRsu"] });
+  }
+
+  for (const piece of PIECES_BOURSE) {
+    if (piece.obligatoire) {
+      requirePdfWithin(data[piece.fichier], data[piece.url], piece.libelle, ctx, [piece.fichier]);
+    } else {
+      validateOptionalPdfWithin(data[piece.fichier], piece.libelle, ctx, [piece.fichier]);
+    }
+  }
+
+  const checkParent = (
+    vivant: boolean | undefined,
+    nom: string | undefined,
+    cin: string | undefined,
+    profession: string | undefined,
+    revenu: string | undefined,
+    champs: { nom: "nomPere" | "nomMere"; cin: "cinPere" | "cinMere"; prof: "professionPere" | "professionMere"; rev: "revenuBrutPere" | "revenuBrutMere" },
+    qui: string,
+  ) => {
+    if (vivant === false) return;
+    const n = nom?.trim() || "";
+    if (n.length < 3 || /\d/.test(n)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Nom complet ${qui} requis (sans chiffres)`, path: [champs.nom] });
+    }
+    if (!/^[A-Za-z0-9]{4,12}$/.test(cin?.trim() || "")) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `CIN ${qui} invalide (4 à 12 caractères)`, path: [champs.cin] });
+    }
+    if (!profession?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Profession ${qui} requise`, path: [champs.prof] });
+    }
+    const revStr = revenu?.trim() ?? "";
+    const revNum = Number(revStr.replace(",", "."));
+    if (revStr === "" || Number.isNaN(revNum) || revNum < 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Revenu brut annuel ${qui} requis (saisissez 0 si néant)`, path: [champs.rev] });
+    }
   };
-  requis("bourseType", "Choisissez le type de bourse");
-  requis("bourseEtablissement", "Établissement qui accorde la bourse requis");
-  requis("bourseProvince", "Province requise");
-  requis("bourseRegion", "Région requise");
-  if (data.bourseType === "SOCIALE") requirePdfWithin(data.rsuDocument, data.rsuDocumentUrl, "Document RSU", ctx, ["rsuDocument"]);
+
+  checkParent(data.pereVivant, data.nomPere, data.cinPere, data.professionPere, data.revenuBrutPere, {
+    nom: "nomPere", cin: "cinPere", prof: "professionPere", rev: "revenuBrutPere",
+  }, "du père");
+  checkParent(data.mereVivante, data.nomMere, data.cinMere, data.professionMere, data.revenuBrutMere, {
+    nom: "nomMere", cin: "cinMere", prof: "professionMere", rev: "revenuBrutMere",
+  }, "de la mère");
 });
 
 /** Niveaux du dernier diplôme ; Bac+3 à Bac+5 utilisent les champs « bac3 » (diplôme supérieur). */
