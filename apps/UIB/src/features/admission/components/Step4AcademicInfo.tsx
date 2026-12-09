@@ -129,7 +129,7 @@ export const Step4AcademicInfo: React.FC = () => {
                 {errors.bourseProvince && <p className="text-red-500 text-[9px] mt-1">{errors.bourseProvince.message}</p>}
               </div>
               <div>
-                <label htmlFor="bourseRegion" className={etiquette}>Région <span className="text-red-500">*</span></label>
+                <label htmlFor="bourseRegion" className={etiquette}>Région</label>
                 <select id="bourseRegion" {...register("bourseRegion")} className={champ}>
                   <option value="">Sélectionner</option>
                   {refs?.regions?.map((r) => <option key={r} value={r}>{r}</option>)}

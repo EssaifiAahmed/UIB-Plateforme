@@ -235,7 +235,7 @@ export const step4Schema = z.object({
   requis("bourseType", "Choisissez le type de bourse");
   requis("bourseEtablissement", "Établissement qui accorde la bourse requis");
   requis("bourseProvince", "Province requise");
-  requis("bourseRegion", "Région requise");
+  // Région facultative pour le moment (à remettre obligatoire après la démo).
   if (data.bourseType === "SOCIALE") requirePdfWithin(data.rsuDocument, data.rsuDocumentUrl, "Document RSU", ctx, ["rsuDocument"]);
 });
 
