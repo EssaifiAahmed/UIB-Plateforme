@@ -1195,8 +1195,9 @@ export class AdmissionService {
       if (!bourse.province) {
         throw new BadRequestException("Choisissez la province dans la liste officielle (bourse).");
       }
-      // Région facultative pour le moment (à remettre obligatoire après la démo).
-
+      if (!bourse.region) {
+        throw new BadRequestException("Choisissez la région dans la liste proposée (bourse).");
+      }
       if (bourse.type === "SOCIALE" && !hasFile(normalizedRsuDocumentUrl)) {
         throw new BadRequestException("Le document RSU est obligatoire pour une bourse sociale.");
       }
