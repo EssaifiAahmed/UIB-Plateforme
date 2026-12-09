@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { BarChart3, Building2, LogOut } from 'lucide-react';
+import { BarChart3, Building2, FolderArchive, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Sidebar.module.css';
 
@@ -11,6 +11,7 @@ const PresidentSidebar: React.FC = () => {
     { icon: Building2, label: 'KPI Mohammedia', path: '/president/campus/mohammedia' },
     { icon: Building2, label: 'KPI Essaouira', path: '/president/campus/essaouira' },
     { icon: Building2, label: 'KPI Sidi Bennour', path: '/president/campus/sidi-bennour' },
+  { icon: FolderArchive, label: 'Dossiers Etudiants', path: '/president/dossiers' },
   ];
 
   return (

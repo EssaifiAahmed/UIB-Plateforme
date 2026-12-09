@@ -29,26 +29,6 @@ class ProgramChoiceDto {
 
 export class SubmitDossierDto {
   // Informations Personnelles (qui mettent à jour Personne)
-  @ApiPropertyOptional({ example: "ALAMI" })
-  @IsString()
-  @IsOptional()
-  nom?: string;
-
-  @ApiPropertyOptional({ example: "Salma" })
-  @IsString()
-  @IsOptional()
-  prenom?: string;
-
-  @ApiPropertyOptional({ example: "العلمي" })
-  @IsString()
-  @IsOptional()
-  nom_arabe?: string;
-
-  @ApiPropertyOptional({ example: "سلمى" })
-  @IsString()
-  @IsOptional()
-  prenom_arabe?: string;
-
   @ApiPropertyOptional({ example: "AB123456" })
   @IsString()
   @IsOptional()
@@ -63,6 +43,11 @@ export class SubmitDossierDto {
   @IsString()
   @IsOptional()
   passeport?: string;
+
+  @ApiPropertyOptional({ example: "AL123456", description: "Candidat étranger résidant au Maroc : N° du titre de séjour (facultatif, le passeport reste obligatoire)" })
+  @IsString()
+  @IsOptional()
+  titre_sejour?: string;
 
   @ApiPropertyOptional({ example: "K123456789" })
   @IsString()
@@ -89,37 +74,12 @@ export class SubmitDossierDto {
   @IsOptional()
   lieu_naissance?: string;
 
-  @ApiPropertyOptional({ example: "Rue 123, Casablanca" })
-  @IsString()
-  @IsOptional()
-  adresse?: string;
-
-  @ApiPropertyOptional({ example: "F" })
-  @IsString()
-  @IsOptional()
-  sexe?: string;
-
-  @ApiPropertyOptional({ example: "Maroc" })
-  @IsString()
-  @IsOptional()
-  nationalite?: string;
-
-  @ApiPropertyOptional({ example: "N" })
-  @IsString()
-  @IsOptional()
-  handicap?: string;
-
-  @ApiPropertyOptional({ example: "N" })
-  @IsString()
-  @IsOptional()
-  fonctionnaire?: string;
-
-  @ApiPropertyOptional({ example: "Célibataire" })
+  @ApiPropertyOptional({ example: "Célibataire", enum: ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"] })
   @IsString()
   @IsOptional()
   situation_familiale?: string;
 
-  @ApiPropertyOptional({ example: true })
+  @ApiPropertyOptional({ example: true, description: "Faux si le père est décédé" })
   @IsBoolean()
   @IsOptional()
   pere_vivant?: boolean;
@@ -134,7 +94,7 @@ export class SubmitDossierDto {
   @IsOptional()
   cin_pere?: string;
 
-  @ApiPropertyOptional({ example: true })
+  @ApiPropertyOptional({ example: true, description: "Faux si la mère est décédée" })
   @IsBoolean()
   @IsOptional()
   mere_vivante?: boolean;
@@ -149,56 +109,99 @@ export class SubmitDossierDto {
   @IsOptional()
   cin_mere?: string;
 
+  @ApiPropertyOptional({ example: "Rue 123, Casablanca" })
+  @IsString()
+  @IsOptional()
+  adresse?: string;
+
+  @ApiPropertyOptional({ example: "M" })
+  @IsString()
+  @IsOptional()
+  sexe?: string;
+
+  @ApiPropertyOptional({ example: "Marocaine" })
+  @IsString()
+  @IsOptional()
+  nationalite?: string;
+
+  // Informations exigées par le Ministère (contrôlées avec les nomenclatures officielles)
+  @ApiPropertyOptional({ example: "رزوق" })
+  @IsString()
+  @IsOptional()
+  nom_ar?: string;
+
+  @ApiPropertyOptional({ example: "سلمى" })
+  @IsString()
+  @IsOptional()
+  prenom_ar?: string;
+
+  @ApiPropertyOptional({ example: 2024, description: "Candidat Bac+2/Bac+3 : année d'obtention du diplôme d'accès" })
+  @Type(() => Number)
+  @IsInt()
+  @IsOptional()
+  annee_diplome_acces?: number;
+
+  @ApiPropertyOptional({ example: "EST Casablanca", description: "Candidat Bac+2/Bac+3 : établissement d'obtention" })
+  @IsString()
+  @IsOptional()
+  etablissement_diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "b", description: "Candidat Bac+2/Bac+3 : mention du bac" })
+  @IsString()
+  @IsOptional()
+  bac_mention?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat", description: "Candidat Bac+2/Bac+3 : province d'obtention du bac" })
+  @IsString()
+  @IsOptional()
+  bac_province?: string;
+
+  @ApiPropertyOptional({ example: "Maroc", description: "Pays d'origine (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  pays_origine?: string;
+
+  @ApiPropertyOptional({ example: "Baccalauréat", description: "Diplôme d'accès (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "3F33000001", description: "Code officiel de la série du bac" })
+  @IsString()
+  @IsOptional()
+  bac_serie?: string;
+
+  @ApiPropertyOptional({ example: 2025 })
+  @Type(() => Number)
+  @IsInt()
+  @IsOptional()
+  bac_annee?: number;
+
+  @ApiPropertyOptional({ example: "b", description: "Mention du diplôme d'accès : p, ab, b, tb, e, ns" })
+  @IsString()
+  @IsOptional()
+  mention_diplome_acces?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat", description: "Province d'obtention (liste officielle)" })
+  @IsString()
+  @IsOptional()
+  lieu_obtention_diplome?: string;
+
+  @ApiPropertyOptional({ example: "N", description: "Handicap : N, A, M, V, AM, AV, MV, T, XX" })
+  @IsString()
+  @IsOptional()
+  handicap?: string;
+
+  @ApiPropertyOptional({ example: false, description: "Le candidat est fonctionnaire" })
+  @IsBoolean()
+  @IsOptional()
+  est_fonctionnaire?: boolean;
+
   // Cursus Académique
   @ApiProperty({ example: "bac" })
   @IsString()
   @IsNotEmpty()
   diplomaType: string;
-
-  @ApiPropertyOptional({ example: "Baccalauréat" })
-  @IsString()
-  @IsOptional()
-  diplome_acces?: string;
-
-  @ApiPropertyOptional({ example: "3A33122010" })
-  @IsString()
-  @IsOptional()
-  bac_serie?: string;
-
-  @ApiPropertyOptional({ example: "2025/2026" })
-  @IsString()
-  @IsOptional()
-  bac_annee?: string;
-
-  @ApiPropertyOptional({ example: "tb" })
-  @IsString()
-  @IsOptional()
-  bac_mention?: string;
-
-  @ApiPropertyOptional({ example: "Préfecture: Mohammedia" })
-  @IsString()
-  @IsOptional()
-  bac_province?: string;
-
-  @ApiPropertyOptional({ example: "tb" })
-  @IsString()
-  @IsOptional()
-  mention_acces?: string;
-
-  @ApiPropertyOptional({ example: "Préfecture: Mohammedia" })
-  @IsString()
-  @IsOptional()
-  lieu_obtention_diplome?: string;
-
-  @ApiPropertyOptional({ example: "2025/2026" })
-  @IsString()
-  @IsOptional()
-  annee_dernier_diplome?: string;
-
-  @ApiPropertyOptional({ example: "EST Casablanca" })
-  @IsString()
-  @IsOptional()
-  ecole_dernier_diplome?: string;
 
   @ApiPropertyOptional({ example: "Sciences Physiques" })
   @IsString()
@@ -296,6 +299,42 @@ export class SubmitDossierDto {
   @IsString()
   @IsOptional()
   justificatif_bourse_url?: string;
+
+  // Demande de bourse : informations et pièces déposées séparément
+  @ApiPropertyOptional({ example: "SOCIALE", description: "EXCELLENCE | SOCIALE | AUTRE" })
+  @IsString()
+  @IsOptional()
+  bourse_type?: string;
+
+  @ApiPropertyOptional({ description: "Établissement / organisme qui accorde la bourse" })
+  @IsString()
+  @IsOptional()
+  bourse_etablissement?: string;
+
+  @ApiPropertyOptional({ example: "Préfecture: Rabat" })
+  @IsString()
+  @IsOptional()
+  bourse_province?: string;
+
+  @ApiPropertyOptional({ example: "Rabat-Salé-Kénitra" })
+  @IsString()
+  @IsOptional()
+  bourse_region?: string;
+
+  @ApiPropertyOptional({ description: "Attestation de travail et de salaire (ou de non-travail) des parents" })
+  @IsString()
+  @IsOptional()
+  bourse_attestation_travail_url?: string;
+
+  @ApiPropertyOptional({ description: "Relevé bancaire des 3 derniers mois des parents" })
+  @IsString()
+  @IsOptional()
+  bourse_releve_bancaire_url?: string;
+
+  @ApiPropertyOptional({ description: "Attestation de revenu (Trésorerie Générale / DGI)" })
+  @IsString()
+  @IsOptional()
+  bourse_attestation_revenu_url?: string;
 
   @ApiPropertyOptional()
   @IsString()

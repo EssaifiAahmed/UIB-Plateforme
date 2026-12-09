@@ -37,7 +37,8 @@ export default function InscriptionPage() {
                 if (dossierResponse.data) {
                     const dossier = dossierResponse.data;
                     const hasAcceptedChoice = (dossier.voeux || []).some((voeu: any) => voeu.statut === "ADMIS");
-                    if (dossier.statut === "ADMIS" || hasAcceptedChoice) {
+                    // Admis, ou dossier déjà téléchargé par l'école : plus de modification.
+                    if (dossier.statut === "ADMIS" || hasAcceptedChoice || dossier.telecharge_le) {
                         setAdmissionLocked(true);
                         setIsHydrated(true);
                         return;
@@ -81,12 +82,12 @@ export default function InscriptionPage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50">
-            <Header />
-            <main className="py-20">
+        <div className="min-h-screen bg-slate-50 print:min-h-0">
+            <div className="no-print"><Header /></div>
+            <main className="py-20 print:p-0">
                 <AdmissionWizard />
             </main>
-            <Footer />
+            <div className="no-print"><Footer /></div>
         </div>
     );
 }

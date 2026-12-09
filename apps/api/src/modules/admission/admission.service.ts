@@ -9,18 +9,27 @@ import {
   isNiveauCompatibleWithFiliereType,
 } from "../../common/academic-cycle";
 import { autoAssignSections } from "../../common/auto-section-assignment";
-import { buildAdmissionReceiptPdf } from "./admission-receipt-pdf.helper";
+import { readFile } from "fs/promises";
+import { extname, resolve, sep } from "path";
+import ExcelJS from "exceljs";
+import { PIECES_BOURSE, creerZip, nomZipDossier, piecesDossier } from "./dossier-export";
 import {
-  CNE_HORS_SYSTEME_MAROCAIN,
-  DIPLOMES_MINISTERE,
-  HANDICAPS_MINISTERE,
-  MENTIONS_DIPLOME_MINISTERE,
-  OUI_NON_MINISTERE,
-  PAYS_MINISTERE,
-  PROVINCES_MINISTERE,
-  SERIES_BAC_MINISTERE,
-  SEXE_MINISTERE,
-} from "../../common/nomenclatures/ministere-nomenclatures";
+  DIPLOME_BAC, MASSAR_HORS_SYSTEME, REGIONS_MAROC, TYPES_BOURSE, formatAnneeUniversitaire, pieceIdentiteAttendue, trouverProvince, validerSaisieCandidat,
+} from "../ministere/ministere.rules";
+import { buildAdmissionReceiptPdf } from "./admission-receipt-pdf.helper";
+
+/** Types de formation ouverts selon le dernier diplôme obtenu. */
+const TYPES_FORMATION_PAR_NIVEAU: Record<string, string[]> = {
+  bac: ["LICENCE", "INGENIERIE"],
+  "bac+2": ["LICENCE", "INGENIERIE"],
+  "bac+3": ["MASTER", "INGENIERIE"],
+  "bac+4": ["MASTER", "INGENIERIE"],
+  "bac+5": ["DOCTORAT"],
+};
+/** Niveaux dont le dernier diplôme est saisi dans les champs « bac3 » (diplôme supérieur). */
+const NIVEAUX_SUPERIEURS = ["bac+3", "bac+4", "bac+5"];
+
+const SITUATIONS_FAMILIALES =["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"];
 
 @Injectable()
 export class AdmissionService {
@@ -77,6 +86,29 @@ export class AdmissionService {
     );
   }
 
+  /** Situation familiale et parents : nom et CIN obligatoires pour un parent vivant. */
+  private validerFamille(dto: SubmitDossierDto) {
+    const situation = dto.situation_familiale?.trim() || "";
+    if (!SITUATIONS_FAMILIALES.includes(situation)) {
+      throw new BadRequestException(`Situation familiale invalide : choisissez ${SITUATIONS_FAMILIALES.join(", ")}.`);
+    }
+    const parent = (vivant: boolean | undefined, nom: string | undefined, cin: string | undefined, qui: string) => {
+      if (vivant === false) return { vivant: false, nom: null, cin: null };
+      const n = nom?.trim().replace(/\s+/g, " ") || "";
+      const c = cin?.trim().toUpperCase() || "";
+      if (n.length < 3 || /\d/.test(n)) throw new BadRequestException(`Nom complet ${qui} requis (sans chiffres).`);
+      if (!/^[A-Z0-9]{4,12}$/.test(c)) throw new BadRequestException(`CIN ${qui} invalide : 4 à 12 lettres ou chiffres (ex. AB123456).`);
+      return { vivant: true, nom: n, cin: c };
+    };
+    const pere = parent(dto.pere_vivant, dto.nom_pere, dto.cin_pere, "du père");
+    const mere = parent(dto.mere_vivante, dto.nom_mere, dto.cin_mere, "de la mère");
+    return {
+      situation_familiale: situation,
+      pere_vivant: pere.vivant, nom_pere: pere.nom, cin_pere: pere.cin,
+      mere_vivante: mere.vivant, nom_mere: mere.nom, cin_mere: mere.cin,
+    };
+  }
+
   private async assertAdmissionCanStillBeEdited(personneId: number, candidatId?: number) {
     const candidat = candidatId
       ? { id_candidat: candidatId }
@@ -97,6 +129,7 @@ export class AdmissionService {
               OR: [
                 { statut: "ADMIS" },
                 { voeux: { some: { statut: "ADMIS" } } },
+                { telecharge_le: { not: null } },
               ],
             },
             select: { id_dossier: true },
@@ -105,7 +138,7 @@ export class AdmissionService {
     ]);
 
     if (existingStudent || acceptedDossier) {
-      throw new BadRequestException("Votre admission est déjà validée. La candidature ne peut plus être modifiée.");
+      throw new BadRequestException("Votre dossier est déjà pris en charge par l'école (admission validée ou dossier téléchargé) : la candidature ne peut plus être modifiée.");
     }
   }
 
@@ -163,15 +196,15 @@ export class AdmissionService {
     return true;
   }
 
+  /** Le dossier relève du campus du DP si lui-même ou l'un de ses vœux y est rattaché. */
   private async assertDossierCampusScope(
-    dossier: { campus_id?: number | null; voeux?: Array<{ campus_id?: number | null }> },
+    dossier: { campus_id?: number | null; voeux?: { campus_id?: number | null }[] },
     ecoleId?: number,
     campusId?: number,
   ) {
     const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
-    const matchesPrimary = this.campusMatchesFilter(dossier.campus_id, campusFilter);
-    const matchesAnyWish = (dossier.voeux || []).some((v) => this.campusMatchesFilter(v.campus_id, campusFilter));
-    if (!matchesPrimary && !matchesAnyWish) {
+    const campusIds = [dossier.campus_id, ...(dossier.voeux ?? []).map((v) => v.campus_id)];
+    if (!campusIds.some((id) => this.campusMatchesFilter(id, campusFilter))) {
       throw new BadRequestException("Ce dossier n'appartient pas au campus associe a votre compte.");
     }
   }
@@ -262,7 +295,7 @@ export class AdmissionService {
               email_academique: true,
               telephone: true,
               cin: true,
-              passeport: true,
+              passeport: true, titre_sejour: true,
               date_naissance: true,
               nationalite: true,
               sexe: true,
@@ -336,6 +369,11 @@ export class AdmissionService {
   async findAll(page: number, limit: number, ecoleId?: number, campusId?: number) {
     const skip = (page - 1) * limit;
 
+    const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
+    // Campus du DP : il ne voit un dossier que si le vœu en cours est sur l'un de ses campus.
+    const campusIds =
+      typeof campusFilter === "number" ? [campusFilter] : campusFilter?.in?.length ? campusFilter.in.map(Number) : null;
+
     let dossierIds: number[] | null = null;
     if (ecoleId) {
       const rows = await this.prisma.$queryRaw<Array<{ dossier_id: number }>>`
@@ -345,6 +383,7 @@ export class AdmissionService {
         JOIN "Filiere" f ON v.filiere_id = f.id_filiere
         JOIN "Departement" d ON f.departement_id = d.id_departement
         WHERE d.ecole_id = ${ecoleId}
+          AND (${campusIds}::int[] IS NULL OR COALESCE(v.campus_id, dc.campus_id) = ANY(${campusIds}::int[]))
           AND (
             v.statut IN ('ADMIS', 'REFUSE')
             OR (
@@ -363,17 +402,8 @@ export class AdmissionService {
       dossierIds = rows.map(r => r.dossier_id);
     }
 
-    const campusFilter = await this.resolveDpCampusFilter(ecoleId, campusId);
-
     const whereClause = {
-      ...(campusFilter
-        ? {
-            OR: [
-              { campus_id: campusFilter },
-              { voeux: { some: { campus_id: campusFilter } } },
-            ],
-          }
-        : {}),
+      ...(campusFilter ? { OR: [{ campus_id: campusFilter }, { voeux: { some: { campus_id: campusFilter } } }] } : {}),
       ...(dossierIds !== null ? { id_dossier: { in: dossierIds } } : {}),
     };
 
@@ -391,21 +421,26 @@ export class AdmissionService {
                   id_personne: true,
                   nom: true,
                   prenom: true,
-                  nom_arabe: true,
-                  prenom_arabe: true,
                   email_personnel: true,
                   email_academique: true,
                   telephone: true,
                   cin: true,
-                  passeport: true,
+                  passeport: true, titre_sejour: true,
                   date_naissance: true,
-                  lieu_naissance: true,
                   nationalite: true,
                   sexe: true,
-                  handicap: true,
-                  fonctionnaire: true,
                   adresse: true,
                   photo_url: true,
+                  nom_ar: true,
+                  prenom_ar: true,
+                  lieu_naissance: true,
+                  situation_familiale: true,
+                  pere_vivant: true,
+                  nom_pere: true,
+                  cin_pere: true,
+                  mere_vivante: true,
+                  nom_mere: true,
+                  cin_mere: true,
                 },
               },
             },
@@ -419,11 +454,13 @@ export class AdmissionService {
           voeux: {
             orderBy: { ordre: "asc" },
             include: {
+              campus: { select: { id_campus: true, nom: true, ville: true } },
               filiere: {
                 select: {
                   id_filiere: true,
                   nom: true,
                   code: true,
+                  type: true,
                   departement: {
                     select: {
                       id_departement: true,
@@ -523,6 +560,26 @@ export class AdmissionService {
         releve_notes_bac2_url: string | null;
         diplome_bac3_url: string | null;
         releve_notes_bac3_url: string | null;
+        bac_type: string | null;
+        bac_serie: string | null;
+        bac_annee: number | null;
+        pays_origine: string | null;
+        diplome_acces: string | null;
+        mention_diplome_acces: string | null;
+        lieu_obtention_diplome: string | null;
+        handicap: string | null;
+        est_fonctionnaire: boolean;
+        annee_diplome_acces: number | null;
+        etablissement_diplome_acces: string | null;
+        bac_mention: string | null;
+        bac_province: string | null;
+        bourse_type: string | null;
+        bourse_etablissement: string | null;
+        bourse_province: string | null;
+        bourse_region: string | null;
+        bourse_attestation_travail_url: string | null;
+        bourse_releve_bancaire_url: string | null;
+        bourse_attestation_revenu_url: string | null;
       }>>`
         SELECT
           id_dossier,
@@ -546,7 +603,27 @@ export class AdmissionService {
           diplome_bac2_url,
           releve_notes_bac2_url,
           diplome_bac3_url,
-          releve_notes_bac3_url
+          releve_notes_bac3_url,
+          bac_type,
+          bac_serie,
+          bac_annee,
+          pays_origine,
+          diplome_acces,
+          mention_diplome_acces,
+          lieu_obtention_diplome,
+          handicap,
+          est_fonctionnaire,
+          annee_diplome_acces,
+          etablissement_diplome_acces,
+          bac_mention,
+          bac_province,
+          bourse_type,
+          bourse_etablissement,
+          bourse_province,
+          bourse_region,
+          bourse_attestation_travail_url,
+          bourse_releve_bancaire_url,
+          bourse_attestation_revenu_url
         FROM "DossierCandidature"
       `
       : [];
@@ -603,9 +680,30 @@ export class AdmissionService {
         notes_s4: extras?.notes_s4 ? Number(extras.notes_s4) : null,
         notes_s5: extras?.notes_s5 ? Number(extras.notes_s5) : null,
         notes_s6: extras?.notes_s6 ? Number(extras.notes_s6) : null,
+        bac_type: extras?.bac_type || null,
+        bac_serie: extras?.bac_serie || null,
+        bac_annee: extras?.bac_annee ?? null,
+        pays_origine: extras?.pays_origine || null,
+        diplome_acces: extras?.diplome_acces || null,
+        mention_diplome_acces: extras?.mention_diplome_acces || null,
+        lieu_obtention_diplome: extras?.lieu_obtention_diplome || null,
+        handicap: extras?.handicap || null,
+        est_fonctionnaire: extras?.est_fonctionnaire ?? false,
+        annee_diplome_acces: extras?.annee_diplome_acces ?? null,
+        etablissement_diplome_acces: extras?.etablissement_diplome_acces || null,
+        bac_mention: extras?.bac_mention || null,
+        bac_province: extras?.bac_province || null,
+        bourse_type: extras?.bourse_type || null,
+        bourse_etablissement: extras?.bourse_etablissement || null,
+        bourse_province: extras?.bourse_province || null,
+        bourse_region: extras?.bourse_region || null,
+        bourse_attestation_travail_url: extras?.bourse_attestation_travail_url || null,
+        bourse_releve_bancaire_url: extras?.bourse_releve_bancaire_url || null,
+        bourse_attestation_revenu_url: extras?.bourse_attestation_revenu_url || null,
         voeux: d.voeux,
         active_voeu: activeVoeu,
         scoped_voeu: decisionVoeu,
+        telecharge_le: d.telecharge_le,
         personne: d.candidat?.personne || null,
         filiere,
         campus: d.campus,
@@ -623,6 +721,110 @@ export class AdmissionService {
         counts,
       },
     };
+  }
+
+  // ── Exports de l'école : dossier complet (ZIP) et liste des boursiers (Excel) ──
+
+  /** Dossiers du périmètre, avec les mêmes règles que la liste des admissions. */
+  // ponytail: tout le périmètre est chargé en mémoire ; paginer si les dossiers se comptent en milliers.
+  private async dossiersPerimetre(p: { ecoleId?: number; campusId?: number }) {
+    return (await this.findAll(1, 100_000, p.ecoleId, p.campusId)).data;
+  }
+
+  /** Fichier déposé (URL « …/uploads/… ») lu sur le disque de l'API ; null s'il est absent. */
+  private async lireUpload(url?: string | null) {
+    if (!url) return null;
+    const chemin = decodeURIComponent(new URL(url, "http://local").pathname);
+    if (!chemin.startsWith("/uploads/")) return null;
+    const racine = resolve(process.cwd(), "uploads");
+    const fichier = resolve(racine, "." + chemin.slice("/uploads".length));
+    if (!fichier.startsWith(racine + sep)) return null; // pas de sortie du dossier uploads
+    const contenu = await readFile(fichier).catch(() => null);
+    return contenu && { contenu, extension: extname(fichier).toLowerCase() || ".pdf" };
+  }
+
+  /** ZIP du dossier d'un candidat (« Nom_Cycle_Année.zip ») ; le 1er téléchargement verrouille la candidature. */
+  async exporterDossierZip(id: number, p: { ecoleId?: number; campusId?: number }) {
+    const d = (await this.dossiersPerimetre(p)).find((x) => x.id_dossier === id);
+    if (!d) throw new NotFoundException("Dossier introuvable dans votre périmètre.");
+    const voeu = d.scoped_voeu;
+    const pieces = await Promise.all(piecesDossier(d).map(async (piece) => ({ ...piece, fichier: await this.lireUpload(piece.url) })));
+    const fiche = await this.ficheCandidat(d, pieces);
+    const zip = creerZip([
+      { nom: "00_Fiche_candidat.xlsx", contenu: fiche },
+      ...pieces.flatMap((piece) => (piece.fichier ? [{ nom: piece.nom + piece.fichier.extension, contenu: piece.fichier.contenu }] : [])),
+    ]);
+    await this.prisma.$executeRaw`UPDATE "DossierCandidature" SET telecharge_le = COALESCE(telecharge_le, now()) WHERE id_dossier = ${id}`;
+    return {
+      buffer: zip,
+      nom: nomZipDossier(d.personne?.nom, d.personne?.prenom, voeu?.filiere?.type, this.targetLevelNumberForAdmission(d, voeu)),
+    };
+  }
+
+  /** Fiche Excel du candidat placée en tête du ZIP (identité, cursus, vœu, bourse, pièces). */
+  private async ficheCandidat(d: any, pieces: { nom: string; url?: string | null; fichier: unknown }[]) {
+    const pers = d.personne || {};
+    const voeu = d.scoped_voeu;
+    const lignes: [string, unknown][] = [
+      ["Nom", pers.nom], ["Prénom", pers.prenom], ["Nom en arabe", [pers.nom_ar, pers.prenom_ar].filter(Boolean).join(" ")],
+      ["CNE / Code Massar", d.cne], ["CNIE", pers.cin], ["Passeport", pers.passeport], ["Titre de séjour", pers.titre_sejour],
+      ["Date de naissance", pers.date_naissance ? new Date(pers.date_naissance).toLocaleDateString("fr-FR") : ""],
+      ["Lieu de naissance", pers.lieu_naissance], ["Sexe", pers.sexe], ["Nationalité", pers.nationalite], ["Pays d'origine", d.pays_origine],
+      ["Email", pers.email_personnel || pers.email_academique], ["Téléphone", pers.telephone], ["Adresse", pers.adresse],
+      ["Dernier diplôme", d.diploma_type], ["Diplôme d'accès", d.diplome_acces], ["Série du bac", d.bac_type || d.bac_serie], ["Année du bac", d.bac_annee],
+      ["Vœu retenu", voeu?.filiere?.nom], ["École", voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom], ["Campus", voeu?.campus?.nom || d.campus?.nom],
+      ["Statut", d.statut], ["Date de dépôt", d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : ""],
+      ["Demande de bourse", d.demande_bourse ? "Oui" : "Non"],
+      ...(d.demande_bourse
+        ? ([["Type de bourse", TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type], ["Établissement qui accorde", d.bourse_etablissement],
+            ["Province", d.bourse_province], ["Région", d.bourse_region]] as [string, unknown][])
+        : []),
+      ...pieces.filter((piece) => piece.url).map((piece) => [`Pièce ${piece.nom}`, piece.fichier ? "Jointe" : "Introuvable sur le serveur"] as [string, unknown]),
+    ];
+    const classeur = new ExcelJS.Workbook();
+    const feuille = classeur.addWorksheet("Fiche");
+    feuille.columns = [{ width: 32 }, { width: 60 }];
+    lignes.forEach(([libelle, valeur]) => feuille.addRow([libelle, valeur ?? ""]).getCell(1).font = { bold: true });
+    return Buffer.from(await classeur.xlsx.writeBuffer());
+  }
+
+  /** Une ligne par boursier du périmètre, une colonne « Fourni / Manquant » par pièce. */
+  async exporterBoursiers(p: { ecoleId?: number; campusId?: number }) {
+    const boursiers = (await this.dossiersPerimetre(p)).filter((d) => d.demande_bourse);
+    const classeur = new ExcelJS.Workbook();
+    const feuille = classeur.addWorksheet("Boursiers");
+    feuille.columns = [
+      { header: "Nom", key: "nom", width: 18 }, { header: "Prénom", key: "prenom", width: 18 }, { header: "CNE / Massar", key: "cne", width: 14 },
+      { header: "Pièce d'identité", key: "piece", width: 16 }, { header: "Email", key: "email", width: 28 }, { header: "Téléphone", key: "tel", width: 15 },
+      { header: "École", key: "ecole", width: 26 }, { header: "Formation (vœu)", key: "formation", width: 34 }, { header: "Campus", key: "campus", width: 18 },
+      { header: "Type de bourse", key: "type", width: 20 }, { header: "Établissement qui accorde", key: "etab", width: 24 },
+      { header: "Province", key: "province", width: 26 }, { header: "Région", key: "region", width: 22 },
+      ...PIECES_BOURSE.map((piece) => ({ header: piece.libelle, key: piece.champ, width: 18 })),
+      { header: "Date de dépôt", key: "date", width: 13 },
+    ];
+    for (const d of boursiers) {
+      const pers = d.personne || {};
+      const voeu = d.scoped_voeu;
+      const ligne = feuille.addRow({
+        nom: pers.nom, prenom: pers.prenom, cne: d.cne, piece: pers.cin || pers.passeport || pers.titre_sejour,
+        email: pers.email_personnel || pers.email_academique, tel: pers.telephone,
+        ecole: voeu?.filiere?.departement?.ecole?.nom || d.ecole?.nom, formation: voeu?.filiere?.nom, campus: voeu?.campus?.nom || d.campus?.nom,
+        type: TYPES_BOURSE[d.bourse_type as keyof typeof TYPES_BOURSE] || d.bourse_type || "", etab: d.bourse_etablissement,
+        province: d.bourse_province, region: d.bourse_region,
+        ...Object.fromEntries(PIECES_BOURSE.map((piece) => [piece.champ, d[piece.champ] ? "Fourni" : "Manquant"])),
+        date: d.date_soumission ? new Date(d.date_soumission).toLocaleDateString("fr-FR") : "",
+      });
+      for (const piece of PIECES_BOURSE) {
+        const cellule = ligne.getCell(piece.champ);
+        cellule.font = { bold: true, color: { argb: cellule.value === "Fourni" ? "FF047857" : "FFB91C1C" } };
+      }
+    }
+    feuille.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    feuille.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00599C" } };
+    feuille.views = [{ state: "frozen", ySplit: 1 }];
+    feuille.autoFilter = { from: "A1", to: { row: 1, column: feuille.columnCount } };
+    const date = new Date().toISOString().slice(0, 10);
+    return { buffer: Buffer.from(await classeur.xlsx.writeBuffer()), nom: `boursiers_${date}.xlsx`, total: boursiers.length };
   }
 
   async updateStatus(id: number, statut: string, ecoleId?: number, campusId?: number) {
@@ -648,8 +850,6 @@ export class AdmissionService {
       throw new NotFoundException(`Dossier #${id} introuvable`);
     }
 
-    await this.assertDossierCampusScope(dossier, ecoleId, campusId);
-
     if (["ADMIS", "REFUSE"].includes(dossier.statut)) {
       throw new BadRequestException("La décision de ce dossier est déjà définitive et ne peut plus être modifiée.");
     }
@@ -659,6 +859,9 @@ export class AdmissionService {
     if (!activeWish) {
       throw new BadRequestException("Aucun vœu en attente n'est disponible pour ce dossier.");
     }
+
+    // La décision porte sur le vœu en cours : c'est son campus qui compte.
+    await this.assertDossierCampusScope({ campus_id: activeWish.campus_id ?? dossier.campus_id }, ecoleId, campusId);
 
     if (ecoleId && activeWish.filiere.departement.ecole_id !== ecoleId) {
       throw new BadRequestException("Ce dossier n'est pas encore affecté à votre école.");
@@ -819,8 +1022,7 @@ export class AdmissionService {
       throw new BadRequestException(`Le vœu #${invalidChoiceIndex + 1} est incomplet ou invalide.`);
     }
 
-    const allowedProgramTypes =
-      dto.diplomaType === "bac+3" ? ["MASTER", "INGENIERIE"] : ["LICENCE", "INGENIERIE"];
+    const allowedProgramTypes = TYPES_FORMATION_PAR_NIVEAU[dto.diplomaType] ?? TYPES_FORMATION_PAR_NIVEAU.bac;
 
     const invalidProgramTypeIndex = programChoices.findIndex((choice) => !choice.programType || !allowedProgramTypes.includes(choice.programType));
 
@@ -830,93 +1032,28 @@ export class AdmissionService {
 
     const duplicateFormationIndex = programChoices.findIndex((choice, index) =>
       programChoices.some((otherChoice, otherIndex) =>
-        otherIndex < index &&
-        otherChoice.formationId === choice.formationId &&
-        otherChoice.campusId === choice.campusId,
+        otherIndex < index && otherChoice.formationId === choice.formationId && otherChoice.campusId === choice.campusId,
       ),
     );
 
     if (duplicateFormationIndex !== -1) {
-      throw new BadRequestException("Vous avez sélectionné la même filière plusieurs fois sur le même campus. Chaque vœu sur un campus donné doit être différent.");
+      throw new BadRequestException("Vous avez sélectionné la même formation sur le même campus plusieurs fois. Chaque vœu doit être différent.");
     }
 
-    const normalizedCin = dto.cin?.trim().toUpperCase();
-    const normalizedPassport = dto.passeport?.trim().toUpperCase();
     const rawCne = dto.cne?.trim() || "";
-    const normalizedCne =
-      rawCne.toLowerCase() === CNE_HORS_SYSTEME_MAROCAIN
-        ? CNE_HORS_SYSTEME_MAROCAIN
-        : rawCne.toUpperCase();
+    // « be » : bac hors système marocain, pas de code Massar.
+    const normalizedCne = rawCne.toLowerCase() === MASSAR_HORS_SYSTEME ? MASSAR_HORS_SYSTEME : rawCne.toUpperCase();
     const normalizedPhone = dto.telephone?.replace(/\s/g, "");
     const normalizedRsuDocumentUrl = dto.fich_rsu?.trim();
-    const normalizedNationality = dto.nationalite?.trim() || "";
-    const isMoroccan = normalizedNationality.toLowerCase() === "maroc";
-    const documentType = normalizedNationality ? (isMoroccan ? "CNI" : "PASSPORT") : dto.documentType || "CNI";
     const hasFile = (value?: string) => Boolean(value?.trim());
     const bacDiplomaUrl = dto.diplome_bac_url || dto.bac_url;
     const bacTranscriptUrl = dto.releve_notes_bac_url || dto.releve_notes_url;
-
-    const normalizedSexe = dto.sexe?.trim().toUpperCase() || "";
-    if (!SEXE_MINISTERE.some((item) => item.code === normalizedSexe)) {
-      throw new BadRequestException("Le sexe doit être 'F' (Féminin) ou 'M' (Masculin).");
-    }
-
-    if (normalizedNationality && !PAYS_MINISTERE.includes(normalizedNationality)) {
-      throw new BadRequestException("Le pays d'origine doit appartenir à la nomenclature officielle du Ministère.");
-    }
-
-    const normalizedHandicap = (dto.handicap || "N").trim().toUpperCase();
-    if (!HANDICAPS_MINISTERE.some((item) => item.code === normalizedHandicap)) {
-      throw new BadRequestException("Code handicap invalide selon la nomenclature du Ministère.");
-    }
-
-    const normalizedFonctionnaire = (dto.fonctionnaire || "N").trim().toUpperCase();
-    if (!OUI_NON_MINISTERE.some((item) => item.code === normalizedFonctionnaire)) {
-      throw new BadRequestException("Le champ fonctionnaire doit être 'O' ou 'N'.");
-    }
-
-    const normalizedMention = dto.mention_acces?.trim().toLowerCase() || "";
-    if (normalizedMention && !MENTIONS_DIPLOME_MINISTERE.some((item) => item.code === normalizedMention)) {
-      throw new BadRequestException("La mention du diplôme d'accès doit être parmi : p, ab, b, tb, e, ns.");
-    }
-
-    const normalizedBacSerie = dto.bac_serie?.trim() || "";
-    if (normalizedBacSerie && !SERIES_BAC_MINISTERE.some((item) => item.code === normalizedBacSerie)) {
-      throw new BadRequestException("Le code série du baccalauréat n'est pas valide selon la nomenclature.");
-    }
-
-    const normalizedBacAnnee = dto.bac_annee?.trim() || "";
-    if (normalizedBacAnnee) {
-      const yearMatch = /^(\d{4})\/(\d{4})$/.exec(normalizedBacAnnee);
-      if (!yearMatch || Number(yearMatch[2]) !== Number(yearMatch[1]) + 1) {
-        throw new BadRequestException("L'année d'obtention du baccalauréat doit être au format AAAA/AAAA+1 (ex: 2024/2025).");
-      }
-    }
-
-    const normalizedProvince = dto.lieu_obtention_diplome?.trim() || "";
-    if (normalizedProvince && !PROVINCES_MINISTERE.includes(normalizedProvince)) {
-      throw new BadRequestException("Le lieu d'obtention du diplôme doit appartenir à la nomenclature des provinces.");
-    }
-
-    const normalizedBacMention = (dto.bac_mention?.trim().toLowerCase() || (dto.diplomaType === "bac" ? dto.mention_acces?.trim().toLowerCase() : "")) || "";
-    if (normalizedBacMention && !MENTIONS_DIPLOME_MINISTERE.some((item) => item.code === normalizedBacMention)) {
-      throw new BadRequestException("La mention du Baccalauréat doit appartenir à la nomenclature officielle (p, ab, b, tb, e, ns).");
-    }
-
-    const normalizedBacProvince = (dto.bac_province?.trim() || (dto.diplomaType === "bac" ? normalizedProvince : "")) || "";
-    if (normalizedBacProvince && !PROVINCES_MINISTERE.includes(normalizedBacProvince)) {
-      throw new BadRequestException("La province d'obtention du Baccalauréat doit appartenir à la nomenclature des provinces.");
-    }
-
-    const normalizedDiplomeAcces = dto.diplome_acces?.trim() || "";
-    if (normalizedDiplomeAcces && !DIPLOMES_MINISTERE.some((item) => item.code === normalizedDiplomeAcces)) {
-      throw new BadRequestException("Le diplôme d'accès doit appartenir à la nomenclature officielle.");
-    }
 
     if (!dto.date_naissance) {
       throw new BadRequestException("La date de naissance est obligatoire.");
     }
 
+    // Âge accepté par le Ministère : entre 14 et 70 ans.
     const birthDate = new Date(dto.date_naissance);
     const today = new Date();
     const maxBirthDate = new Date(today.getFullYear() - 14, today.getMonth(), today.getDate());
@@ -926,16 +1063,55 @@ export class AdmissionService {
       throw new BadRequestException("L'âge du candidat doit être compris entre 14 et 70 ans.");
     }
 
-    if (!normalizedCne) {
-      throw new BadRequestException("Le CNE / Code Massar (ou 'be' pour bac étranger) est obligatoire.");
+    const normalizedSexe = dto.sexe?.trim().toUpperCase();
+    if (normalizedSexe !== "F" && normalizedSexe !== "M") {
+      throw new BadRequestException("Le sexe doit être F (féminin) ou M (masculin), comme l'exige le Ministère.");
     }
 
-    if (documentType === "PASSPORT") {
-      if (!normalizedPassport) {
-        throw new BadRequestException("Le numéro de passeport est obligatoire pour les candidats non marocains.");
-      }
-    } else if (!normalizedCin) {
-      throw new BadRequestException("Le numéro de CNIE est obligatoire pour les candidats marocains.");
+    if (!dto.lieu_naissance?.trim()) {
+      throw new BadRequestException("Le lieu de naissance est obligatoire.");
+    }
+
+    const famille = this.validerFamille(dto);
+
+    // Informations Ministère : contrôlées avec les nomenclatures officielles (CNE obligatoire pour un marocain).
+    const ministere = validerSaisieCandidat({
+      pays: dto.pays_origine,
+      massar: normalizedCne,
+      nomAr: dto.nom_ar,
+      prenomAr: dto.prenom_ar,
+      diplomeAcces: dto.diplomaType === "bac" ? DIPLOME_BAC : dto.diplome_acces,
+      specialite: dto.diplomaType === "bac+2" ? dto.bac2Field : dto.diplomaType === "bac" ? "" : dto.bac3Field,
+      serieBac: dto.bac_serie,
+      anneeBac: dto.bac_annee,
+      mention: dto.mention_diplome_acces,
+      lieuObtention: dto.lieu_obtention_diplome,
+      handicap: dto.handicap,
+      niveau: dto.diplomaType,
+      anneeDiplome: dto.annee_diplome_acces,
+      etablissementDiplome: dto.etablissement_diplome_acces,
+      mentionBac: dto.bac_mention,
+      provinceBac: dto.bac_province,
+    });
+    if (ministere.anomalies.length) {
+      throw new BadRequestException(ministere.anomalies.map((a) => a.message));
+    }
+
+    // Pièce d'identité imposée par le pays d'origine (le type envoyé par le navigateur n'est pas pris en compte).
+    const documentType = pieceIdentiteAttendue(ministere.valeurs.pays);
+    const normalizedCin = documentType === "CNI" ? dto.cin?.trim().toUpperCase() || undefined : undefined;
+    const normalizedPassport = documentType !== "CNI" ? dto.passeport?.trim().toUpperCase() || undefined : undefined;
+    const normalizedTitreSejour = documentType !== "CNI" ? dto.titre_sejour?.trim().toUpperCase() || undefined : undefined;
+
+    if (documentType === "CNI" && !normalizedCin) {
+      throw new BadRequestException("Le numéro de CNIE est obligatoire pour un candidat marocain.");
+    }
+    // Titre de séjour facultatif (étranger résidant au Maroc) : contrôlé seulement s'il est saisi.
+    if (normalizedTitreSejour && !/^[A-Z0-9]{5,12}$/.test(normalizedTitreSejour)) {
+      throw new BadRequestException("N° du titre de séjour : 5 à 12 lettres ou chiffres.");
+    }
+    if (documentType !== "CNI" && !normalizedPassport) {
+      throw new BadRequestException("Le numéro de passeport est obligatoire pour un candidat étranger.");
     }
 
     if (!hasFile(dto.cin_url)) {
@@ -963,12 +1139,14 @@ export class AdmissionService {
       }
     }
 
-    if (dto.diplomaType === "bac+3") {
+    // Bac+3, Bac+4 et Bac+5 : dernier diplôme supérieur rangé dans les champs « bac3 ».
+    if (NIVEAUX_SUPERIEURS.includes(dto.diplomaType)) {
+      const niveau = dto.diplomaType.replace("bac", "Bac");
       if (!hasFile(dto.diplome_bac3_url)) {
-        throw new BadRequestException("Le diplôme Bac+3 est obligatoire.");
+        throw new BadRequestException(`Le diplôme ${niveau} est obligatoire.`);
       }
       if (!hasFile(dto.releve_notes_bac3_url)) {
-        throw new BadRequestException("Le relevé de notes Bac+3 est obligatoire.");
+        throw new BadRequestException(`Le relevé de notes ${niveau} est obligatoire.`);
       }
     }
 
@@ -988,7 +1166,7 @@ export class AdmissionService {
 
     validateNote(dto.noteRegionale, "La note régionale", true);
     validateNote(dto.noteNationale, "La note nationale", true);
-    validateNote(dto.noteBacTotal, "La note totale du Bac", false);
+    validateNote(dto.noteBacTotal, "La note totale du Bac", true);
 
     const postBacRequired = dto.diplomaType === "bac+2" || dto.diplomaType === "bac+3";
     validateNote(dto.notesS1, "La note S1", postBacRequired);
@@ -998,14 +1176,34 @@ export class AdmissionService {
     validateNote(dto.notesS5, "La note S5", dto.diplomaType === "bac+3");
     validateNote(dto.notesS6, "La note S6", dto.diplomaType === "bac+3");
 
-    if (dto.demande_bourse) {
-      if (!hasFile(normalizedRsuDocumentUrl)) {
-        throw new BadRequestException("Le document RSU est obligatoire pour une demande de bourse.");
+    // Bourse : type, établissement, province et région obligatoires ; RSU obligatoire pour une bourse sociale.
+    // Les autres pièces peuvent manquer au dépôt : elles apparaissent « Manquant » dans l'export des boursiers.
+    const bourse = dto.demande_bourse
+      ? {
+          type: dto.bourse_type?.trim().toUpperCase() || "",
+          etablissement: dto.bourse_etablissement?.trim() || "",
+          province: trouverProvince(dto.bourse_province),
+          region: REGIONS_MAROC.find((r) => r === dto.bourse_region?.trim()) ?? null,
+        }
+      : null;
+    if (bourse) {
+      if (!(bourse.type in TYPES_BOURSE)) {
+        throw new BadRequestException("Choisissez le type de bourse : excellence, sociale ou autre.");
       }
-      if (!hasFile(dto.justificatif_bourse_url)) {
-        throw new BadRequestException("Le justificatif de bourse est obligatoire pour une demande de bourse.");
+      if (!bourse.etablissement) {
+        throw new BadRequestException("Indiquez l'établissement qui accorde la bourse.");
+      }
+      if (!bourse.province) {
+        throw new BadRequestException("Choisissez la province dans la liste officielle (bourse).");
+      }
+      if (!bourse.region) {
+        throw new BadRequestException("Choisissez la région dans la liste proposée (bourse).");
+      }
+      if (bourse.type === "SOCIALE" && !hasFile(normalizedRsuDocumentUrl)) {
+        throw new BadRequestException("Le document RSU est obligatoire pour une bourse sociale.");
       }
     }
+    const pieceBourse = (url?: string) => (bourse && hasFile(url) ? url!.trim() : null);
 
     if (normalizedCin) {
       const existingCinOwner = await this.prisma.personne.findUnique({
@@ -1029,6 +1227,17 @@ export class AdmissionService {
       }
     }
 
+    if (normalizedTitreSejour) {
+      const existingTitreOwner = await this.prisma.personne.findUnique({
+        where: { titre_sejour: normalizedTitreSejour },
+        select: { id_personne: true },
+      });
+
+      if (existingTitreOwner && existingTitreOwner.id_personne !== personneId) {
+        throw new BadRequestException("Ce numéro de titre de séjour est déjà utilisé par un autre compte.");
+      }
+    }
+
     if (normalizedPhone) {
       const existingPhoneOwner = await this.prisma.personne.findFirst({
         where: {
@@ -1043,16 +1252,13 @@ export class AdmissionService {
       }
     }
 
-    if (normalizedCne && normalizedCne !== CNE_HORS_SYSTEME_MAROCAIN) {
-      const existingMassarOwner = await this.prisma.etudiant.findFirst({
-        where: {
-          code_massar: normalizedCne,
-          personne_id: { not: personneId },
-        },
+    if (normalizedCne && normalizedCne !== MASSAR_HORS_SYSTEME) {
+      const existingMassarOwner = await this.prisma.etudiant.findUnique({
+        where: { code_massar: normalizedCne },
         select: { personne_id: true },
       });
 
-      if (existingMassarOwner) {
+      if (existingMassarOwner && existingMassarOwner.personne_id !== personneId) {
         throw new BadRequestException("Ce CNE / Code Massar est déjà utilisé par un autre étudiant.");
       }
     }
@@ -1068,10 +1274,6 @@ export class AdmissionService {
           },
         },
         include: {
-          accreditations: {
-            where: { est_active: true },
-            select: { campus_id: true, code_ministere: true },
-          },
           departement: {
             select: {
               ecole_id: true,
@@ -1090,13 +1292,22 @@ export class AdmissionService {
 
       const selectedSchools = await tx.ecole.findMany({
         where: { id_ecole: { in: Array.from(new Set(programChoices.map((choice) => choice.schoolId))) } },
-        select: {
-          id_ecole: true,
-          nom: true,
-          campus: {
-            select: { campus_id: true },
-          },
+        select: { id_ecole: true, nom: true },
+      });
+
+      // Accréditations des filières choisies et campus qui en ont au moins une.
+      const accreditations = await tx.accreditationFiliere.findMany({
+        where: {
+          OR: [
+            { filiere_id: { in: programChoices.map((choice) => choice.formationId) } },
+            { campus_id: { in: programChoices.map((choice) => choice.campusId) } },
+          ],
         },
+        select: { filiere_id: true, campus_id: true },
+      });
+      const ecolesDuCampus = await tx.ecoleCampus.findMany({
+        where: { campus_id: { in: programChoices.map((choice) => choice.campusId) } },
+        select: { ecole_id: true, campus_id: true },
       });
 
       const filiereById = new Map(selectedFilieres.map((f) => [f.id_filiere, f]));
@@ -1115,13 +1326,9 @@ export class AdmissionService {
         }
 
         const expectedTypes =
-          choice.programType === "LICENCE"
-            ? ["LICENCE"]
-            : choice.programType === "MASTER"
-              ? ["MASTER"]
-              : dto.diplomaType === "bac"
-                ? ["PREPA"]
-                : ["CYCLE_INGENIEUR"];
+          choice.programType === "INGENIERIE"
+            ? [dto.diplomaType === "bac" ? "PREPA" : "CYCLE_INGENIEUR"]
+            : [choice.programType]; // LICENCE, MASTER, DOCTORAT : même nom que le type de filière
 
         if (!expectedTypes.includes(filiere.type)) {
           throw new BadRequestException(`La filière du vœu #${programChoices.indexOf(choice) + 1} ne correspond pas au type de formation sélectionné.`);
@@ -1129,40 +1336,51 @@ export class AdmissionService {
 
         const campus = campusById.get(choice.campusId);
         const school = schoolById.get(choice.schoolId);
-        const wishNumber = programChoices.indexOf(choice) + 1;
+        const campusLabel = `${campus?.nom || ""} ${campus?.ville || ""}`;
 
         if (!campus) {
-          throw new BadRequestException(`Campus du vœu #${wishNumber} introuvable.`);
+          throw new BadRequestException(`Campus du vœu #${programChoices.indexOf(choice) + 1} introuvable.`);
         }
 
         if (!school) {
-          throw new BadRequestException(`École du vœu #${wishNumber} introuvable.`);
+          throw new BadRequestException(`École du vœu #${programChoices.indexOf(choice) + 1} introuvable.`);
         }
 
-        // Vérification stricte de la hiérarchie BD : Campus -> EcoleCampus -> Ecole -> Departement -> Filiere -> AccreditationFiliere
-        const schoolBelongsToCampus =
-          school.campus.length === 0 ||
-          school.campus.some((link) => link.campus_id === choice.campusId);
-
-        if (!schoolBelongsToCampus) {
-          throw new BadRequestException(
-            `L'établissement "${school.nom}" du vœu #${wishNumber} n'est pas rattaché au campus "${campus.nom}".`,
-          );
+        const numero = programChoices.indexOf(choice) + 1;
+        if (filiere.departement.ecole_id !== school.id_ecole) {
+          throw new BadRequestException(`La filière du vœu #${numero} n'appartient pas à l'école choisie.`);
         }
 
-        if (filiere.departement.ecole_id !== choice.schoolId) {
-          throw new BadRequestException(
-            `La filière "${filiere.nom}" du vœu #${wishNumber} n'appartient pas à l'établissement "${school.nom}".`,
-          );
+        const ecolesCampus = ecolesDuCampus.filter((ec) => ec.campus_id === campus.id_campus);
+        if (ecolesCampus.length && !ecolesCampus.some((ec) => ec.ecole_id === school.id_ecole)) {
+          throw new BadRequestException(`L'école du vœu #${numero} n'est pas présente à ${campus.ville}.`);
         }
 
+        // Campus accrédité (Mohammedia, Essaouira) : la filière doit l'être sur ce campus.
+        // Une filière pas encore rattachée au Ministère reste ouverte (la déclaration la signalera).
+        const campusAccredite = accreditations.some((a) => a.campus_id === campus.id_campus);
+        const accsFiliere = accreditations.filter((a) => a.filiere_id === filiere.id_filiere);
         if (
-          filiere.accreditations.length > 0 &&
-          !filiere.accreditations.some((acc) => acc.campus_id === choice.campusId)
+          campusAccredite &&
+          accsFiliere.length &&
+          !accsFiliere.some((a) => a.campus_id === campus.id_campus || a.campus_id === null)
         ) {
-          throw new BadRequestException(
-            `La filière "${filiere.nom}" du vœu #${wishNumber} n'est pas ouverte sur le campus "${campus.nom}".`,
-          );
+          throw new BadRequestException(`La filière du vœu #${numero} n'est pas accréditée à ${campus.ville}.`);
+        }
+
+        if (!campusAccredite && this.isEssaouiraCampus(campusLabel) && !this.isSanteSchool(school.nom) && !this.isEnvironmentSchool(school.nom)) {
+          throw new BadRequestException("Le campus Essaouira propose uniquement SupTech Santé et SupTech Environnement.");
+        }
+
+        // Campus annexe sans accréditation propre : règle d'ouverture actuelle.
+        if (!campusAccredite && this.isSidiBennourCampus(campusLabel)) {
+          if (!this.isSanteSchool(school.nom)) {
+            throw new BadRequestException("Le campus Sidi Bennour propose uniquement SupTech Santé.");
+          }
+
+          if (choice.programType !== "LICENCE" || !this.isAllowedSidiBennourFormation(filiere)) {
+            throw new BadRequestException("Le campus Sidi Bennour propose uniquement les quatre licences autorisées.");
+          }
         }
       }
 
@@ -1170,28 +1388,19 @@ export class AdmissionService {
       await tx.personne.update({
         where: { id_personne: personneId },
         data: {
-          ...(dto.nom?.trim() ? { nom: dto.nom.trim() } : {}),
-          ...(dto.prenom?.trim() ? { prenom: dto.prenom.trim() } : {}),
-          nom_arabe: dto.nom_arabe?.trim() || null,
-          prenom_arabe: dto.prenom_arabe?.trim() || null,
-          cin: documentType === "PASSPORT" ? null : normalizedCin || null,
-          passeport: documentType === "PASSPORT" ? normalizedPassport || null : null,
+          cin: normalizedCin || null,
+          passeport: normalizedPassport || null,
+          titre_sejour: normalizedTitreSejour || null,
           telephone: normalizedPhone || null,
           adresse: dto.adresse || null,
           sexe: normalizedSexe,
-          nationalite: normalizedNationality || null,
           lieu_naissance: dto.lieu_naissance?.trim() || null,
-          handicap: normalizedHandicap,
-          fonctionnaire: normalizedFonctionnaire,
-          situation_familiale: dto.situation_familiale?.trim() || null,
-          pere_vivant: dto.pere_vivant ?? true,
-          nom_pere: dto.pere_vivant === false ? null : (dto.nom_pere?.trim() || null),
-          cin_pere: dto.pere_vivant === false ? null : (dto.cin_pere?.trim().toUpperCase() || null),
-          mere_vivante: dto.mere_vivante ?? true,
-          nom_mere: dto.mere_vivante === false ? null : (dto.nom_mere?.trim() || null),
-          cin_mere: dto.mere_vivante === false ? null : (dto.cin_mere?.trim().toUpperCase() || null),
+          ...famille,
+          nationalite: dto.nationalite || null,
           date_naissance: dto.date_naissance ? new Date(dto.date_naissance) : null,
           photo_url: dto.photo_url || null,
+          nom_ar: ministere.valeurs.nomAr,
+          prenom_ar: ministere.valeurs.prenomAr,
         },
       });
 
@@ -1201,7 +1410,7 @@ export class AdmissionService {
         ecole_id: firstChoice.schoolId || firstFiliere.departement.ecole_id,
         statut: "SOUMIS",
         demande_bourse: dto.demande_bourse,
-        fich_rsu: normalizedRsuDocumentUrl || null,
+        fich_rsu: pieceBourse(normalizedRsuDocumentUrl),
         cin_url: dto.cin_url || null,
         bac_url: dto.bac_url || null,
         releve_notes_url: dto.releve_notes_url || null,
@@ -1225,15 +1434,6 @@ export class AdmissionService {
         UPDATE "DossierCandidature"
         SET
           diploma_type = ${dto.diplomaType || null},
-          diplome_acces = ${normalizedDiplomeAcces || null},
-          bac_serie = ${normalizedBacSerie || null},
-          bac_annee = ${normalizedBacAnnee || null},
-          bac_mention = ${normalizedBacMention || null},
-          bac_province = ${normalizedBacProvince || null},
-          mention_acces = ${normalizedMention || null},
-          lieu_obtention_diplome = ${normalizedProvince || null},
-          annee_dernier_diplome = ${dto.annee_dernier_diplome?.trim() || null},
-          ecole_dernier_diplome = ${dto.ecole_dernier_diplome?.trim() || null},
           bac_type = ${dto.bacType || null},
           bac_type_other = ${dto.bacTypeOther || null},
           bac2_diploma_type = ${dto.bac2DiplomaType || null},
@@ -1257,7 +1457,26 @@ export class AdmissionService {
           releve_notes_bac2_url = ${dto.releve_notes_bac2_url || null},
           diplome_bac3_url = ${dto.diplome_bac3_url || null},
           releve_notes_bac3_url = ${dto.releve_notes_bac3_url || null},
-          justificatif_bourse_url = ${dto.justificatif_bourse_url || null}
+          justificatif_bourse_url = ${pieceBourse(dto.justificatif_bourse_url)},
+          bourse_type = ${bourse?.type || null},
+          bourse_etablissement = ${bourse?.etablissement || null},
+          bourse_province = ${bourse?.province || null},
+          bourse_region = ${bourse?.region || null},
+          bourse_attestation_travail_url = ${pieceBourse(dto.bourse_attestation_travail_url)},
+          bourse_releve_bancaire_url = ${pieceBourse(dto.bourse_releve_bancaire_url)},
+          bourse_attestation_revenu_url = ${pieceBourse(dto.bourse_attestation_revenu_url)},
+          pays_origine = ${ministere.valeurs.pays},
+          diplome_acces = ${ministere.valeurs.diplomeAcces},
+          mention_diplome_acces = ${ministere.valeurs.mention},
+          lieu_obtention_diplome = ${ministere.valeurs.lieuObtention},
+          bac_serie = ${ministere.valeurs.serieBac},
+          bac_annee = ${ministere.valeurs.anneeBac},
+          handicap = ${ministere.valeurs.handicap},
+          est_fonctionnaire = ${dto.est_fonctionnaire === true},
+          annee_diplome_acces = ${ministere.valeurs.anneeDiplome},
+          etablissement_diplome_acces = ${ministere.valeurs.etablissementDiplome},
+          bac_mention = ${ministere.valeurs.mentionBac},
+          bac_province = ${ministere.valeurs.provinceBac}
         WHERE id_dossier = ${dossier.id_dossier}
       `;
 
@@ -1267,8 +1486,8 @@ export class AdmissionService {
         await tx.voeuCandidature.create({
           data: {
             dossier_id: dossier.id_dossier,
-            campus_id: choice.campusId,
             filiere_id: choice.formationId,
+            campus_id: choice.campusId,
             ordre: i + 1,
           },
         });
@@ -1280,14 +1499,7 @@ export class AdmissionService {
           voeux: {
             orderBy: { ordre: "asc" },
             include: {
-              campus: true,
-              filiere: {
-                include: {
-                  departement: {
-                    include: { ecole: true },
-                  },
-                },
-              },
+              filiere: true,
             },
           },
           campus: true,
@@ -1312,6 +1524,9 @@ export class AdmissionService {
         }
         if (target.includes("passeport")) {
           throw new BadRequestException("Ce numéro de passeport est déjà utilisé par un autre compte.");
+        }
+        if (target.includes("titre_sejour")) {
+          throw new BadRequestException("Ce numéro de titre de séjour est déjà utilisé par un autre compte.");
         }
         if (target.includes("filiere_id")) {
           throw new BadRequestException("Vous avez sélectionné la même formation plusieurs fois. Chaque vœu doit contenir une formation différente.");
@@ -1350,19 +1565,19 @@ export class AdmissionService {
                 id_personne: true,
                 nom: true,
                 prenom: true,
-                nom_arabe: true,
-                prenom_arabe: true,
                 email_personnel: true,
                 email_academique: true,
                 telephone: true,
                 cin: true,
-                passeport: true,
+                passeport: true, titre_sejour: true,
                 date_naissance: true,
-                lieu_naissance: true,
                 nationalite: true,
                 sexe: true,
-                handicap: true,
-                fonctionnaire: true,
+                adresse: true,
+                photo_url: true,
+                nom_ar: true,
+                prenom_ar: true,
+                lieu_naissance: true,
                 situation_familiale: true,
                 pere_vivant: true,
                 nom_pere: true,
@@ -1370,8 +1585,6 @@ export class AdmissionService {
                 mere_vivante: true,
                 nom_mere: true,
                 cin_mere: true,
-                adresse: true,
-                photo_url: true,
               },
             },
           },
@@ -1379,14 +1592,8 @@ export class AdmissionService {
         voeux: {
           orderBy: { ordre: "asc" },
           include: {
-            campus: true,
-            filiere: {
-              include: {
-                departement: {
-                  include: { ecole: true },
-                },
-              },
-            },
+            filiere: { include: { departement: { include: { ecole: { select: { id_ecole: true, nom: true } } } } } },
+            campus: { select: { id_campus: true, nom: true, ville: true } },
           },
         },
         campus: true,
@@ -1436,49 +1643,48 @@ export class AdmissionService {
     }
 
     const targetYearNumber = this.targetLevelNumberForAdmission(dossier, acceptedChoice);
-    const [storedDossier] = await tx.$queryRaw<Array<{
-      cne: string | null;
-      diplome_acces: string | null;
-      bac_serie: string | null;
-      bac_annee: string | null;
-      mention_acces: string | null;
-      lieu_obtention_diplome: string | null;
-      annee_dernier_diplome: string | null;
-      ecole_dernier_diplome: string | null;
-      bac2_diploma_type: string | null;
-      bac2_field: string | null;
-      bac3_diploma_type: string | null;
-      bac3_field: string | null;
-      notes_s1: any;
-      notes_s2: any;
-      notes_s3: any;
-      notes_s4: any;
-      notes_s5: any;
-      notes_s6: any;
-    }>>`
-      SELECT
-        cne,
-        diplome_acces,
-        bac_serie,
-        bac_annee,
-        mention_acces,
-        lieu_obtention_diplome,
-        annee_dernier_diplome,
-        ecole_dernier_diplome,
-        bac2_diploma_type,
-        bac2_field,
-        bac3_diploma_type,
-        bac3_field,
-        notes_s1,
-        notes_s2,
-        notes_s3,
-        notes_s4,
-        notes_s5,
-        notes_s6
+    const [storedDossier] = await tx.$queryRaw<Array<{ cne: string | null }>>`
+      SELECT cne
       FROM "DossierCandidature"
       WHERE id_dossier = ${dossierId}
       LIMIT 1
     `;
+
+    let etudiant = await tx.etudiant.findUnique({
+      where: { personne_id: personne.id_personne },
+    });
+
+    if (!etudiant) {
+      etudiant = await tx.etudiant.create({
+        data: {
+          personne_id: personne.id_personne,
+          campus_id: acceptedChoice.campus_id ?? dossier.campus_id,
+          code_apogee: await this.generateApogeeCode(tx, dossier.id_dossier),
+          code_massar: this.codeMassar(storedDossier?.cne),
+          bac_note: dossier.note_bac_total ?? null,
+          dernier_diplome: dossier.diploma_type ?? null,
+          annee_reserve: targetYearNumber,
+          ...this.donneesMinistere(dossier),
+        },
+      });
+    } else {
+      etudiant = await tx.etudiant.update({
+        where: { id_etudiant: etudiant.id_etudiant },
+        data: {
+          campus_id: acceptedChoice.campus_id ?? dossier.campus_id,
+          code_massar: this.codeMassar(storedDossier?.cne) || etudiant.code_massar,
+          bac_note: dossier.note_bac_total ?? etudiant.bac_note,
+          dernier_diplome: dossier.diploma_type ?? etudiant.dernier_diplome,
+          annee_reserve: targetYearNumber,
+          ...this.donneesMinistere(dossier),
+        },
+      });
+    }
+
+    await tx.compteUtilisateur.updateMany({
+      where: { personne_id: personne.id_personne },
+      data: { role_principal: "ETUDIANT" },
+    });
 
     const [annee, niveaux] = await Promise.all([
       tx.anneeUniversitaire.findFirst({
@@ -1489,71 +1695,14 @@ export class AdmissionService {
       }),
     ]);
 
-    const parsedBacAnnee = storedDossier?.bac_annee
-      ? Number.parseInt(storedDossier.bac_annee.split("/")[0], 10) || null
-      : null;
+    const niveau = this.resolveAdmissionLevel(niveaux, targetYearNumber, acceptedChoice.filiere);
 
-    const studentMinistryData = {
-      campus_id: acceptedChoice.campus_id || dossier.campus_id,
-      code_massar: storedDossier?.cne || null,
-      bac_serie: storedDossier?.bac_serie || dossier.bac_type || null,
-      bac_annee: parsedBacAnnee,
-      bac_annee_ministere: storedDossier?.bac_annee || null,
-      bac_mention: storedDossier?.mention_acces || null,
-      bac_note: dossier.note_bac_total ?? null,
-      lieu_obtention_diplome: storedDossier?.lieu_obtention_diplome || null,
-      annee_dernier_diplome: storedDossier?.annee_dernier_diplome || null,
-      ecole_dernier_diplome: storedDossier?.ecole_dernier_diplome || null,
-      dernier_diplome: storedDossier?.diplome_acces || dossier.diploma_type || null,
-      bac2_diploma_type: storedDossier?.bac2_diploma_type || null,
-      bac2_field: storedDossier?.bac2_field || null,
-      bac3_diploma_type: storedDossier?.bac3_diploma_type || null,
-      bac3_field: storedDossier?.bac3_field || null,
-      notes_s1: storedDossier?.notes_s1 ?? null,
-      notes_s2: storedDossier?.notes_s2 ?? null,
-      notes_s3: storedDossier?.notes_s3 ?? null,
-      notes_s4: storedDossier?.notes_s4 ?? null,
-      notes_s5: storedDossier?.notes_s5 ?? null,
-      notes_s6: storedDossier?.notes_s6 ?? null,
-      handicap: personne.handicap || "N",
-      fonctionnaire: personne.fonctionnaire || "N",
-      resident: "N",
-      est_en_mobilite: "N",
-      situation_etudiant: "N",
-      premiere_annee_etablissement: annee?.libelle || null,
-      annee_reserve: targetYearNumber,
-    };
-
-    let etudiant = await tx.etudiant.findUnique({
-      where: { personne_id: personne.id_personne },
-    });
-
-    if (!etudiant) {
-      etudiant = await tx.etudiant.create({
-        data: {
-          personne_id: personne.id_personne,
-          code_apogee: await this.generateApogeeCode(tx, dossier.id_dossier),
-          ...studentMinistryData,
-        },
-      });
-    } else {
+    if (annee && !etudiant.premiere_annee_inscription) {
       etudiant = await tx.etudiant.update({
         where: { id_etudiant: etudiant.id_etudiant },
-        data: {
-          ...studentMinistryData,
-          code_massar: studentMinistryData.code_massar || etudiant.code_massar,
-          bac_note: studentMinistryData.bac_note ?? etudiant.bac_note,
-          premiere_annee_etablissement: etudiant.premiere_annee_etablissement || studentMinistryData.premiere_annee_etablissement,
-        },
+        data: { premiere_annee_inscription: formatAnneeUniversitaire(annee.libelle) },
       });
     }
-
-    await tx.compteUtilisateur.updateMany({
-      where: { personne_id: personne.id_personne },
-      data: { role_principal: "ETUDIANT" },
-    });
-
-    const niveau = this.resolveAdmissionLevel(niveaux, targetYearNumber, acceptedChoice.filiere);
 
     if (annee && niveau) {
       await this.ensureAdmissionSeatAvailable(tx, {
@@ -1627,7 +1776,7 @@ export class AdmissionService {
     const type = String(acceptedChoice?.filiere?.type || "");
 
     if (type === "MASTER") return 1;
-    if (type === "CYCLE_INGENIEUR") return diploma.includes("bac+3") ? 2 : 1;
+    if (type === "CYCLE_INGENIEUR") return diploma.includes("bac+3") || diploma.includes("bac+4") ? 2 : 1;
     if (type === "LICENCE") return diploma.includes("bac+2") ? 3 : 1;
     return 1;
   }
@@ -1704,6 +1853,30 @@ export class AdmissionService {
     if (reservedSeats >= maxCapacity) {
       throw new BadRequestException("La capacite de cette filiere et de ce niveau est deja atteinte.");
     }
+  }
+
+  /** « be » n'est pas un code Massar (unique) : la déclaration le déduit du pays ou de la série du bac. */
+  private codeMassar(cne?: string | null) {
+    return cne && cne.toLowerCase() !== MASSAR_HORS_SYSTEME ? cne : null;
+  }
+
+  /** Informations Ministère saisies à l'inscription en ligne, recopiées dans la fiche étudiant (seulement si renseignées). */
+  private donneesMinistere(dossier: any) {
+    const postBac = Boolean(dossier.diploma_type) && dossier.diploma_type !== "bac";
+    const valeurs = {
+      pays_origine: dossier.pays_origine,
+      diplome_acces: dossier.diplome_acces,
+      specialite_diplome_acces: postBac ? dossier.bac3_field || dossier.bac2_field : null,
+      mention_diplome_acces: dossier.mention_diplome_acces,
+      lieu_obtention_diplome: dossier.lieu_obtention_diplome,
+      bac_serie: dossier.bac_serie,
+      bac_annee: dossier.bac_annee,
+      handicap: dossier.handicap,
+      est_fonctionnaire: dossier.est_fonctionnaire,
+      // Mention du bac : celle du diplôme d'accès pour un bachelier, celle saisie à part pour un Bac+2/Bac+3.
+      bac_mention: postBac ? dossier.bac_mention : dossier.mention_diplome_acces,
+    };
+    return Object.fromEntries(Object.entries(valeurs).filter(([, v]) => v !== null && v !== undefined && v !== ""));
   }
 
   private async generateApogeeCode(tx: any, dossierId: number) {

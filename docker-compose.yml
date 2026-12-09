@@ -1,0 +1,21 @@
+# Base de données locale de développement : docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: uib-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: uib
+      POSTGRES_PASSWORD: uib
+      POSTGRES_DB: erp_uib
+    ports:
+      - "5432:5432"
+    volumes:
+      - uib-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uib -d erp_uib"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  uib-pgdata:

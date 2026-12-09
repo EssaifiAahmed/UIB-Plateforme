@@ -41,11 +41,11 @@ model Campus {
   etudiants            Etudiant[]
   salles               Salle[]
   professeurs          Professeur[]
+  accreditations       AccreditationFiliere[]
+  voeux                VoeuCandidature[]
 
   // Relation vers les candidatures
   dossiers_candidature DossierCandidature[]
-  voeux_candidature    VoeuCandidature[]
-  accreditations_filiere AccreditationFiliere[]
 
   @@index([universite_id])
 }
@@ -107,13 +107,13 @@ model Filiere {
   departement_id       Int
   nom                  String
   code                 String                 @unique
-  code_ministere       String?
-  diplome_ministere    String?
-  annee_accreditation  Int?
   type                 TypeFiliere
   duree_annees         Int                    @default(3)
   capacite_max         Int?
   est_suspendue        Boolean                @default(false)
+  // Déclaration Ministère : code filière accrédité (nomenclature officielle)
+  code_ministere       String?                @unique
+  annee_accreditation  Int?
   accreditations       AccreditationFiliere[]
   emplois              CalendrierAcademique[]
   chefs                ChefFiliere[]
@@ -133,23 +133,17 @@ model Filiere {
   voeux_candidats      VoeuCandidature[]
 
   @@index([departement_id])
-  @@index([code_ministere])
 }
 
+/// Code filière accrédité par le Ministère, pour un campus (un par campus et par renouvellement).
 model AccreditationFiliere {
-  id_accreditation        Int      @id @default(autoincrement())
-  filiere_id              Int
-  campus_id               Int?
-  code_ministere          String   @unique
-  etablissement_ministere String
-  diplome_ministere       String
-  intitule_ministere      String
-  duree_annees            Int      @default(3)
-  annee_accreditation     Int
-  est_active              Boolean  @default(true)
-
-  filiere                 Filiere  @relation(fields: [filiere_id], references: [id_filiere], onDelete: Cascade)
-  campus                  Campus?  @relation(fields: [campus_id], references: [id_campus], onDelete: SetNull)
+  id_accreditation    Int     @id @default(autoincrement())
+  filiere_id          Int
+  campus_id           Int?
+  code_ministere      String  @unique
+  annee_accreditation Int
+  filiere             Filiere @relation(fields: [filiere_id], references: [id_filiere], onDelete: Cascade)
+  campus              Campus? @relation(fields: [campus_id], references: [id_campus])
 
   @@index([filiere_id, campus_id])
 }
@@ -240,23 +234,22 @@ model Personne {
   id_personne      Int                    @id @default(autoincrement())
   nom              String
   prenom           String
-  nom_arabe        String?
-  prenom_arabe     String?
+  nom_ar           String?
+  prenom_ar        String?
   cin              String?                @unique
   passeport        String?                @unique
+  titre_sejour     String?                @unique // facultatif : étranger résidant au Maroc (le passeport reste l'identifiant)
   date_naissance   DateTime?              @db.Date
   lieu_naissance   String?
+  situation_familiale String?
+  pere_vivant         Boolean @default(true)
+  nom_pere            String?
+  cin_pere            String?
+  mere_vivante        Boolean @default(true)
+  nom_mere            String?
+  cin_mere            String?
   nationalite      String?
   sexe             String?
-  handicap         String                 @default("N")
-  fonctionnaire    String                 @default("N")
-  situation_familiale String?
-  pere_vivant      Boolean                @default(true)
-  nom_pere         String?
-  cin_pere         String?
-  mere_vivante     Boolean                @default(true)
-  nom_mere         String?
-  cin_mere         String?
   adresse          String?
   telephone        String?
 
@@ -514,37 +507,40 @@ model AbsenceProf {
 // ============================================================
 
 model Etudiant {
-  id_etudiant                  Int                   @id @default(autoincrement())
-  personne_id                  Int                   @unique
-  campus_id                    Int
-  code_massar                  String?               // Unicité partielle gérée en SQL (WHERE code_massar IS NOT NULL AND code_massar <> 'be')
-  code_apogee                  String                @unique
-  bac_serie                    String?
-  bac_annee                    Int?
-  bac_annee_ministere          String?
-  bac_mention                  String?
-  bac_note                     Decimal?              @db.Decimal(4, 2)
-  lieu_obtention_diplome       String?
-  dernier_diplome              String?
-  bac2_diploma_type            String?
-  bac2_field                   String?
-  bac3_diploma_type            String?
-  bac3_field                   String?
-  annee_dernier_diplome        String?
-  ecole_dernier_diplome        String?
-  notes_s1                     Decimal?              @db.Decimal(4, 2)
-  notes_s2                     Decimal?              @db.Decimal(4, 2)
-  notes_s3                     Decimal?              @db.Decimal(4, 2)
-  notes_s4                     Decimal?              @db.Decimal(4, 2)
-  notes_s5                     Decimal?              @db.Decimal(4, 2)
-  notes_s6                     Decimal?              @db.Decimal(4, 2)
-  handicap                     String                @default("N")
-  fonctionnaire                String                @default("N")
-  resident                     String                @default("N")
-  est_en_mobilite              String                @default("N")
-  situation_etudiant           String                @default("N")
-  premiere_annee_etablissement String?
-  annee_reserve                Int                   @default(1)
+  id_etudiant     Int                   @id @default(autoincrement())
+  personne_id     Int                   @unique
+  campus_id       Int
+  code_massar     String?               @unique
+  code_apogee     String                @unique
+  bac_serie       String?
+  bac_annee       Int?
+  bac_mention     String?
+  bac_note        Decimal?              @db.Decimal(4, 2)
+  dernier_diplome String?
+  bac2_diploma_type String?
+  bac2_field        String?
+  bac3_diploma_type String?
+  bac3_field        String?
+  notes_s1          Decimal?              @db.Decimal(4, 2)
+  notes_s2          Decimal?              @db.Decimal(4, 2)
+  notes_s3          Decimal?              @db.Decimal(4, 2)
+  notes_s4          Decimal?              @db.Decimal(4, 2)
+  notes_s5          Decimal?              @db.Decimal(4, 2)
+  notes_s6          Decimal?              @db.Decimal(4, 2)
+  annee_reserve   Int                   @default(1)
+  // Champs exigés par la déclaration Ministère (liste des étudiants / diplômés)
+  pays_origine               String?
+  diplome_acces              String?
+  specialite_diplome_acces   String?
+  mention_diplome_acces      String?  // p | ab | b | tb | e | ns
+  lieu_obtention_diplome     String?  // province (nomenclature) ou "Province étrangère"
+  premiere_annee_inscription String?  // AAAA/AAAA+1
+  handicap                   String   @default("N") // N | A | M | V | AM | AV | MV | T | XX
+  est_resident               Boolean  @default(false)
+  est_fonctionnaire          Boolean  @default(false)
+  est_en_mobilite            Boolean  @default(false)
+  annexe_affectation         String?
+  documents_fournis          String?
   absences        Absence[]
   bourses         Bourse[]
   demandes        DemandeDocument[]
@@ -1165,15 +1161,6 @@ model DossierCandidature {
   releve_notes_bac3_url  String?
 
   diploma_type             String?
-  diplome_acces            String?
-  bac_serie                String?
-  bac_annee                String?
-  bac_mention              String?
-  bac_province             String?
-  mention_acces            String?
-  lieu_obtention_diplome   String?
-  annee_dernier_diplome    String?
-  ecole_dernier_diplome    String?
   bac_type                 String?
   bac_type_other           String?
   bac2_diploma_type        String?
@@ -1189,9 +1176,34 @@ model DossierCandidature {
   notes_s4                 Decimal?          @db.Decimal(4, 2)
   notes_s5                 Decimal?          @db.Decimal(4, 2)
   notes_s6                 Decimal?          @db.Decimal(4, 2)
-  justificatif_bourse_url  String?
+  justificatif_bourse_url  String?  // ancien justificatif unique (dossiers antérieurs)
 
-  candidat         Candidat          @relation(fields: [candidat_id], references: [id_candidat])
+  // Demande de bourse : informations du boursier et pièces séparées (RSU = fich_rsu)
+  bourse_type                    String?  // EXCELLENCE | SOCIALE | AUTRE
+  bourse_etablissement           String?  // établissement / organisme qui accorde la bourse
+  bourse_province                String?  // province (nomenclature) de la famille
+  bourse_region                  String?
+  bourse_attestation_travail_url String?  // attestation de travail et de salaire (ou de non-travail) des parents
+  bourse_releve_bancaire_url     String?  // relevé bancaire des 3 derniers mois des parents
+  bourse_attestation_revenu_url  String?  // attestation de revenu (Trésorerie Générale / DGI)
+
+  telecharge_le  DateTime?  // 1er téléchargement du dossier (ZIP) par l'école : candidature verrouillée
+
+  // Informations Ministère saisies par le candidat (recopiées dans Etudiant à l'admission)
+  pays_origine             String?
+  diplome_acces            String?
+  mention_diplome_acces    String?  // p | ab | b | tb | e | ns
+  lieu_obtention_diplome   String?  // province (nomenclature) ou "Province étrangère"
+  bac_serie                String?  // code officiel de la série du bac
+  bac_annee                Int?
+  handicap                 String?  // N | A | M | V | AM | AV | MV | T | XX
+  est_fonctionnaire        Boolean  @default(false)
+  annee_diplome_acces      Int?
+  etablissement_diplome_acces String?
+  bac_mention              String?  // candidat Bac+2/Bac+3 : mention du bac (p | ab | b | tb | e | ns)
+  bac_province             String?  // candidat Bac+2/Bac+3 : province d'obtention du bac
+
+  candidat        Candidat          @relation(fields: [candidat_id], references: [id_candidat])
   campus           Campus            @relation(fields: [campus_id], references: [id_campus])
   ecole            Ecole             @relation(fields: [ecole_id], references: [id_ecole])
   voeux            VoeuCandidature[] // Remplacement de filiere_id par un tableau de voeux
@@ -1202,17 +1214,17 @@ model DossierCandidature {
 model VoeuCandidature {
   id_voeu     Int                @id @default(autoincrement())
   dossier_id  Int
-  campus_id   Int?
   filiere_id  Int
+  campus_id   Int?               // Campus demandé pour ce vœu
   ordre       Int                // Ex: 1 pour premier choix, 2 pour 2ème, 3 pour 3ème
   statut      StatutVoeu         @default(EN_ATTENTE)
 
   dossier     DossierCandidature @relation(fields: [dossier_id], references: [id_dossier], onDelete: Cascade)
-  campus      Campus?            @relation(fields: [campus_id], references: [id_campus], onDelete: SetNull)
   filiere     Filiere            @relation(fields: [filiere_id], references: [id_filiere])
+  campus      Campus?            @relation(fields: [campus_id], references: [id_campus])
 
-  @@unique([dossier_id, campus_id, filiere_id]) // Un candidat ne peut pas choisir la même filière 2 fois sur le même campus
-  @@unique([dossier_id, ordre])                  // Un candidat ne peut pas avoir deux fois un voeu n°1
+  @@unique([dossier_id, campus_id, filiere_id]) // Pas deux fois la même filière sur le même campus
+  @@unique([dossier_id, ordre])      // Un candidat ne peut pas avoir deux fois un voeu n°1
 }
 
 // ============================================================

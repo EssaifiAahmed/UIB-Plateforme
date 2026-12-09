@@ -9,6 +9,9 @@ import {
   LogOut,
   GraduationCap,
   UserX,
+  ClipboardList,
+  Landmark,
+  FolderArchive,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Sidebar.module.css';
@@ -24,6 +27,9 @@ const ScolariteSidebar: React.FC = () => {
     { icon: FileText, label: 'Demandes Documents', path: '/scolarite/documents' },
     { icon: FileCog, label: 'Modeles Documents', path: '/scolarite/document-types' },
     { icon: GraduationCap, label: 'Passerelles', path: '/scolarite/prepa-transition' },
+    { icon: ClipboardList, label: 'Inscriptions Annuelles', path: '/scolarite/inscriptions' },
+  { icon: FolderArchive, label: 'Dossiers Etudiants', path: '/scolarite/dossiers' },
+    { icon: Landmark, label: 'Declaration Ministere', path: '/scolarite/ministere' },
   ];
 
   return (

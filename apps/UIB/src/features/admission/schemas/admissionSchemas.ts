@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { isValidPhoneForCountry } from "../utils/countries";
-import { CNE_HORS_SYSTEME_MAROCAIN } from "../data/ministereNomenclatures";
 
 const FIVE_MB = 5 * 1024 * 1024;
 export const MAX_PROGRAM_CHOICES = 5;
 const personNameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/;
 const cniMoroccoRegex = /^[A-Z]{1,2}\d{4,8}$/;
 const icaoPassportRegex = /^[A-Z0-9]{6,9}$/;
+// Règles du Ministère (identiques à celles de l'ERP) : Massar = lettre + 9 chiffres, CNE = 10 chiffres.
+const massarRegex = /^([A-Z]\d{9}|\d{10})$/;
+const arabicNameRegex = /^[؀-ۿ\s'-]+$/;
 
 const firstBrowserFile = (value: unknown): File | null => {
   if (!value || typeof File === "undefined") return null;
@@ -91,28 +93,35 @@ export const step2Schema = z.object({
 export const step3Schema = z.object({
   nom: z.string().min(2, "Le nom est requis").regex(personNameRegex, "Le nom ne doit pas contenir de chiffres"),
   prenom: z.string().min(2, "Le prénom est requis").regex(personNameRegex, "Le prénom ne doit pas contenir de chiffres"),
-  nom_arabe: z.string().min(2, "Le nom en arabe est requis"),
-  prenom_arabe: z.string().min(2, "Le prénom en arabe est requis"),
   birthDate: z.string().min(1, "Date de naissance requise"),
-  lieu_naissance: z.string().min(2, "Lieu de naissance requis"),
-  nationality: z.string().min(1, "Pays d'origine requis"),
-  gender: z.enum(["F", "M"], { message: "Sélectionnez Féminin (F) ou Masculin (M)" }),
-  handicap: z.enum(["N", "A", "M", "V", "AM", "AV", "MV", "T", "XX"]),
-  fonctionnaire: z.enum(["O", "N"]),
-  situation_familiale: z.enum(["Célibataire", "Marié(e)", "Divorcé(e)"], { message: "Sélectionnez la situation familiale" }),
-  pere_vivant: z.boolean(),
-  nom_pere: z.string().optional(),
-  cin_pere: z.string().optional(),
-  mere_vivante: z.boolean(),
-  nom_mere: z.string().optional(),
-  cin_mere: z.string().optional(),
+  lieuNaissance: z.string().trim().min(2, "Lieu de naissance requis"),
+  nationality: z.string().min(1, "Nationalité requise"),
+  // Le Ministère n'accepte que F ou M.
+  gender: z.enum(["M", "F"], { message: "Sélectionnez Féminin ou Masculin" }),
   address: z.string().min(5, "Adresse requise"),
   phone: z.string().min(4, "Téléphone requis"),
   phoneCountryCode: z.string().min(2, "Indicatif téléphone requis"),
-  documentType: z.enum(["CNI", "PASSPORT"]),
+  documentType: z.enum(["CNI", "PASSPORT", "TITRE_SEJOUR"]),
   identityDocumentNumber: z.string().min(5, "Numéro de document requis"),
-  isForeignBac: z.boolean().optional(),
-  cne: z.string().min(2, "CNE/MASSAR requis").max(15, "CNE/MASSAR limité à 15 caractères"),
+  // Candidat étranger résidant au Maroc : N° du titre de séjour, facultatif (le passeport reste l'identifiant).
+  titreSejour: z.string().optional(),
+  cne: z.string().max(10, "CNE/MASSAR limité à 10 caractères").optional(),
+  // Bac hors système éducatif marocain : pas de code Massar, « be » pour le Ministère.
+  bacEtranger: z.boolean().optional(),
+  // Informations exigées par le Ministère
+  nomAr: z.string().optional(),
+  prenomAr: z.string().optional(),
+  paysOrigine: z.string().min(1, "Pays d'origine requis"),
+  handicap: z.string().min(1, "Indiquez votre situation de handicap"),
+  fonctionnaire: z.enum(["N", "O"], { message: "Indiquez si vous êtes fonctionnaire" }),
+  // Situation familiale et parents
+  situationFamiliale: z.enum(["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"], { message: "Sélectionnez la situation familiale" }),
+  pereVivant: z.boolean(),
+  nomPere: z.string().optional(),
+  cinPere: z.string().optional(),
+  mereVivante: z.boolean(),
+  nomMere: z.string().optional(),
+  cinMere: z.string().optional(),
   cniDocument: z.any().optional(),
   cniDocumentUrl: z.string().optional(),
   profilePhoto: z.any().optional(),
@@ -120,6 +129,7 @@ export const step3Schema = z.object({
 }).superRefine((data, ctx) => {
   const birthDate = new Date(data.birthDate);
   const today = new Date();
+  // Âge accepté par le Ministère : entre 14 et 70 ans.
   const maxBirthDate = new Date(today.getFullYear() - 14, today.getMonth(), today.getDate());
   const minBirthDate = new Date(today.getFullYear() - 70, today.getMonth(), today.getDate());
 
@@ -131,43 +141,49 @@ export const step3Schema = z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Numéro de téléphone invalide pour l'indicatif sélectionné", path: ["phone"] });
   }
 
-  if (data.pere_vivant) {
-    if (!data.nom_pere || data.nom_pere.trim().length < 2) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nom complet du père requis", path: ["nom_pere"] });
+  const parents = [["Pere", data.pereVivant, data.nomPere, data.cinPere, "du père"], ["Mere", data.mereVivante, data.nomMere, data.cinMere, "de la mère"]] as const;
+  for (const [cle, vivant, nom, cin, qui] of parents) {
+    if (!vivant) continue;
+    if (!nom || nom.trim().length < 3 || /\d/.test(nom)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Nom complet ${qui} requis (sans chiffres)`, path: [`nom${cle}`] });
     }
-    if (!data.cin_pere || data.cin_pere.trim().length < 4) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CIN du père requise", path: ["cin_pere"] });
-    }
-  }
-
-  if (data.mere_vivante) {
-    if (!data.nom_mere || data.nom_mere.trim().length < 2) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nom complet de la mère requis", path: ["nom_mere"] });
-    }
-    if (!data.cin_mere || data.cin_mere.trim().length < 4) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CIN de la mère requise", path: ["cin_mere"] });
+    if (!/^[A-Z0-9]{4,12}$/.test(cin?.trim().toUpperCase() || "")) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `CIN ${qui} : 4 à 12 lettres ou chiffres (ex. AB123456)`, path: [`cin${cle}`] });
     }
   }
 
-  const trimmedCne = data.cne.trim();
-  const isBe = data.isForeignBac || trimmedCne.toLowerCase() === CNE_HORS_SYSTEME_MAROCAIN;
-  if (isBe) {
-    if (trimmedCne.toLowerCase() !== CNE_HORS_SYSTEME_MAROCAIN) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Pour un baccalauréat étranger, la valeur doit être 'be'", path: ["cne"] });
-    }
-  } else if (trimmedCne.length < 8 || !/^[A-Z0-9]+$/i.test(trimmedCne)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Code Massar / CNE marocain invalide (8 à 15 caractères alphanumériques)", path: ["cne"] });
+  const marocain = data.paysOrigine === "Maroc";
+  // Ministère : Massar/CNE obligatoire pour le système éducatif marocain, « be » pour les autres (case « bac étranger »).
+  const cne = data.cne?.trim().toUpperCase() || "";
+  if (data.bacEtranger) {
+    // « be » : rien à contrôler.
+  } else if (!cne) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "CNE / Code Massar requis (cochez « bac étranger » si votre bac est hors système marocain)", path: ["cne"] });
+  } else if (cne && !massarRegex.test(cne)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format attendu : une lettre suivie de 9 chiffres (ex. R130000000) ou 10 chiffres", path: ["cne"] });
   }
 
-  const isMoroccan = data.nationality.trim().toLowerCase() === "maroc";
-  const expectedDocType = isMoroccan ? "CNI" : "PASSPORT";
+  for (const [champ, libelle] of [["nomAr", "Le nom"], ["prenomAr", "Le prénom"]] as const) {
+    const valeur = data[champ]?.trim() || "";
+    if (marocain && !valeur) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${libelle} en arabe est requis pour les candidats marocains`, path: [champ] });
+    } else if (valeur && !arabicNameRegex.test(valeur)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${libelle} doit être écrit en caractères arabes`, path: [champ] });
+    }
+  }
+
   const documentNumber = data.identityDocumentNumber.trim().toUpperCase();
-  if (expectedDocType === "CNI" && !cniMoroccoRegex.test(documentNumber)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format CNIE marocain attendu: 1 ou 2 lettres suivies de 4 à 8 chiffres", path: ["identityDocumentNumber"] });
+  if (data.documentType === "CNI" && !cniMoroccoRegex.test(documentNumber)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format CNI marocain attendu: une ou deux lettres suivies de 4 à 8 chiffres", path: ["identityDocumentNumber"] });
   }
 
-  if (expectedDocType === "PASSPORT" && !icaoPassportRegex.test(documentNumber)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format passeport attendu: 6 à 9 caractères alphanumériques", path: ["identityDocumentNumber"] });
+  if (data.documentType === "PASSPORT" && !icaoPassportRegex.test(documentNumber)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Format passeport OACI attendu: 6 à 9 caractères alphanumériques", path: ["identityDocumentNumber"] });
+  }
+
+  const titreSejour = data.titreSejour?.trim().toUpperCase();
+  if (data.documentType !== "CNI" && titreSejour && !/^[A-Z0-9]{5,12}$/.test(titreSejour)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "N° du titre de séjour : 5 à 12 lettres ou chiffres", path: ["titreSejour"] });
   }
 
   if (!data.cniDocumentUrl && !firstBrowserFile(data.cniDocument)) {
@@ -183,53 +199,81 @@ export const step3Schema = z.object({
   }
 });
 
+export const TYPES_BOURSE = { EXCELLENCE: "Bourse d'excellence", SOCIALE: "Bourse sociale", AUTRE: "Autre bourse" } as const;
+export type TypeBourse = keyof typeof TYPES_BOURSE;
+
+/** Pièces de la demande de bourse, déposées chacune dans son propre PDF. */
+export const PIECES_BOURSE = [
+  { fichier: "rsuDocument", url: "rsuDocumentUrl", court: "RSU", libelle: "Attestation RSU (Registre Social Unifié)" },
+  { fichier: "attestationTravail", url: "attestationTravailUrl", court: "Attestation travail / salaire", libelle: "Attestation de travail et de salaire des parents (ou attestation de non-travail)" },
+  { fichier: "releveBancaire", url: "releveBancaireUrl", court: "Relevé bancaire 3 mois", libelle: "Relevé bancaire des 3 derniers mois des parents" },
+  { fichier: "attestationRevenu", url: "attestationRevenuUrl", court: "Attestation de revenu", libelle: "Attestation de revenu des parents (Trésorerie Générale / DGI)" },
+] as const;
+
 export const step4Schema = z.object({
   scholarshipRequested: z.boolean(),
+  bourseType: z.string().optional(),
+  bourseEtablissement: z.string().optional(),
+  bourseProvince: z.string().optional(),
+  bourseRegion: z.string().optional(),
   rsuDocument: z.any().optional(),
   rsuDocumentUrl: z.string().optional(),
-  financialJustification: z.any().optional(),
+  attestationTravail: z.any().optional(),
+  attestationTravailUrl: z.string().optional(),
+  releveBancaire: z.any().optional(),
+  releveBancaireUrl: z.string().optional(),
+  attestationRevenu: z.any().optional(),
+  attestationRevenuUrl: z.string().optional(),
+  // Ancien justificatif unique (dossiers déposés avant le détail des pièces) : conservé tel quel.
   financialJustificationUrl: z.string().optional(),
 }).superRefine((data, ctx) => {
-  if (data.scholarshipRequested) {
-    requirePdfWithin(
-      data.rsuDocument,
-      data.rsuDocumentUrl,
-      "Le document RSU",
-      ctx,
-      ["rsuDocument"],
-    );
-    requirePdfWithin(
-      data.financialJustification,
-      data.financialJustificationUrl,
-      "Le justificatif de situation financière",
-      ctx,
-      ["financialJustification"],
-    );
-  } else {
-    validateOptionalPdfWithin(data.rsuDocument, "Le document RSU", ctx, ["rsuDocument"]);
-    validateOptionalPdfWithin(data.financialJustification, "Le justificatif de situation financière", ctx, ["financialJustification"]);
-  }
+  for (const piece of PIECES_BOURSE) validateOptionalPdfWithin(data[piece.fichier], piece.libelle, ctx, [piece.fichier]);
+  if (!data.scholarshipRequested) return;
+  const requis = (champ: "bourseType" | "bourseEtablissement" | "bourseProvince" | "bourseRegion", message: string) => {
+    if (!data[champ]?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [champ] });
+  };
+  requis("bourseType", "Choisissez le type de bourse");
+  requis("bourseEtablissement", "Établissement qui accorde la bourse requis");
+  requis("bourseProvince", "Province requise");
+  requis("bourseRegion", "Région requise");
+  if (data.bourseType === "SOCIALE") requirePdfWithin(data.rsuDocument, data.rsuDocumentUrl, "Document RSU", ctx, ["rsuDocument"]);
 });
+
+/** Niveaux du dernier diplôme ; Bac+3 à Bac+5 utilisent les champs « bac3 » (diplôme supérieur). */
+export const NIVEAUX_DIPLOME = ["bac", "bac+2", "bac+3", "bac+4", "bac+5"] as const;
+export type NiveauDiplome = (typeof NIVEAUX_DIPLOME)[number];
+export const NIVEAUX_SUPERIEURS: readonly string[] = ["bac+3", "bac+4", "bac+5"];
+export type ProgramType = "LICENCE" | "MASTER" | "INGENIERIE" | "DOCTORAT";
+/** Types de formation ouverts selon le dernier diplôme (même règle côté API). */
+export const TYPES_FORMATION_PAR_NIVEAU: Record<NiveauDiplome, ProgramType[]> = {
+  bac: ["LICENCE", "INGENIERIE"],
+  "bac+2": ["LICENCE", "INGENIERIE"],
+  "bac+3": ["MASTER", "INGENIERIE"],
+  "bac+4": ["MASTER", "INGENIERIE"],
+  "bac+5": ["DOCTORAT"],
+};
 
 export const step5Schema = z.object({
   programChoices: z.array(z.object({
-    programType: z.enum(["LICENCE", "MASTER", "INGENIERIE"], { message: "Sélectionnez le type de formation" }),
+    programType: z.enum(["LICENCE", "MASTER", "INGENIERIE", "DOCTORAT"], { message: "Sélectionnez le type de formation" }),
     campusId: z.string().min(1, "Sélectionnez un campus"),
     schoolId: z.string().min(1, "Sélectionnez une école"),
-    formationId: z.string().min(1, "Sélectionnez une filière"),
-  })).min(1, "Veuillez choisir au moins une filière").max(MAX_PROGRAM_CHOICES, `Maximum ${MAX_PROGRAM_CHOICES} choix`),
-  diplomaType: z.enum(["bac", "bac+2", "bac+3"]),
-  diplome_acces: z.string().min(1, "Diplôme d'accès requis"),
-  bac_serie: z.string().min(1, "Série du baccalauréat requise"),
-  bac_annee: z.string().regex(/^\d{4}\/\d{4}$/, "Année d'obtention du Bac requise (AAAA/AAAA+1)"),
-  bac_mention: z.string().optional(),
-  bac_province: z.string().optional(),
-  mention_acces: z.enum(["p", "ab", "b", "tb", "e", "ns"], { message: "Mention du diplôme d'accès requise" }),
-  lieu_obtention_diplome: z.string().min(1, "Province d'obtention du diplôme d'accès requise"),
-  annee_dernier_diplome: z.string().optional(),
-  ecole_dernier_diplome: z.string().optional(),
+    formationId: z.string().min(1, "Sélectionnez une formation"),
+  })).min(1, "Veuillez choisir au moins une formation").max(MAX_PROGRAM_CHOICES, `Maximum ${MAX_PROGRAM_CHOICES} choix`),
+  diplomaType: z.enum(NIVEAUX_DIPLOME),
   bacType: z.string().optional(),
   bacTypeOther: z.string().optional(),
+  // Informations exigées par le Ministère (codes et libellés officiels)
+  bacSerie: z.string().min(1, "Série du baccalauréat requise"),
+  bacAnnee: z.string().min(1, "Année d'obtention du bac requise"),
+  diplomeAcces: z.string().optional(),
+  mentionDiplome: z.string().min(1, "Mention requise"),
+  lieuObtention: z.string().min(1, "Lieu d'obtention requis"),
+  // Candidat post-bac : diplôme d'accès (année, établissement) et bac (mention, province)
+  anneeDiplome: z.string().optional(),
+  etablissementDiplome: z.string().optional(),
+  mentionBac: z.string().optional(),
+  provinceBac: z.string().optional(),
   bac2DiplomaType: z.string().optional(),
   bac2Field: z.string().optional(),
   bac3DiplomaType: z.string().optional(),
@@ -238,7 +282,7 @@ export const step5Schema = z.object({
   // Notes Bac (Toutes catégories)
   noteRegionale: z.string().min(1, "Note régionale requise"),
   noteNationale: z.string().min(1, "Note nationale requise"),
-  noteBacTotal: z.string().optional(),
+  noteBacTotal: z.string().min(1, "Note totale du Bac requise"),
 
   // Notes Bac+2
   notesS1: z.string().optional(),
@@ -266,41 +310,46 @@ export const step5Schema = z.object({
 }).superRefine((data, ctx) => {
   validateRequiredNote(data.noteRegionale, "Note régionale", ctx, ["noteRegionale"]);
   validateRequiredNote(data.noteNationale, "Note nationale", ctx, ["noteNationale"]);
-  validateOptionalNote(data.noteBacTotal, "Note totale du Bac", ctx, ["noteBacTotal"]);
+  validateRequiredNote(data.noteBacTotal, "Note totale du Bac", ctx, ["noteBacTotal"]);
 
-  if (data.diplomaType === "bac+2" || data.diplomaType === "bac+3") {
-    if (!data.bac_province?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Province d'obtention du Bac requise", path: ["bac_province"] });
+  const anneeBac = Number(data.bacAnnee);
+  if (data.bacAnnee && (!Number.isInteger(anneeBac) || anneeBac < 1950 || anneeBac > new Date().getFullYear())) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Année entre 1950 et ${new Date().getFullYear()}`, path: ["bacAnnee"] });
+  }
+
+  if (data.diplomaType !== "bac") {
+    if (!data.diplomeAcces?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Diplôme obtenu requis", path: ["diplomeAcces"] });
     }
-    if (!["p", "ab", "b", "tb", "e", "ns"].includes(String(data.bac_mention || ""))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Mention du Bac requise", path: ["bac_mention"] });
+    const anneeDiplome = Number(data.anneeDiplome);
+    if (!Number.isInteger(anneeDiplome) || anneeDiplome > new Date().getFullYear() || (Number.isInteger(anneeBac) && anneeDiplome <= anneeBac)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Année d'obtention requise (après le bac)", path: ["anneeDiplome"] });
+    }
+    if (!data.etablissementDiplome?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Établissement d'obtention requis", path: ["etablissementDiplome"] });
+    }
+    if (!data.mentionBac) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Mention du bac requise", path: ["mentionBac"] });
+    }
+    if (!data.provinceBac?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Province d'obtention du bac requise", path: ["provinceBac"] });
     }
   }
 
   if (data.diplomaType === "bac+2") {
-    if (!data.annee_dernier_diplome?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Année d'obtention du diplôme Bac+2 requise", path: ["annee_dernier_diplome"] });
-    }
-    if (!data.ecole_dernier_diplome?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "École / Établissement d'obtention requis", path: ["ecole_dernier_diplome"] });
-    }
     if (!data.bac2Field?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Filière / Spécialité du diplôme Bac+2 requise", path: ["bac2Field"] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Spécialité du diplôme requise", path: ["bac2Field"] });
     }
     requirePdfWithin(data.releveNotesBac2, data.releveNotesBac2Url, "Le releve Bac+2", ctx, ["releveNotesBac2"]);
   }
 
-  if (data.diplomaType === "bac+3") {
-    if (!data.annee_dernier_diplome?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Année d'obtention du diplôme Bac+3 requise", path: ["annee_dernier_diplome"] });
-    }
-    if (!data.ecole_dernier_diplome?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "École / Établissement d'obtention requis", path: ["ecole_dernier_diplome"] });
-    }
+  const superieur = NIVEAUX_SUPERIEURS.includes(data.diplomaType);
+  const niveau = data.diplomaType.replace("bac", "Bac");
+  if (superieur) {
     if (!data.bac3Field?.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Filière / Spécialité du diplôme Bac+3 requise", path: ["bac3Field"] });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Spécialité du diplôme requise", path: ["bac3Field"] });
     }
-    requirePdfWithin(data.releveNotesBac3, data.releveNotesBac3Url, "Le releve Bac+3", ctx, ["releveNotesBac3"]);
+    requirePdfWithin(data.releveNotesBac3, data.releveNotesBac3Url, `Le releve ${niveau}`, ctx, ["releveNotesBac3"]);
   }
 
   requirePdfWithin(data.diplomeBac, data.diplomeBacUrl, "Le diplome du baccalaureat", ctx, ["diplomeBac"]);
@@ -312,18 +361,15 @@ export const step5Schema = z.object({
     validateOptionalPdfWithin(data.diplomeBac2, "Le diplome Bac+2", ctx, ["diplomeBac2"]);
   }
 
-  if (data.diplomaType === "bac+3") {
-    requirePdfWithin(data.diplomeBac3, data.diplomeBac3Url, "Le diplome Bac+3", ctx, ["diplomeBac3"]);
+  if (superieur) {
+    requirePdfWithin(data.diplomeBac3, data.diplomeBac3Url, `Le diplome ${niveau}`, ctx, ["diplomeBac3"]);
   } else {
     validateOptionalPdfWithin(data.diplomeBac3, "Le diplome Bac+3", ctx, ["diplomeBac3"]);
   }
 
   data.programChoices.forEach((choice, index) => {
-    if ((data.diplomaType === "bac" || data.diplomaType === "bac+2") && choice.programType === "MASTER") {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Le master est réservé aux candidats Bac+3", path: ["programChoices", index, "programType"] });
-    }
-    if (data.diplomaType === "bac+3" && choice.programType === "LICENCE") {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La licence est réservée aux candidats Bac ou Bac+2", path: ["programChoices", index, "programType"] });
+    if (choice.programType && !TYPES_FORMATION_PAR_NIVEAU[data.diplomaType].includes(choice.programType)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Type de formation non accessible avec votre dernier diplôme", path: ["programChoices", index, "programType"] });
     }
   });
 

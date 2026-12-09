@@ -52,6 +52,7 @@ import { FinanceModule } from "./modules/finance/finance.module";
 import { AccountsModule } from "./modules/accounts/accounts.module";
 import { AcademicClosuresModule } from "./modules/academic-closures/academic-closures.module";
 import { CahiersTextesModule } from "./modules/cahiers-textes/cahiers-textes.module";
+import { MinistereModule } from "./modules/ministere/ministere.module";
 
 @Module({
   imports: [
@@ -109,6 +110,7 @@ import { CahiersTextesModule } from "./modules/cahiers-textes/cahiers-textes.mod
     AccountsModule,
     AcademicClosuresModule,
     CahiersTextesModule,
+    MinistereModule,
   ],
   controllers: [AppController],
   providers: [AppService],

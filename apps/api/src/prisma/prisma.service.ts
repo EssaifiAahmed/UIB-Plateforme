@@ -54,6 +54,11 @@ export class PrismaService
       await this.$connect();
       this.logger.log("Successfully connected to the database.");
       await this.ensureStudentPostBacColumns();
+      try {
+        await this.ensureMinistereColumns();
+      } catch (err: any) {
+        this.logger.warn(`Could not ensure ministry declaration columns: ${err.message}`);
+      }
       await this.synchronizeImportedDataSequences();
       try {
         await this.ensureCanonicalStudyLevels();
@@ -74,16 +79,6 @@ export class PrismaService
         await this.ensureLearningGroupSchema();
       } catch (err: any) {
         this.logger.warn(`Could not ensure TD/TP group schema: ${err.message}`);
-      }
-      try {
-        await this.ensureMinistereFiliereSchema();
-      } catch (err: any) {
-        this.logger.warn(`Could not ensure Ministere filiere accreditation schema: ${err.message}`);
-      }
-      try {
-        await this.ensureMinistereInscriptionSchema();
-      } catch (err: any) {
-        this.logger.warn(`Could not ensure Ministere inscription schema: ${err.message}`);
       }
     } catch (err: any) {
       this.logger.error(`Database connection failed: ${err.message}`);
@@ -179,81 +174,73 @@ export class PrismaService
     await this.$executeRawUnsafe('CREATE INDEX IF NOT EXISTS "Absence_groupe_id_idx" ON "Absence"("groupe_id")');
   }
 
-  private async ensureMinistereFiliereSchema() {
-    await this.$executeRawUnsafe(`ALTER TYPE "TypeFiliere" ADD VALUE IF NOT EXISTS 'DOCTORAT'`);
-    await this.$executeRawUnsafe(`
-      ALTER TABLE "Filiere"
-        ADD COLUMN IF NOT EXISTS "code_ministere" TEXT,
-        ADD COLUMN IF NOT EXISTS "diplome_ministere" TEXT,
-        ADD COLUMN IF NOT EXISTS "annee_accreditation" INTEGER
-    `);
-    await this.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "AccreditationFiliere" (
-        "id_accreditation" SERIAL PRIMARY KEY,
-        "filiere_id" INTEGER NOT NULL REFERENCES "Filiere"("id_filiere") ON DELETE CASCADE ON UPDATE CASCADE,
-        "campus_id" INTEGER REFERENCES "Campus"("id_campus") ON DELETE SET NULL ON UPDATE CASCADE,
-        "code_ministere" TEXT NOT NULL UNIQUE,
-        "etablissement_ministere" TEXT NOT NULL,
-        "diplome_ministere" TEXT NOT NULL,
-        "intitule_ministere" TEXT NOT NULL,
-        "duree_annees" INTEGER NOT NULL DEFAULT 3,
-        "annee_accreditation" INTEGER NOT NULL,
-        "est_active" BOOLEAN NOT NULL DEFAULT true
-      )
-    `);
-    await this.$executeRawUnsafe(`
-      CREATE INDEX IF NOT EXISTS "AccreditationFiliere_filiere_id_campus_id_idx"
-      ON "AccreditationFiliere"("filiere_id", "campus_id")
-    `);
-  }
-
-  private async ensureMinistereInscriptionSchema() {
-    await this.$executeRawUnsafe(`
-      ALTER TABLE "Personne"
-        ADD COLUMN IF NOT EXISTS "nom_arabe" TEXT,
-        ADD COLUMN IF NOT EXISTS "prenom_arabe" TEXT,
-        ADD COLUMN IF NOT EXISTS "lieu_naissance" TEXT,
-        ADD COLUMN IF NOT EXISTS "handicap" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "fonctionnaire" TEXT NOT NULL DEFAULT 'N'
-    `);
-    await this.$executeRawUnsafe(`
-      ALTER TABLE "DossierCandidature"
+  /** Miroir de prisma/migrations/20261205000000_add_ministere_declaration_fields. */
+  private async ensureMinistereColumns() {
+    const statements = [
+      `ALTER TYPE "TypeFiliere" ADD VALUE IF NOT EXISTS 'DOCTORAT'`,
+      `CREATE TABLE IF NOT EXISTS "AccreditationFiliere" (
+  "id_accreditation" SERIAL PRIMARY KEY,
+  "filiere_id" INTEGER NOT NULL REFERENCES "Filiere"("id_filiere") ON DELETE CASCADE ON UPDATE CASCADE,
+  "campus_id" INTEGER REFERENCES "Campus"("id_campus") ON DELETE SET NULL ON UPDATE CASCADE,
+  "code_ministere" TEXT NOT NULL,
+  "annee_accreditation" INTEGER NOT NULL
+)`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "AccreditationFiliere_code_ministere_key" ON "AccreditationFiliere"("code_ministere")`,
+      `CREATE INDEX IF NOT EXISTS "AccreditationFiliere_filiere_id_campus_id_idx" ON "AccreditationFiliere"("filiere_id", "campus_id")`,
+      `ALTER TABLE "Personne"
+  ADD COLUMN IF NOT EXISTS "situation_familiale" TEXT,
+  ADD COLUMN IF NOT EXISTS "pere_vivant" BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS "nom_pere" TEXT,
+  ADD COLUMN IF NOT EXISTS "cin_pere" TEXT,
+  ADD COLUMN IF NOT EXISTS "mere_vivante" BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS "nom_mere" TEXT,
+  ADD COLUMN IF NOT EXISTS "cin_mere" TEXT`,
+      `ALTER TABLE "VoeuCandidature" ADD COLUMN IF NOT EXISTS "campus_id" INTEGER REFERENCES "Campus"("id_campus") ON DELETE SET NULL ON UPDATE CASCADE`,
+      `UPDATE "VoeuCandidature" v SET campus_id = d.campus_id FROM "DossierCandidature" d WHERE d.id_dossier = v.dossier_id AND v.campus_id IS NULL`,
+      `DROP INDEX IF EXISTS "VoeuCandidature_dossier_id_filiere_id_key"`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "VoeuCandidature_dossier_id_campus_id_filiere_id_key" ON "VoeuCandidature"("dossier_id", "campus_id", "filiere_id")`,
+      `ALTER TABLE "Filiere" ADD COLUMN IF NOT EXISTS "code_ministere" TEXT, ADD COLUMN IF NOT EXISTS "annee_accreditation" INTEGER`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "Filiere_code_ministere_key" ON "Filiere"("code_ministere")`,
+      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "nom_ar" TEXT, ADD COLUMN IF NOT EXISTS "prenom_ar" TEXT, ADD COLUMN IF NOT EXISTS "lieu_naissance" TEXT`,
+      `ALTER TABLE "Etudiant"
+        ADD COLUMN IF NOT EXISTS "pays_origine" TEXT,
         ADD COLUMN IF NOT EXISTS "diplome_acces" TEXT,
-        ADD COLUMN IF NOT EXISTS "bac_serie" TEXT,
-        ADD COLUMN IF NOT EXISTS "bac_annee" TEXT,
-        ADD COLUMN IF NOT EXISTS "mention_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "specialite_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "mention_diplome_acces" TEXT,
         ADD COLUMN IF NOT EXISTS "lieu_obtention_diplome" TEXT,
-        ADD COLUMN IF NOT EXISTS "annee_dernier_diplome" TEXT,
-        ADD COLUMN IF NOT EXISTS "ecole_dernier_diplome" TEXT
-    `);
-    await this.$executeRawUnsafe(`
-      ALTER TABLE "Etudiant"
-        ADD COLUMN IF NOT EXISTS "bac_annee_ministere" TEXT,
-        ADD COLUMN IF NOT EXISTS "lieu_obtention_diplome" TEXT,
-        ADD COLUMN IF NOT EXISTS "annee_dernier_diplome" TEXT,
-        ADD COLUMN IF NOT EXISTS "ecole_dernier_diplome" TEXT,
+        ADD COLUMN IF NOT EXISTS "premiere_annee_inscription" TEXT,
         ADD COLUMN IF NOT EXISTS "handicap" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "fonctionnaire" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "resident" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "est_en_mobilite" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "situation_etudiant" TEXT NOT NULL DEFAULT 'N',
-        ADD COLUMN IF NOT EXISTS "premiere_annee_etablissement" TEXT
-    `);
-    await this.$executeRawUnsafe(`DROP INDEX IF EXISTS "Etudiant_code_massar_key"`);
-    await this.$executeRawUnsafe(`
-      CREATE UNIQUE INDEX IF NOT EXISTS "Etudiant_code_massar_maroc_unique"
-      ON "Etudiant"("code_massar")
-      WHERE "code_massar" IS NOT NULL AND "code_massar" <> 'be'
-    `);
-    await this.$executeRawUnsafe(`
-      ALTER TABLE "VoeuCandidature"
-        ADD COLUMN IF NOT EXISTS "campus_id" INTEGER REFERENCES "Campus"("id_campus") ON DELETE SET NULL ON UPDATE CASCADE
-    `);
-    await this.$executeRawUnsafe(`DROP INDEX IF EXISTS "VoeuCandidature_dossier_id_filiere_id_key"`);
-    await this.$executeRawUnsafe(`
-      CREATE UNIQUE INDEX IF NOT EXISTS "VoeuCandidature_dossier_id_campus_id_filiere_id_key"
-      ON "VoeuCandidature"("dossier_id", "campus_id", "filiere_id")
-    `);
+        ADD COLUMN IF NOT EXISTS "est_resident" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "est_fonctionnaire" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "est_en_mobilite" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "annexe_affectation" TEXT,
+        ADD COLUMN IF NOT EXISTS "documents_fournis" TEXT`,
+    `ALTER TABLE "DossierCandidature"
+        ADD COLUMN IF NOT EXISTS "pays_origine" TEXT,
+        ADD COLUMN IF NOT EXISTS "diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "mention_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "lieu_obtention_diplome" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_serie" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_annee" INTEGER,
+        ADD COLUMN IF NOT EXISTS "handicap" TEXT,
+        ADD COLUMN IF NOT EXISTS "est_fonctionnaire" BOOLEAN NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS "annee_diplome_acces" INTEGER,
+        ADD COLUMN IF NOT EXISTS "etablissement_diplome_acces" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_mention" TEXT,
+        ADD COLUMN IF NOT EXISTS "bac_province" TEXT`,
+      `ALTER TABLE "Personne" ADD COLUMN IF NOT EXISTS "titre_sejour" TEXT`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS "Personne_titre_sejour_key" ON "Personne"("titre_sejour")`,
+    `ALTER TABLE "DossierCandidature"
+        ADD COLUMN IF NOT EXISTS "bourse_type" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_etablissement" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_province" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_region" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_attestation_travail_url" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_releve_bancaire_url" TEXT,
+        ADD COLUMN IF NOT EXISTS "bourse_attestation_revenu_url" TEXT`,
+    `ALTER TABLE "DossierCandidature" ADD COLUMN IF NOT EXISTS "telecharge_le" TIMESTAMP(3)`,
+    ];
+    for (const sql of statements) await this.$executeRawUnsafe(sql);
   }
 
   private async ensureStudentPostBacColumns() {

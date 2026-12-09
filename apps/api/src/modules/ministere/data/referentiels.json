@@ -1,0 +1,1973 @@
+{
+ "gabarits": {
+  "etudiants": [
+   "* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n\"be\"  Pour les autres",
+   "* N° CNIE \nobligatoire pour les marocains",
+   "* N° passeport\nobligatoire pour les étudiants étrangers",
+   "* Nom",
+   "* Prénom",
+   "* Sexe\n(M, F)",
+   "* Date de naissance\n(JJ/MM/AAAA)",
+   "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
+   "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
+   "* Niveau de formation\n(1, 2, 3, 4, 5, 6, 7 )",
+   "* Situation de l'étudiant\n(N, R, P)",
+   "* Diplôme d'accès\n(voir la liste des diplômes dans la rubrique nomenclatures)",
+   "* Code Série du baccalauréat (voir la liste des séries du BAC dans la rubrique nomenclatures)",
+   "* Année d'obtention du baccalauréat\n(AAAA/AAAA+1)",
+   "Spécialité du diplôme d'accès \n(Hors baccalauréat)",
+   "* Mention du Diplôme d'accès\n(p: Passable, ab: assez bien, b: bien, tb : très bien, e : excellent, ns : non spécifié)",
+   "* Lieu d’obtention du diplôme d'accès \n(voir la liste des provinces  dans la rubrique nomenclatures)",
+   "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1)",
+   "* Handicapé\n(N, A, M, V, AM, AV, MV, T, XX)",
+   "* Résident \n(O, N)",
+   "* Fonctionnaire\n(O, N)",
+   "* Pourcentage de la bourse accordée \n(%)",
+   "* Etudiant en mobilité\n(O, N)",
+   "Documents \nfournis",
+   " Annexes de l’établissement d’affectation de l’étudiant\n(voir la liste des Annexes dans la rubrique nomenclatures)"
+  ],
+  "diplomes": [
+   "* N° Massar/CNE\nobligatoire pour les étudiants système éducatif marocain\n\"be\" Pour les autres",
+   "* N° CNIE \n(obligatoire pour les marocains)",
+   "* N° passeport\n(obligatoire pour les étrangers)",
+   "* Nom",
+   "* Prénom",
+   "Nom \nen arabe",
+   "Prénom \nen arabe",
+   "* Sexe\n(F, M)",
+   "* Date de naissance\n(JJ/MM/AAAA)",
+   "*Pays d'origine\n(voir la liste des pays dans la rubrique nomenclatures)",
+   "* Code filière\n(voir la liste des filières dans la rubrique nomenclatures)",
+   "* 1ère année d'inscription à l'établissement\n(AAAA/AAAA+1 ex 2018/2019)",
+   "* Année universitaire de diplomation"
+  ]
+ },
+ "pays": [
+  "Afghanistan",
+  "Albanie",
+  "Algérie",
+  "Samoa orientales (téritoire USA)",
+  "Andorre",
+  "Angola",
+  "Anguilla",
+  "Antarctique",
+  "Antigua-et-Barbuda",
+  "Argentine",
+  "Arménie",
+  "Aruba",
+  "Australie",
+  "Autriche",
+  "Azerbaïdjan",
+  "Bahamas",
+  "Bahreïn",
+  "Bangladesh",
+  "Barbade",
+  "Bélarus",
+  "Belgique",
+  "Bélize",
+  "Bénin",
+  "Bermudes",
+  "Bhoutan",
+  "Bolivie",
+  "Bosnie-Herzégovine",
+  "Botswana",
+  "Bouvet (Île) (téritoire norvégien)",
+  "Brésil",
+  "Territoire britannique de l'Océan Indien",
+  "Brunéi Darussalam",
+  "Bulgarie",
+  "Burkina Faso",
+  "Burundi",
+  "Cambodge",
+  "Cameroun",
+  "Canada",
+  "Cap Vert",
+  "Caïmans (Îles)",
+  "République Centrafricaine",
+  "Tchad",
+  "Chili",
+  "Chine",
+  "Christmas (Île) (téritoire australie)",
+  "Cocos / Keeling (Îles) téritoire australien",
+  "Colombie",
+  "Comores",
+  "Congo",
+  "République Démocratique du Congo",
+  "Cook (Îles)",
+  "Costa Rica",
+  "Côte D'Ivoire",
+  "Croatie",
+  "Cuba",
+  "Chypre",
+  "République Tchèque",
+  "Danemark",
+  "Djibouti",
+  "Dominique",
+  "République Dominicaine",
+  "Timor-Oriental",
+  "Equateur",
+  "Egypte",
+  "El Salvador",
+  "Guinée Equatoriale",
+  "Erythrée",
+  "Estonie",
+  "Ethiopie",
+  "Falkland / Malouines (Îles) téritoire royaum uni",
+  "Féroé (Îles) Danoise",
+  "Fidji",
+  "Finlande",
+  "France",
+  "France métropolitaine",
+  "Guyane française",
+  "Polynésie française",
+  "Territoires Antarctiques français",
+  "Gabon",
+  "Gambie",
+  "Géorgie",
+  "Allemagne",
+  "Ghana",
+  "Gibraltar",
+  "Grèce",
+  "Groënland (téritoire danois)",
+  "Grenade",
+  "Guadeloupe (téritoire Français)",
+  "Guam (USA)",
+  "Guatemala",
+  "Guinée",
+  "Guinée-Bissau",
+  "Guyana",
+  "Haïti",
+  "Territoire des Îles Heard et McDonald (Australie)",
+  "Vatican",
+  "Honduras",
+  "Hong Kong",
+  "Hongrie",
+  "Islande",
+  "Inde",
+  "Indonésie",
+  "Iran (République islamique d'Iran)",
+  "Iraq",
+  "Irlande",
+  "Italie",
+  "Jamaïque",
+  "Japon",
+  "Jordanie",
+  "Kazakstan",
+  "Kenya",
+  "Kiribati",
+  "Corée (République populaire démocratique du)",
+  "Corée (République démocratique du)",
+  "Koweït",
+  "Kyrgyzstan",
+  "Lao (République populaire démocratique du)",
+  "Lettonie",
+  "Liban",
+  "Lesotho",
+  "Libéria",
+  "Libye",
+  "Liechtenstein",
+  "Lithuanie",
+  "Luxembourg",
+  "Chine, région administrative spéciale de Macao",
+  "Macédoine (ancienne République yougoslave de)",
+  "Madagascar",
+  "Malawi",
+  "Malaisie",
+  "Maldives",
+  "Mali",
+  "Malte",
+  "Marshall (Îles)",
+  "Martinique (téritoire Français)",
+  "Mauritanie",
+  "Maurice",
+  "Mayotte (téritoire Français)",
+  "Mexique",
+  "Micronésie (Etats fédérés de)",
+  "Moldavie",
+  "Monaco",
+  "Mongolie",
+  "Montserrat",
+  "Maroc",
+  "Mozambique",
+  "Myanmar",
+  "Namibie",
+  "Nauru",
+  "Népal",
+  "Pays-Bas",
+  "Antilles néerlandaises",
+  "Nouvelle-Calédonie",
+  "Nouvelle-Zélande",
+  "Nicaragua",
+  "Niger",
+  "Nigéria",
+  "Niue",
+  "Norfolk (Île) (téritoire australie)",
+  "Mariannes (Îles)",
+  "Norvège",
+  "Oman",
+  "Pakistan",
+  "Palaos",
+  "Panama",
+  "Papouasie Nouvelle-Guinée",
+  "Paraguay",
+  "Pérou",
+  "Philippines",
+  "Pitcaïrn ( territoire britannique)",
+  "Pologne",
+  "Portugal",
+  "Porto Rico",
+  "Qatar",
+  "Réunion (téritoire Français)",
+  "Roumanie",
+  "Russie (Fédération de)",
+  "Ruwanda",
+  "Saint Kitts et Nevis",
+  "Sainte Lucie",
+  "Saint Vincent et Grenadines",
+  "Samoa",
+  "Saint-Marin",
+  "Sao Tomé et Principe",
+  "Arabie Séoudite",
+  "Sénégal",
+  "Seychelles",
+  "Sierra Léone",
+  "Singapour",
+  "Slovaquie",
+  "Slovénie",
+  "Salomon (Îles)",
+  "Somalie",
+  "Afrique du Sud",
+  "Géorgie du Sud et îles Sandwich du Sud ( territoire britannique)",
+  "Espagne",
+  "Sri Lanka",
+  "Ste Hélène ( territoire britannique)",
+  "St. Pierre et Miquelon (téritoire Français)",
+  "Soudan",
+  "Surinam",
+  "Svalbard et Jan Mayen (Îles) territoire de la Norvège",
+  "Swaziland",
+  "Suède",
+  "Suisse",
+  "Syrie (République arabe syrienne)",
+  "Taïwan (officiellement la république de Chine)",
+  "Tadjikistan",
+  "Tanzanie",
+  "Thaïlande",
+  "Togo",
+  "Tokélaou",
+  "Tonga",
+  "Trinidad et Tobago",
+  "Tunisie",
+  "Turquie",
+  "Turkménistan",
+  "Îles Turques et Caïques",
+  "Tuvalu",
+  "Ouganda",
+  "Ukraine",
+  "Emirats Arabes Unis",
+  "Royaume-Uni",
+  "Etats-Unis d'Amérique",
+  "Territoires non incorporés des États-Unis",
+  "Uruguay",
+  "Ouzbékistan",
+  "Vanuatu",
+  "Vénézuela",
+  "Viet Nam",
+  "Vierges (Îles) - RU",
+  "Vierges (Îles) - EU (USA)",
+  "Wallis et Futuna (Îles) ( territoire français )",
+  "Yemen",
+  "Yougoslavie",
+  "Zambie",
+  "Zimbabwe",
+  "Haut volta",
+  "Sud-Soudan",
+  "Curaçao",
+  "Îles Vierges britanniques",
+  "Israël",
+  "Monténégro",
+  "Saint-Martin (partie néerlandaise)",
+  "Saint-Siège",
+  "Serbie",
+  "Palestine",
+  "Pays non spécifié (afrique)",
+  "Pays non spécifié"
+ ],
+ "provinces": [
+  "Préfecture d’Arrond. Aïn Chock",
+  "Préfecture d’Arrond. Aïn Sebaa",
+  "Préfecture d’Arrond. Al Fida Mers",
+  "Préfecture d’Arrond. Ben M’sik",
+  "Préfecture d’Arrond. Casa Anfa",
+  "Préfecture d’Arrond. Hay Hassani",
+  "Préfecture d’Arrond. Moulay R'chid",
+  "Préfecture d’Arrond. Sidi Bernoussi",
+  "Préfecture: Agadir-Ida -Ou-Tanane",
+  "Préfecture: Fès",
+  "Préfecture: Inezgane- Ait Melloul",
+  "Préfecture: Marrakech",
+  "Préfecture: M'Diq-Fnideq",
+  "Préfecture: Meknès",
+  "Préfecture: Mohammadia",
+  "Préfecture: Oujda-Angad",
+  "Préfecture: Rabat",
+  "Préfecture: Salé",
+  "Préfecture: Skhirate- Témara",
+  "Préfecture: Tanger-Assilah",
+  "Province étrangère",
+  "Province: Al Haouz",
+  "Province: Al Hoceima",
+  "Province: Aousserd",
+  "Province: Assa-Zag",
+  "Province: Azilal",
+  "Province: Béni Mellal",
+  "Province: Benslimane",
+  "Province: Berkane",
+  "Province: Berrechid",
+  "Province: Boujdour",
+  "Province: Boulemane",
+  "Province: Chefchaouen",
+  "Province: Chichaoua",
+  "Province: Chtouka- Ait Baha",
+  "Province: Driouch",
+  "Province: El Hajeb",
+  "Province: El Jadida",
+  "Province: El Kelâa des Sraghna",
+  "Province: Errachidia",
+  "Province: Essaouira",
+  "Province: Es-Semara",
+  "Province: Fahs-Anjra",
+  "Province: Figuig",
+  "Province: Fquih Ben Salah",
+  "Province: Guelmim",
+  "Province: Guercif",
+  "Province: Ifrane",
+  "Province: Jerada",
+  "Province: Kénitra",
+  "Province: Khémisset",
+  "Province: Khénifra",
+  "Province: Khouribga",
+  "Province: Laâyoune",
+  "Province: Larache",
+  "Province: Médiouna",
+  "Province: Midelt",
+  "Province: Moulay Yacoub",
+  "Province: Nador",
+  "Province: Nouaceur",
+  "Province: Ouarzazate",
+  "Province: Oued Ed-Dahab",
+  "Province: Ouezzane",
+  "Province: Rehamna",
+  "Province: Safi",
+  "Province: Sefrou",
+  "Province: Settat",
+  "Province: Sidi Bennour",
+  "Province: Sidi Ifni",
+  "Province: Sidi Kacem",
+  "Province: Sidi Slimane",
+  "Province: Tan-Tan",
+  "Province: Taounate",
+  "Province: Taourirt",
+  "Province: Tarfaya",
+  "Province: Taroudannt",
+  "Province: Tata",
+  "Province: Taza",
+  "Province: Tétouan",
+  "Province: Tinghir",
+  "Province: Tiznit",
+  "Province: Youssoufia",
+  "Province: Zagora"
+ ],
+ "diplomes": [
+  "Diplôme d’Etudes Universitaire en Sciences et Techniques",
+  "Brevet de Technicien Supérieur",
+  "Baccalauréat",
+  "Doctorat",
+  "Ancien Master",
+  "Master spécialisé",
+  "Master en Sciences et Techniques",
+  "Licence des études fondamentales",
+  "Diplôme des études universitaires générales",
+  "Ancien Diplôme de docteur en médecine",
+  "Ancien Diplôme de docteur en médecine dentaire",
+  "Diplôme des études générales dans les sciences et techniques",
+  "Ancien Diplôme traducteur",
+  "Ancien Diplôme de docteur en pharmacie",
+  "Ancien Licence en sciences et techniques",
+  "Licence professionnelle",
+  "Ancien Diplôme universitaire de technologie",
+  "Ancien Diplôme des écoles nationales de commerce et gestion",
+  "Ancien Diplôme d'ingénieur d'état",
+  "Diplôme d'études supérieures approfondies",
+  "Doctorat d'Etat",
+  "Diplôme d'études supérieures spécialisées",
+  "Diplôme National de Spécialité d’Odontologie",
+  "Diplôme de Spécialité Médicale",
+  "Diplôme des études universitaires professionnelles",
+  "Licence en éducation",
+  "Ancien Diplôme d'interprète",
+  "Diplôme en traduction audio visuelle",
+  "Diplôme INAU",
+  "Diplôme de Cycle Supérieur de l'Institut Supérieur International de Tourisme",
+  "Diplôme du Cycle Normal de l’Institut Supérieur International de Tourisme",
+  "Diplôme de Capitaine au Long Cours",
+  "Cycle fondamental INSAP",
+  "ISCAE-Diplôme du Groupe Institut Supérieur de Commerce et d'Administration des Entreprises",
+  "Diplôme d'informatiste",
+  "Diplôme d'informatiste spécialisé",
+  "Ancien Diplôme des Métiers d’Art et de Design",
+  "Ancien Diplôme de l’Ecole Nationale Supérieure d’Art et de Design",
+  "Brevet de technicien spécialisé",
+  "Bachelor",
+  "Attestation d'admissibilité au CNC",
+  "Diplôme de technicien spécialisé",
+  "Diplôme de Spécialité Pharmaceutique et Biologique",
+  "Architecte",
+  "Diplôme d'Administrateur des Affaires Maritimes",
+  "Diplôme de Capitaine Mécanicien de 1ère classe de la Marine Marchande",
+  "Diplôme de Cycle Normal en Information et Communication",
+  "Diplôme de Cycle Supérieur",
+  "Diplôme de Lieutenant au Long Cours",
+  "Diplôme de Lieutenant Mécanicien de 1ère classe de la Marine Marchande",
+  "Diplôme de l'Institut National des Beaux Arts",
+  "Diplôme du Cycle Normal",
+  "Diplôme National d'Expert Comptable",
+  "Diplôme Officier Ingénieur d'Etat",
+  "Diplôme Supérieur de Traduction",
+  "Docteur Vétérinaire",
+  "Docteur Vétérinaire Spécialisé",
+  "Certificat d’aptitude à l’enseignement secondaire",
+  "Certificat du deuxième cycle des écoles normales supérieures",
+  "Certificat du cycle supérieur délivré par les écoles normales supérieures",
+  "Classes Préparatoires aux Grandes Ecoles",
+  "Diplôme du Cycle Normal de l'Institut Supérieur des Etudes Maritimes",
+  "Diplôme du Cycle supérieur de l'Institut Supérieur des Etudes Maritimes",
+  "Licence",
+  "Bac + 3 ans",
+  "Bac + 3 ans (S5/S6)",
+  "Master",
+  "2 ans après un diplôme \"Bac+3ans\"",
+  "Diplôme des Etudes Préparatoires en Commerce et Gestion",
+  "Diplôme des écoles nationales de commerce et de gestion",
+  "Diplôme universitaire de technologie",
+  "Diplôme des études Préparatoires en sciences de l'ingénieur",
+  "Diplôme d'ingénieur d'état",
+  "Diplôme de Docteur en Médecine",
+  "Diplôme de Docteur en Médecine Dentaire",
+  "Diplôme de Docteur en Pharmacie",
+  "5 ans après Baccalauréat en Ingénierie",
+  "2 années Préparatoires en Ingénierie",
+  "Ancien Années Préparatoires",
+  "Licence professionnelle (S5/S6)",
+  "Diplôme de Spécialité Médicale (médiacale)",
+  "3 ans après Bac",
+  "2 ans après \"Bac+3ans\"",
+  "2 Années Préparatoires au Cycle Ingénieur",
+  "3 ans après \"2ans\"",
+  "Bac + 5 ans",
+  "5ans après bac réparties en cycle prépa intégré (2ans) et cycle de spécialisation (3ans)",
+  "Bac + 6 ans",
+  "3 ans après \"2 Années Préparatoires\"",
+  "Bac + 7 ans",
+  "5 ans après bac ( 2 années préparatoires et 3 ans cycle de spécialisation)",
+  "Bac + 4 ans",
+  "3 ans après Bac(fondamental)",
+  "3 ans après Bac (professionnel)",
+  "2 ans après un diplôme \"Bac+3ans\" (fondamental)",
+  "2 ans après un diplôme \"Bac+3ans\" (professionnel)",
+  "INGENIEUR D'APPLICATION OU EQUIVALENT",
+  "DIPLOME D'AGREGATION DES ECOLES NATIONALES",
+  "D.E.S.S (DIPLOM D'ETUDES SUPER. SPECIALISEES)",
+  "D.E.A OU EQUIVALENT",
+  "Licence CNPN 2023",
+  "Master CNPN 2024"
+ ],
+ "seriesBac": [
+  {
+   "code": "3F33000001",
+   "libelle": "Agriculture / science agronomique",
+   "libelleAr": "الفلاحة / العلوم الفلاحية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000028",
+   "libelle": "Architecture",
+   "libelleAr": "شعبة الهندسة المعمارية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33358100",
+   "libelle": "Bac Arts Appliqués",
+   "libelleAr": "باكالوريا الفنون التطبيقية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33222011",
+   "libelle": "Bac Langue Arabe",
+   "libelleAr": "باكالوريا اللغة العربية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122010",
+   "libelle": "Bac Lettres",
+   "libelleAr": "باكالوريا آداب",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122210",
+   "libelle": "Bac Lettres - Option Anglais",
+   "libelleAr": "باكالوريا الآداب – خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122310",
+   "libelle": "Bac Lettres - Option Espagnole",
+   "libelleAr": "باكالوريا الآداب – خ. إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122110",
+   "libelle": "Bac Lettres - Option Français",
+   "libelleAr": "باكالوريا الآداب – خ.فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000075",
+   "libelle": "Bac Lettres - Option Français",
+   "libelleAr": "الآداب - فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33192010",
+   "libelle": "Bac Lettres- Option Sport Etude",
+   "libelleAr": "باكالوريا آداب- خيار رياضة ودراسة",
+   "type": "Marocain"
+  },
+  {
+   "code": "O1",
+   "libelle": "Bac Originel",
+   "libelleAr": "باكالوريا التعليم العتيق",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500400",
+   "libelle": "Bac Pro - Art et Techniques du Bois",
+   "libelleAr": "باكالوريا مهنية - فنون وتقنيات الخشب",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500500",
+   "libelle": "Bac Pro - Construction Métallique",
+   "libelleAr": "باكالوريا مهنية - صناعة البنيات المعدنية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500200",
+   "libelle": "Bac Pro - Fabrication Mécanique",
+   "libelleAr": "باكالوريا مهنية - التصنيع الميكانيكي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700300",
+   "libelle": "Bac Pro -Arts Culinaires",
+   "libelleAr": "باكالوريا مهنية - فنون الطبخ",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700100",
+   "libelle": "Bac Pro -Commerce",
+   "libelleAr": "باكالوريا مهنية - التجارة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700200",
+   "libelle": "Bac Pro -Comptabilité",
+   "libelleAr": "باكالوريا مهنية - المحاسبة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500600",
+   "libelle": "Bac Pro -Dessin de Bâtiment",
+   "libelleAr": "باكالوريا مهنية - رسم البناء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500700",
+   "libelle": "Bac Pro -Electrotechnique; Equipts. Com",
+   "libelleAr": "باكالوريا مهنية - الإلكترونيك ومعدات التواصل",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500800",
+   "libelle": "Bac Pro -Froid et Conditionnement d’air",
+   "libelleAr": "باكالوريا مهنية - التبريد وتكييف الهواء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33501300",
+   "libelle": "Bac pro -Froid industriel",
+   "libelleAr": "باكالوريا مهنية - التبريد الصناعي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700800",
+   "libelle": "Bac Pro -Gestion-Administration",
+   "libelleAr": "باكالوريا مهنية - التسيير و الإدارة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500900",
+   "libelle": "Bac Pro -Gros Œuvres du bâtiment",
+   "libelleAr": "باكالوريا مهنية - أوراش البناء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700600",
+   "libelle": "Bac Pro -logistique",
+   "libelleAr": "باكالوريا مهنية - للوجستيك",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33501000",
+   "libelle": "Bac Pro -Maintenance de Véhicules Auto(Voitures)",
+   "libelleAr": "باكالوريا مهنية - صيانة المركبات المتحركة،-السيارات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500100",
+   "libelle": "Bac Pro- Maintenance Industielle",
+   "libelleAr": "باكالوريا مهنية - الصيانة الصناعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33501100",
+   "libelle": "Bac Pro -Maintenance Informatique et Réseaux",
+   "libelleAr": "باكالوريا مهنية - الصيانة المعلومياتية والشبكات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700700",
+   "libelle": "Bac pro -Réception hôtel",
+   "libelleAr": "باكالوريا مهنية - الاستقبال الفندقي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700400",
+   "libelle": "Bac Pro -Services de Restauration",
+   "libelleAr": "باكالوريا مهنية - خدمات الطعامة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33700500",
+   "libelle": "Bac Pro -Stylisme Modélisme",
+   "libelleAr": "باكالوريا مهنية - تصميم الأزياء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33501200",
+   "libelle": "Bac Pro -Systèmes Electroniques Numériques",
+   "libelleAr": "باكالوريا مهنية - الأنظمة الإلكترونية الرقمية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33501400",
+   "libelle": "Bac Pro.-Energies Renouvelables(Systèmes énergie Solaire)",
+   "libelleAr": "باكالوريا مهنية - الطاقات المتجددة- نظم الطاقة الشمسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33600100",
+   "libelle": "Bac Professionnel - Cond. exploitation agricole",
+   "libelleAr": "باكالوريا مهنية - تدبير ضيعة فلاحية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33500300",
+   "libelle": "Bac Professionnel - Construction Aéronautique",
+   "libelleAr": "باكالوريا مهنية - صناعة الطائرات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142012",
+   "libelle": "Bac Sciences Agricoles",
+   "libelleAr": "باكالوريا العلوم الزراعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33222010",
+   "libelle": "Bac Sciences Chariaa",
+   "libelleAr": "باكالوريا العلوم الشرعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33334411",
+   "libelle": "Bac Sciences de la gestion Comptable",
+   "libelleAr": "باكالوريا علوم التدبير المحاسباتي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142010",
+   "libelle": "Bac Sciences de la Vie et de la Terre",
+   "libelleAr": "باكالوريا علوم الحياة و الأرض",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142210",
+   "libelle": "Bac Sciences de la Vie et de la Terre - Option An",
+   "libelleAr": "باكالوريا علوم الحياة والأرض –خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142310",
+   "libelle": "Bac Sciences de la Vie et de la Terre - Option Es",
+   "libelleAr": "باكالوريا علوم الحياة والأرض –خ. إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142110",
+   "libelle": "Bac Sciences de la Vie et de la Terre - Option Fr",
+   "libelleAr": "باكالوريا علوم الحياة والأرض – خ. فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33190010",
+   "libelle": "Bac Sciences de la Vie et de la Terre- Option Sport Etude",
+   "libelleAr": "باكالوريا علوم الحياة و الأرض- خيار رياضة ودراسة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33334010",
+   "libelle": "Bac Sciences Economiques",
+   "libelleAr": "باكالوريا علوم الإقتصاد",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33394010",
+   "libelle": "Bac Sciences Economiques- Option Sport Etude",
+   "libelleAr": "باكالوريا علوم الإقتصاد- خيار رياضة ودراسة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33352200",
+   "libelle": "Bac Sciences et Technologies Electrique",
+   "libelleAr": "باكالوريا العلوم و التكنولوجيات الكهربائية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33352100",
+   "libelle": "Bac Sciences et Technologies Mécanique",
+   "libelleAr": "باكالوريا العلوم و التكنولوجيات الميكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122011",
+   "libelle": "Bac Sciences Humaines",
+   "libelleAr": "باكالوريا علوم إنسانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122211",
+   "libelle": "Bac Sciences Humaines - Option Anglais",
+   "libelleAr": "باكالوريا العلوم الإنسانية – خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122311",
+   "libelle": "Bac Sciences Humaines - Option Espagnole",
+   "libelleAr": "باكالوريا العلوم الإنسانية – خ. إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33122111",
+   "libelle": "Bac Sciences Humaines - Option Français",
+   "libelleAr": "باكالوريا العلوم الإنسانية – خ. فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33192011",
+   "libelle": "Bac Sciences Humaines- Option Sport Etude",
+   "libelleAr": "باكالوريا علوم إنسانية- خيار رياضة ودراسة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146010",
+   "libelle": "Bac Sciences Mathématiques A",
+   "libelleAr": "باكالوريا العلوم الرياضية أ",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146210",
+   "libelle": "Bac Sciences Mathématiques A - Option Anglais",
+   "libelleAr": "باكالوريا علوم رياضية أ -خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146310",
+   "libelle": "Bac Sciences Mathématiques A - Option Espagnole",
+   "libelleAr": "باكالوريا علوم رياضية أ –خ.إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146110",
+   "libelle": "Bac Sciences Mathématiques A - Option Français",
+   "libelleAr": "باكالوريا العلوم الرياضية أ -خ. فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146011",
+   "libelle": "Bac Sciences Mathématiques B",
+   "libelleAr": "باكالوريا العلوم الرياضية ب",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146211",
+   "libelle": "Bac Sciences Mathématiques B - Option Anglais",
+   "libelleAr": "باكالوريا علوم رياضية ب -خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146311",
+   "libelle": "Bac Sciences Mathématiques B - Option Espagnole",
+   "libelleAr": "باكالوريا علوم رياضية ب -خ. إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33146111",
+   "libelle": "Bac Sciences Mathématiques B - Option Français",
+   "libelleAr": "باكالوريا العلوم الرياضية ب - خ.فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142011",
+   "libelle": "Bac Sciences Physiques",
+   "libelleAr": "باكالوريا العلوم الفزيائية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142211",
+   "libelle": "Bac Sciences Physiques - Option Anglais",
+   "libelleAr": "باكالوريا علوم فيزيائية – خ. إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142311",
+   "libelle": "Bac Sciences Physiques - Option Espagnole",
+   "libelleAr": "باكالوريا علوم فيزيائية –خ. إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A33142111",
+   "libelle": "Bac Sciences Physiques - Option Français",
+   "libelleAr": "باكالوريا العلوم الفيزيائية – خ. فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000027",
+   "libelle": "Bâtiments Et Travaux Publique",
+   "libelleAr": "شعبة البناء والأشغال العامة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000011",
+   "libelle": "Capacité en Droit",
+   "libelleAr": "الكفاءة في القانون",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000059",
+   "libelle": "Charia Originelle",
+   "libelleAr": "الشعبة الشرعية الأصيلة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000030",
+   "libelle": "Chimie",
+   "libelleAr": "الكيمياء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000061",
+   "libelle": "Chimie industrielle",
+   "libelleAr": "الكيمياء الصناعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000032",
+   "libelle": "Comptabilité",
+   "libelleAr": "شعبة المحاسبة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000033",
+   "libelle": "Conception Et Bâtiment",
+   "libelleAr": "شعبة الابتكار والبناء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000019",
+   "libelle": "Construction Mécanique",
+   "libelleAr": "بناء ميكانيكي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000012",
+   "libelle": "Education physique",
+   "libelleAr": "التربية البدنية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000021",
+   "libelle": "Electrochimie",
+   "libelleAr": "إلكترو كيمياء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000024",
+   "libelle": "Electronique",
+   "libelleAr": "شعبة الاليكترونيك",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000025",
+   "libelle": "Electrotechnique",
+   "libelleAr": "التقنكهربائية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000034",
+   "libelle": "Enseignement Atique",
+   "libelleAr": "التعليم العتيق",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000071",
+   "libelle": "Enseignement originel",
+   "libelleAr": "التعليم الأصيل",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000040",
+   "libelle": "Fabrication Mécanique",
+   "libelleAr": "الصناعة الميكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000066",
+   "libelle": "Filière Physique Chimie",
+   "libelleAr": "مسلك العلـوم الفيزيائية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000067",
+   "libelle": "Filière Sciences Agronomiques",
+   "libelleAr": "مسلك العلوم الزراعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000053",
+   "libelle": "Fonderie",
+   "libelleAr": "شعبة السباكة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000026",
+   "libelle": "Froid et Climatisation",
+   "libelleAr": "شعبة التبريد وتكييف الهواء",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000057",
+   "libelle": "Génie Chimique",
+   "libelleAr": "فرع الهندسة الكيميائية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000013",
+   "libelle": "Génie Civil",
+   "libelleAr": "الهندسة المدنية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000045",
+   "libelle": "Génie Economique. Et Organique. T.C",
+   "libelleAr": "فرع هندسة الاقتصاد والتسيير",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000020",
+   "libelle": "Génie Industriel",
+   "libelleAr": "الهندسة الصناعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000014",
+   "libelle": "Génie Mécanique",
+   "libelleAr": "فرع الهندسة الميكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000038",
+   "libelle": "Génie Mécanique T.C",
+   "libelleAr": "فرع الهندسة الميكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000015",
+   "libelle": "Informatique",
+   "libelleAr": "الإعلاميات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000035",
+   "libelle": "Lettres Charia Originelle. T.C",
+   "libelleAr": "شعبة الآداب الشريعة الأصيلة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000060",
+   "libelle": "Lettres Modernes",
+   "libelleAr": "شعبة الآداب الحديثة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000003",
+   "libelle": "Lettres Modernes Arabisées",
+   "libelleAr": "الآداب العصرية معربة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000050",
+   "libelle": "Lettres Modernes Spécialité Allemand",
+   "libelleAr": "شعبة الآداب العصرية تخصص اللغة الألمانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000048",
+   "libelle": "Lettres Modernes Spécialité Anglais",
+   "libelleAr": "شعبة الآداب العصرية تخصص اللغة الإنجليزبة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000049",
+   "libelle": "Lettres Modernes Spécialité Espagnole",
+   "libelleAr": "شعبة الآداب العصرية تخصص اللغة الإسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000047",
+   "libelle": "Lettres Modernes Spécialité Français",
+   "libelleAr": "شعبة الآداب العصرية تخصص اللغة الفرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000036",
+   "libelle": "Lettres Originelles",
+   "libelleAr": "شعبة الآداب الأصلية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000041",
+   "libelle": "Lettres Spécialité Langue",
+   "libelleAr": "شعبة الآداب تخصص لغات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000042",
+   "libelle": "Lettres T.C",
+   "libelleAr": "فرع الآداب",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000073",
+   "libelle": "Logistique & transport",
+   "libelleAr": "اللجستيك والنقل",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000076",
+   "libelle": "Mathématique-Technique",
+   "libelleAr": "شعبة الرياضيات والتقنية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000022",
+   "libelle": "Mécanique Automobile",
+   "libelleAr": "شعبة مكانيك السيارات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000070",
+   "libelle": "Mécanique ingénierie",
+   "libelleAr": "الهندسة المكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000023",
+   "libelle": "Micromécanique",
+   "libelleAr": "شعبة الميكروميكانيك",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000072",
+   "libelle": "PROF. Industrie Mécanique",
+   "libelleAr": "مهني - الصناعة المكانيكية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000074",
+   "libelle": "Sc.Physiques - Option Français",
+   "libelleAr": "علوم الفيزياء - فرنسي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000017",
+   "libelle": "Sciences de la Nature",
+   "libelleAr": "العلوم الطبيعية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000009",
+   "libelle": "Sciences Economiques Nouvelles",
+   "libelleAr": "شعبة العلوم الاقتصادية الجديدة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000039",
+   "libelle": "Sciences Et Techniques",
+   "libelleAr": "شعبة العلوم والتقنيات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000008",
+   "libelle": "Sciences Expérimentales Arabisées",
+   "libelleAr": "العلوم التجريبية معربة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000054",
+   "libelle": "Sciences Expérimentales Bilingues",
+   "libelleAr": "العلوم التجريبية مزدوجة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000037",
+   "libelle": "Sciences Expérimentales Originelles",
+   "libelleAr": "شعبة العلوم التجريبية الأصيلة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000055",
+   "libelle": "Sciences Expérimentales Spécialité Allemand",
+   "libelleAr": "العلوم التجريبية لغة ألمانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000056",
+   "libelle": "Sciences Expérimentales Spécialité Anglais",
+   "libelleAr": "العلوم التجريبية لغة إنجليزية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000058",
+   "libelle": "Sciences Expérimentales Spécialité Espagnole",
+   "libelleAr": "العلوم التجريبية لغة إسبانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000051",
+   "libelle": "Sciences Expérimentales Spécialité Français",
+   "libelleAr": "العلوم التجريبية لغة فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000052",
+   "libelle": "Sciences Mathématiques Spécialité Français",
+   "libelleAr": "العلوم الرياضية لغة فرنسية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000046",
+   "libelle": "Sciences Mathématiques Technique",
+   "libelleAr": "فرع الرياضيات",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000031",
+   "libelle": "Secrétariat",
+   "libelleAr": "شعبة السكرتارية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000062",
+   "libelle": "Série Lettres Et Sciences Humaines",
+   "libelleAr": "شعبة الآداب والعلوم الإنسانية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000065",
+   "libelle": "Série Sciences Economiques Et Gestion",
+   "libelleAr": "شعبة العلوم الاقتصادية و التدبير",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000063",
+   "libelle": "Série Sciences Expérimentales",
+   "libelleAr": "شعبة العلوم التجريبية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000064",
+   "libelle": "Série Sciences Mathématiques",
+   "libelleAr": "شعبة العلوم الرياضية",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000043",
+   "libelle": "Technique D'organisation Administrative",
+   "libelleAr": "شعبة تقنيات التسيير الإداري",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000044",
+   "libelle": "Technique D'organisation Comptable",
+   "libelleAr": "شعبة تقنيات التسيير المحاسباتي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000068",
+   "libelle": "Techniques comerciales",
+   "libelleAr": "تقنيات التجارة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000069",
+   "libelle": "Techniques Industrielles",
+   "libelleAr": "تقنيات الصناعة",
+   "type": "Marocain"
+  },
+  {
+   "code": "3F33000016",
+   "libelle": "Techniques Quantitatives de Gestion",
+   "libelleAr": "تقنيات التذبير",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A31650000",
+   "libelle": "Tronc commun Professionnel Agricole",
+   "libelleAr": "جدع مشترك مهني فلاحي",
+   "type": "Marocain"
+  },
+  {
+   "code": "3A31500000",
+   "libelle": "Tronc commun Professionnel Industiel",
+   "libelleAr": "جدع مشترك مهني صناعي",
+   "type": "Marocain"
+  },
+  {
+   "code": "E10",
+   "libelle": "Economie Bac Pro",
+   "libelleAr": "Economie Bac Pro",
+   "type": "Etranger"
+  },
+  {
+   "code": "E3",
+   "libelle": "Economique",
+   "libelleAr": "Economique",
+   "type": "Etranger"
+  },
+  {
+   "code": "E8",
+   "libelle": "Enseignement Originel",
+   "libelleAr": "Enseignement Originel",
+   "type": "Etranger"
+  },
+  {
+   "code": "E2",
+   "libelle": "Lettres",
+   "libelleAr": "Lettres",
+   "type": "Etranger"
+  },
+  {
+   "code": "E7",
+   "libelle": "Lettres Sciences Humaines",
+   "libelleAr": "Lettres Sciences Humaines",
+   "type": "Etranger"
+  },
+  {
+   "code": "E5",
+   "libelle": "Professionnel",
+   "libelleAr": "Professionnel",
+   "type": "Etranger"
+  },
+  {
+   "code": "E15",
+   "libelle": "Professionnel Secteur Secondaire",
+   "libelleAr": "Professionnel Secteur Secondaire",
+   "type": "Etranger"
+  },
+  {
+   "code": "E1",
+   "libelle": "Sciences",
+   "libelleAr": "Sciences",
+   "type": "Etranger"
+  },
+  {
+   "code": "E12",
+   "libelle": "Sciences Agricoles",
+   "libelleAr": "Sciences Agricoles",
+   "type": "Etranger"
+  },
+  {
+   "code": "E11",
+   "libelle": "Sciences de la Vie de la Terre",
+   "libelleAr": "Sciences de la Vie de la Terre",
+   "type": "Etranger"
+  },
+  {
+   "code": "E14",
+   "libelle": "Sciences Mathématiques",
+   "libelleAr": "Sciences Mathématiques",
+   "type": "Etranger"
+  },
+  {
+   "code": "E13",
+   "libelle": "Sciences Physiques",
+   "libelleAr": "Sciences Physiques",
+   "type": "Etranger"
+  },
+  {
+   "code": "E4",
+   "libelle": "Technique",
+   "libelleAr": "Technique",
+   "type": "Etranger"
+  }
+ ],
+ "diplomesParNiveau": {
+  "bac+2": [
+   "Diplôme d’Etudes Universitaire en Sciences et Techniques",
+   "Brevet de Technicien Supérieur",
+   "Diplôme des études universitaires générales",
+   "Diplôme des études générales dans les sciences et techniques",
+   "Ancien Diplôme universitaire de technologie",
+   "Diplôme des études universitaires professionnelles",
+   "Brevet de technicien spécialisé",
+   "Attestation d'admissibilité au CNC",
+   "Diplôme de technicien spécialisé",
+   "Classes Préparatoires aux Grandes Ecoles",
+   "Diplôme des Etudes Préparatoires en Commerce et Gestion",
+   "Diplôme universitaire de technologie",
+   "Diplôme des études Préparatoires en sciences de l'ingénieur",
+   "2 années Préparatoires en Ingénierie",
+   "Ancien Années Préparatoires",
+   "2 Années Préparatoires au Cycle Ingénieur"
+  ],
+  "bac+3": [
+   "Licence des études fondamentales",
+   "Ancien Licence en sciences et techniques",
+   "Licence professionnelle",
+   "Licence en éducation",
+   "Bachelor",
+   "Licence",
+   "Bac + 3 ans",
+   "Bac + 3 ans (S5/S6)",
+   "Licence professionnelle (S5/S6)",
+   "3 ans après Bac",
+   "3 ans après Bac(fondamental)",
+   "3 ans après Bac (professionnel)",
+   "Licence CNPN 2023"
+  ],
+  "bac+4": [
+   "Bac + 4 ans",
+   "Bachelor",
+   "INGENIEUR D'APPLICATION OU EQUIVALENT"
+  ],
+  "bac+5": [
+   "Master",
+   "Master spécialisé",
+   "Master en Sciences et Techniques",
+   "Ancien Master",
+   "Master CNPN 2024",
+   "Bac + 5 ans",
+   "2 ans après un diplôme \"Bac+3ans\"",
+   "2 ans après \"Bac+3ans\"",
+   "2 ans après un diplôme \"Bac+3ans\" (fondamental)",
+   "2 ans après un diplôme \"Bac+3ans\" (professionnel)",
+   "Diplôme d'ingénieur d'état",
+   "Ancien Diplôme d'ingénieur d'état",
+   "Diplôme Officier Ingénieur d'Etat",
+   "5 ans après Baccalauréat en Ingénierie",
+   "5ans après bac réparties en cycle prépa intégré (2ans) et cycle de spécialisation (3ans)",
+   "5 ans après bac ( 2 années préparatoires et 3 ans cycle de spécialisation)",
+   "3 ans après \"2 Années Préparatoires\"",
+   "Diplôme d'études supérieures approfondies",
+   "Diplôme d'études supérieures spécialisées",
+   "D.E.S.S (DIPLOM D'ETUDES SUPER. SPECIALISEES)",
+   "D.E.A OU EQUIVALENT",
+   "Diplôme des écoles nationales de commerce et de gestion",
+   "Ancien Diplôme des écoles nationales de commerce et gestion",
+   "ISCAE-Diplôme du Groupe Institut Supérieur de Commerce et d'Administration des Entreprises",
+   "Architecte",
+   "Diplôme de Cycle Supérieur",
+   "Diplôme de Docteur en Médecine",
+   "Diplôme de Docteur en Médecine Dentaire",
+   "Diplôme de Docteur en Pharmacie",
+   "Bac + 6 ans",
+   "Bac + 7 ans"
+  ]
+ },
+ "filieresAccreditees": [
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "Bac + 3 ans",
+   "code": "303358P",
+   "filiere": "Cybersécurité",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "304757C",
+   "filiere": "Maintenance et Génie Biomédical",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "305021T",
+   "filiere": "Informatique décisionnelle et e-santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "305327D",
+   "filiere": "Entreprenariat et Management Technologique",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "Bac + 3 ans",
+   "code": "305783O",
+   "filiere": "Méthodes Informatiques Appliquées à la Gestion des Entreprises",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "307570D",
+   "filiere": "Sciences de Gestion en Milieu Hospitalier et Industrie Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "307932T",
+   "filiere": "Infirmier Polyvalent",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "310002W",
+   "filiere": "Classes Préparatoires Intégrées",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "310525C",
+   "filiere": "Génie Industriel et Logistique Hospitalière",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "311582W",
+   "filiere": "Ingénierie et fabrication des dispositifs médicaux",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "314339T",
+   "filiere": "Qualité, Hygiène, Sécurité, Environnement (QHSE)",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "314726B",
+   "filiere": "Licence Professionnelle en Laboratoire de Biologie Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "315375Y",
+   "filiere": "Classes Préparatoires",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Ancien Diplôme d'ingénieur d'état",
+   "code": "316653O",
+   "filiere": "Génie Digital et Intélligence Artificielle en santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "317327I",
+   "filiere": "Génie Digital et Intelligence Artificielle en santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Doctorat",
+   "code": "324451X",
+   "filiere": "Sciences de la Santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "324669P",
+   "filiere": "Ingénierie en Cybersécurité",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "325571Z",
+   "filiere": "Sciences et Technologies Pharmaceutiques et Biomédicales",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "326870X",
+   "filiere": "Génie Informatique: Systèmes d'Information",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "329239L",
+   "filiere": "Génie Informatique: Cybersécurité et Cyberdéfense",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "333941A",
+   "filiere": "Dispositifs Médicaux et Affaires Réglementaires",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "335698H",
+   "filiere": "Management et Marketing Digital du Sport et Santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "337167C",
+   "filiere": "Sécurité Sanitaire des Aliments, Qualité et Santé Globale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "337824X",
+   "filiere": "Sciences et Ingénierie de l’eau, de l’Agriculture de Précision et de l’Environnement",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "Bac + 3 ans",
+   "code": "338161L",
+   "filiere": "Transformation digitale et intelligence artificielle",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "344684H",
+   "filiere": "Infirmier Polyvalent",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "346322H",
+   "filiere": "Maintenance Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "346468C",
+   "filiere": "Gestion Digitale Intégrée Du Littoral Et Valorisation Halieutique",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "346873O",
+   "filiere": "Dispositifs Médicaux et affaires Réglementaires",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "347616P",
+   "filiere": "Intelligence Artificielle et Sciences de Données",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "350168U",
+   "filiere": "Génie Biomédical",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Ancien Diplôme d'ingénieur d'état",
+   "code": "350572M",
+   "filiere": "Génie Biomédical",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "351586I",
+   "filiere": "Génie Digital et Intelligence Artificielle en santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "352326B",
+   "filiere": "Infirmerie en Anesthésie et Réanimation",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "353964J",
+   "filiere": "Infirmier Instrumentiste du Bloc Opératoire",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "355356O",
+   "filiere": "SMART Energies Renouvelables",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "356348Y",
+   "filiere": "Métiers subaquatique et plongée sous marine",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "356348Y_4769457",
+   "filiere": "Métiers subaquatique et plongée sous marine : Plongeur inspecteur",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "356348Y_4769458",
+   "filiere": "Métiers subaquatique et plongée sous marine : Travaux public, ouvrages",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Doctorat",
+   "code": "362270M",
+   "filiere": "Sciences de l’Ingénieur",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "362755V",
+   "filiere": "Maintenance et Génie Biomédical",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "362989E",
+   "filiere": "Classes préparatoires",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "363879Y",
+   "filiere": "Maintenance Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "366603Y",
+   "filiere": "Génie de l'Eau, de l'Assainissement et des Aménagements Hydroagricoles",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "366902G",
+   "filiere": "Classes Préparatoires intégré",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "368198B",
+   "filiere": "Management et Business International du Sport",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2025
+  },
+  {
+   "etablissement": "Faculté des Métiers de la Santé – Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "368322U",
+   "filiere": "Infirmerie en Anesthésie et Réanimation",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "368558Q",
+   "filiere": "Génie Digitale des Systèmes Energétiques",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Faculté des Métiers de la Santé – Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "370010A",
+   "filiere": "Infirmier Polyvalent",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Doctorat",
+   "code": "370427H",
+   "filiere": "Management Appliqué à la Santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "370485N",
+   "filiere": "Sciences de Gestion en Milieu Hospitalier et Industrie Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "371362C",
+   "filiere": "Infirmier du Bloc Opératoire",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "371655Z",
+   "filiere": "Informatique décisionnelle et e-santé",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "Bac + 3 ans",
+   "code": "372979C",
+   "filiere": "Infirmerie en Anesthésie et Réanimation",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2023
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "374527D",
+   "filiere": "Ingénierie et management des systèmes Industriels",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2025
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "374527D_8516570",
+   "filiere": "Management de la Production, de la maintenance et des méthodes industrielles",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2025
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "374527D_8516571",
+   "filiere": "Management de la qualite, sécurité et environnement",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2025
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "378489N",
+   "filiere": "Entreprenariat et Management Technologique",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "381014H",
+   "filiere": "Génie Industriel et Logistique Hospitalière",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "381924G",
+   "filiere": "Génie Industriel des Industries Cosmétiques et Pharmaceutiques",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "382222N",
+   "filiere": "Génie Biomédical",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Faculté des Métiers de la Santé – Essaouira",
+   "diplome": "Bac + 3 ans",
+   "code": "384474L",
+   "filiere": "Techniques de Laboratoire de Biologie Médicale",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "2 ans après un diplôme \"Bac+3ans\"",
+   "code": "388653S",
+   "filiere": "Systèmes d’information en Contrôle, Audit et Finance",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "389942Q",
+   "filiere": "Génie de l’Eau et de l’Environnement",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure en Génie Biomédical et des Techniques de Santé Essaouira",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "390990N",
+   "filiere": "Classes préparatoires au cycle d'ingénieur",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure de Génie Biomédical et des Techniques de Santé -SUPTECH SANTE",
+   "diplome": "5 ans après Baccalauréat en Ingénierie",
+   "code": "392673I",
+   "filiere": "Génie Biotechnologie",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  },
+  {
+   "etablissement": "Ecole Supérieure des Sciences Informatiques et des Technologies Digitales -Mohammedia",
+   "diplome": "2 années Préparatoires en Ingénierie",
+   "code": "395084X",
+   "filiere": "Classes Préparatoires Intégrées",
+   "dureeAnnees": 2,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "395586A",
+   "filiere": "Génie plasturgie : Revalorisation & recyclage",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2026
+  },
+  {
+   "etablissement": "Ecole Supérieure des Technologies de l’Eau, de l’Energie et de développement Durable Privé",
+   "diplome": "Bac + 3 ans",
+   "code": "398915Q",
+   "filiere": "Génie de l'Assainissement et Des Systèmes Intelligents de Traitement des Eaux",
+   "dureeAnnees": 3,
+   "anneeAccreditation": 2024
+  }
+ ]
+}

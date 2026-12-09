@@ -14,6 +14,7 @@ import {
   CalendarCheck,
   ShieldAlert,
   LogOut,
+  Landmark,
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
@@ -31,6 +32,7 @@ const DpSidebar: React.FC = () => {
     { icon: ShieldAlert, label: "Seuils d'absences", path: '/dp/seuils-absences' },
     { icon: Scale, label: 'Deliberations', path: '/dp/deliberations' },
     { icon: CalendarCheck, label: 'Cloture Academique', path: '/dp/cloture-academique' },
+    { icon: Landmark, label: 'Declaration Ministere', path: '/dp/ministere' },
   ];
 
   return (

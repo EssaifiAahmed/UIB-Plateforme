@@ -3,7 +3,7 @@ import Footer from "@/reusable_sections/Footer";
 import { erpApi } from "@/lib/erpApi";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, CheckCircle2, Clock3, Download, FileText, PencilLine, XCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Clock3, Download, FileText, PencilLine, Printer, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { downloadReceiptPdf } from "@/features/admission/utils/downloadReceiptPdf";
@@ -144,30 +144,36 @@ export default function SuiviCandidature() {
                         Soumis le {new Date(dossier.date_soumission).toLocaleDateString("fr-FR")}
                       </p>
                     )}
-                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadReceipt(dossier.id_dossier, dossier.date_soumission)}
-                        disabled={downloadingPdf}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#00599C] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#004880] disabled:opacity-60"
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadReceipt(dossier.id_dossier, dossier.date_soumission)}
+                      disabled={downloadingPdf}
+                      className="mt-3 mr-2 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white disabled:opacity-60"
+                    >
+                      <Download className="h-4 w-4" />
+                      {downloadingPdf ? "Téléchargement..." : "Télécharger mon reçu (PDF)"}
+                    </button>
+                    <Link
+                      to="/pieces-a-fournir"
+                      target="_blank"
+                      className="mt-3 mr-2 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Pièces à fournir (PDF)
+                    </Link>
+                    {!isAdmitted && !dossier.telecharge_le ? (
+                      <Link
+                        to="/inscription"
+                        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
                       >
-                        <Download className="h-4 w-4" />
-                        {downloadingPdf ? "Téléchargement..." : "Télécharger mon reçu (PDF)"}
-                      </button>
-                      {!isAdmitted ? (
-                        <Link
-                          to="/inscription"
-                          className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#00599C] shadow-sm ring-1 ring-[#00599C]/10 transition-all hover:bg-white"
-                        >
-                          <PencilLine className="h-4 w-4" />
-                          Modifier ma candidature
-                        </Link>
-                      ) : (
-                        <p className="rounded-xl bg-white/70 px-4 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-100">
-                          Admission validée, modification désactivée.
-                        </p>
-                      )}
-                    </div>
+                        <PencilLine className="h-4 w-4" />
+                        Modifier ma candidature
+                      </Link>
+                    ) : (
+                      <p className="mt-3 rounded-xl bg-white/70 px-4 py-2 text-xs font-bold text-emerald-700 shadow-sm ring-1 ring-emerald-100">
+                        {isAdmitted ? "Admission validée" : "Dossier pris en charge par l'école"}, modification désactivée.
+                      </p>
+                    )}
                   </div>
                 </div>
 
